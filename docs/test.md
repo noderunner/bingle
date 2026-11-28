@@ -132,6 +132,10 @@ lands first, the page's guest replaces it (#382).
 started with `remote.WebSocket`: since `chromedp` 0.21 the default is a pipe handed to the browser as file
 descriptors 3 and 4, which the wrapper script of a Flatpak Chromium above does not pass on.
 
+The helper starts the browser before the test's timeout begins, under a start deadline of its own
+(`browserStartTimeout`, 90 seconds): a slow start spends none of the test's budget, and a browser that
+never starts fails with "starting the browser" and chromedp's own error (#396).
+
 ### Looking at the UI
 
 `scripts/shot/main.go` (build-tagged `ignore`, run with `go run`) drives a running server with headless Chrome and saves screenshots of the lobby and a mid-game Tak position (desktop, mobile, dark, history, mid-move):

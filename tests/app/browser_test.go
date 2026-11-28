@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -349,20 +350,56 @@ func chromedpContext(t *testing.T, timeout time.Duration, extra ...browserOption
 	opts = append(opts, remote.WebSocket)
 	// The default 20s is too short for Chrome to start on a busy CI runner,
 	// where the packages' tests run side by side.
-	opts = append(opts, chromedp.WSURLReadTimeout(90*time.Second))
+	opts = append(opts, chromedp.WSURLReadTimeout(browserStartTimeout))
 	opts = append(opts, extra...)
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(), opts...)
 	ctx, cancelChrome := chromedp.NewContext(allocCtx)
-	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
 
-	cancel := func() {
-		cancelTimeout()
+	// chromedp starts the browser on the first run of ctx, and ties the process to
+	// that context. So the browser starts here, on ctx itself and under a deadline of
+	// its own, before the test's timeout begins: a slow start on a busy runner then
+	// costs the test none of its budget.
+	stopBrowser := func() {
 		cancelChrome()
 		cancelAlloc()
 		killLeftoverBrowser(dir)
 	}
+	if err := startBrowser(ctx, cancelChrome); err != nil {
+		stopBrowser()
+		t.Fatalf("starting the browser: %v", err)
+	}
+	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
+
+	cancel := func() {
+		cancelTimeout()
+		stopBrowser()
+	}
 	return ctx, cancel
+}
+
+// browserStartTimeout is how long Chrome has to start and show its first page. The
+// default 20s is too short on a busy CI runner, where the packages' tests run side
+// by side. Chrome's own start gives up at this time with its own error; startBrowser
+// gives up a little later for anything else that stalls.
+var browserStartTimeout = 90 * time.Second
+
+// startBrowser starts the browser behind ctx and waits for its first page, giving
+// up when it has not after browserStartTimeout (plus a margin): it then calls
+// cancel, which stops the browser, and the error says the start timed out.
+func startBrowser(ctx context.Context, cancel context.CancelFunc) error {
+	limit := browserStartTimeout + 10*time.Second
+	var late atomic.Bool
+	timer := time.AfterFunc(limit, func() {
+		late.Store(true)
+		cancel()
+	})
+	err := runSteps(ctx)
+	timer.Stop()
+	if late.Load() {
+		return fmt.Errorf("the browser was not up within %v: %w", limit, err)
+	}
+	return err
 }
 
 // pollLocation repeatedly asks the page for its URL until it matches re, or
