@@ -77,8 +77,6 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := settleTime(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	realTime, clock := ng.realTime, ng.clock
-
 	if err := chooseStart(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
@@ -97,42 +95,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 		return CreateGameResult{}, err
 	}
 
-	if opts.MoveTimeSeconds > 0 {
-		if err := m.store.SetMoveTimeLimit(ctx, game.ID, opts.MoveTimeSeconds); err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: setting move time limit: %w", err)
-		}
+	if err := m.saveSettings(ctx, opts, ng); err != nil {
+		return CreateGameResult{}, err
 	}
-	if clock != nil {
-		stored, err := clock.marshal()
-		if err != nil {
-			return CreateGameResult{}, err
-		}
-		if err := m.store.SetGameClock(ctx, game.ID, stored); err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: setting the game clock: %w", err)
-		}
-		game.Clock = stored
-	}
-	if realTime != "" {
-		if err := m.store.SetRealTime(ctx, game.ID, realTime); err != nil {
-			return CreateGameResult{}, err
-		}
-		game.RealTime = realTime
-	}
-	if opts.Rated {
-		if err := m.store.SetRated(ctx, game.ID); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-	if opts.CardSet != "" {
-		if err := m.store.SetCardSet(ctx, game.ID, opts.CardSet); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-	if opts.Lobby {
-		if err := m.store.SetLobby(ctx, game.ID, true); err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: setting lobby: %w", err)
-		}
-	}
+	game = ng.game
 
 	result := CreateGameResult{
 		RoomCode: game.RoomCode,
@@ -457,5 +423,49 @@ func (m *Manager) saveStart(ctx context.Context, ng *gameBeingMade) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// saveSettings records how the game is played: its time per move, clock and
+// real-time settings, whether it is rated, its set of cards, and its lobby.
+func (m *Manager) saveSettings(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
+	realTime, clock, game := ng.realTime, ng.clock, ng.game
+	if opts.MoveTimeSeconds > 0 {
+		if err := m.store.SetMoveTimeLimit(ctx, game.ID, opts.MoveTimeSeconds); err != nil {
+			return fmt.Errorf("session: setting move time limit: %w", err)
+		}
+	}
+	if clock != nil {
+		stored, err := clock.marshal()
+		if err != nil {
+			return err
+		}
+		if err := m.store.SetGameClock(ctx, game.ID, stored); err != nil {
+			return fmt.Errorf("session: setting the game clock: %w", err)
+		}
+		game.Clock = stored
+	}
+	if realTime != "" {
+		if err := m.store.SetRealTime(ctx, game.ID, realTime); err != nil {
+			return err
+		}
+		game.RealTime = realTime
+	}
+	if opts.Rated {
+		if err := m.store.SetRated(ctx, game.ID); err != nil {
+			return err
+		}
+	}
+	if opts.CardSet != "" {
+		if err := m.store.SetCardSet(ctx, game.ID, opts.CardSet); err != nil {
+			return err
+		}
+	}
+	if opts.Lobby {
+		if err := m.store.SetLobby(ctx, game.ID, true); err != nil {
+			return fmt.Errorf("session: setting lobby: %w", err)
+		}
+	}
+	ng.game = game
 	return nil
 }
