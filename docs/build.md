@@ -102,7 +102,7 @@ All configuration is via environment variables — there's no config file.
 | `BINGLE_GUEST_IDLE` | `90d` | How long a guest key may go unused before it stops working (`90d`, `720h`; an hour at least). The guest's history stays ([ADR 0067](decisions/0067-principals-and-guest-keys.md)) |
 | `BINGLE_SIGNUP` | `open` | `open`, `invite` (an administrator's link, from `/admin`) or `closed`. A password sign-up also needs mail (`BINGLE_SMTP_*`); a provider's does not. Without either, accounts are made with `bingle account create` |
 | `BINGLE_AUTH_MODE` | `hybrid` | `hybrid` (guests play without an account) or `closed` (members only: everybody else sees the sign-in) ([ADR 0071](decisions/0071-capabilities-modes-and-tokens.md)) |
-| `BINGLE_CAPS_FILE` | `bingle-capabilities.yaml` | What each class may do and how often, read once, by a fresh database; the built-in defaults when there is no such file. `bingle-capabilities.yaml.example` is the built-in file. After that, the admin page (`/admin`) and `bingle caps reset` |
+| `BINGLE_CAPS_FILE` | `bingle-capabilities.yaml` | What each class may do and how often, read once, by a fresh database; the built-in defaults when there is no such file. `bingle-capabilities.yaml.example` is the built-in file. After that, the admin page (`/admin`) and `bingle caps reset`. Its `limits` include `mcp_chat` and `mcp_create_game`, MCP's own ([ADR 0165](decisions/0165-mcp-has-rate-limits-of-its-own.md)) |
 | `BINGLE_SESSION_IDLE`, `BINGLE_SESSION_MAX` | `14d`, `90d` | A signed-in browser is signed out after this long unused, and after this long at all |
 | `BINGLE_ADMIN_HANDLE` | `admin` | The first administrator, made when there are no accounts |
 | `BINGLE_ADMIN_EMAIL` | the handle at the public URL's host | Its address |

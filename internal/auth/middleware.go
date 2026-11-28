@@ -182,9 +182,11 @@ func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 				p.Cookie = true
 			}
 		}
-		if rs.caps != nil && rs.caps.check(w, r, p, ok, rs.transport.PeerIP(r), rs.now()) {
+		peer := rs.transport.PeerIP(r)
+		if rs.caps != nil && rs.caps.check(w, r, p, ok, peer, rs.now()) {
 			return
 		}
+		r = r.WithContext(WithPeer(r.Context(), peer))
 		if ok {
 			r = r.WithContext(WithPrincipal(r.Context(), p))
 		}
@@ -369,7 +371,12 @@ type windowLimiter struct {
 	at     map[string][]time.Time
 }
 
-func (l *windowLimiter) allow(key string, now time.Time) bool {
+func (l *windowLimiter) allow(key string, now time.Time) bool { return l.take(key, now) == 0 }
+
+// take records an event for key and returns 0, or, when key has had per in
+// the window, records nothing and returns how long until the oldest of them
+// is out of it.
+func (l *windowLimiter) take(key string, now time.Time) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.at == nil {
@@ -384,7 +391,7 @@ func (l *windowLimiter) allow(key string, now time.Time) bool {
 	}
 	if len(kept) >= l.per {
 		l.at[key] = kept
-		return false
+		return max(kept[0].Add(l.window).Sub(now), time.Nanosecond)
 	}
 	l.at[key] = append(kept, now)
 	// A key that has gone quiet is forgotten, so the map does not grow with
@@ -396,7 +403,7 @@ func (l *windowLimiter) allow(key string, now time.Time) bool {
 			}
 		}
 	}
-	return true
+	return 0
 }
 
 // pagesOpen are the pages a closed server shows to everybody: signing in

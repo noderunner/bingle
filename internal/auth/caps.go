@@ -6,6 +6,7 @@ import (
 	_ "embed" // the built-in capabilities
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -69,9 +70,26 @@ const (
 	// LimitTranslate counts a writer's lines sent to the translation service,
 	// whatever number of languages each goes into (ADR 0143).
 	LimitTranslate = "translate"
+	// The limits of MCP's own (ADR 0165): the same kinds of action as their
+	// REST twins, counted apart and set higher, for an agent that plays and
+	// makes games in bulk.
+	LimitMCPChat       = "mcp_chat"
+	LimitMCPCreateGame = "mcp_create_game"
 )
 
-var limitKinds = []string{LimitChat, LimitCreateGame, LimitDM, LimitLogin, LimitTranslate}
+var limitKinds = []string{LimitChat, LimitCreateGame, LimitDM, LimitLogin, LimitTranslate, LimitMCPChat, LimitMCPCreateGame}
+
+// mcpLimit is the MCP limit that stands for a REST limit.
+var mcpLimit = map[string]string{LimitChat: LimitMCPChat, LimitCreateGame: LimitMCPCreateGame}
+
+// mcpDefaults are an MCP limit's per-minute count for a class when the
+// capabilities file does not name it (a file written before MCP had its own),
+// so that an older file never leaves MCP unlimited. Naming it 0 in the file
+// turns the limit off.
+var mcpDefaults = map[string]map[string]int{
+	ClassGuest: {LimitMCPChat: 30, LimitMCPCreateGame: 30},
+	ClassUser:  {LimitMCPChat: 60, LimitMCPCreateGame: 120},
+}
 
 // Modes (BINGLE_AUTH_MODE).
 const (
@@ -147,7 +165,10 @@ func (s CapsSeed) rows() ([]store.CapRow, []store.LimitRow) {
 	}
 	var limits []store.LimitRow
 	for _, class := range []string{ClassGuest, ClassUser} {
-		for kind, n := range s.Limits[class] {
+		all := map[string]int{}
+		maps.Copy(all, mcpDefaults[class])
+		maps.Copy(all, s.Limits[class])
+		for kind, n := range all {
 			limits = append(limits, store.LimitRow{Class: class, Kind: kind, PerMinute: n})
 		}
 	}
@@ -215,8 +236,19 @@ func (c *Caps) addNewCaps(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	rows, _ := seed.rows()
+	rows, limitRows := seed.rows()
 	changed := false
+	// A limit a database made before it existed has no row for is added the
+	// same way (the MCP limits), and none that is there is touched.
+	for _, l := range limitRows {
+		if _, has := c.limits[l.Class+"/"+l.Kind]; has {
+			continue
+		}
+		if err := c.st.AddLimit(ctx, l.Class, l.Kind, l.PerMinute); err != nil {
+			return err
+		}
+		changed = true
+	}
 	for _, r := range rows {
 		if _, has := c.allowed[r.Class+"/"+r.Capability]; has {
 			continue
@@ -331,21 +363,27 @@ type CapState struct {
 // when the class's limit per minute is spent. A kind without a limit is
 // free.
 func (c *Caps) allow(class, kind, key string, now time.Time) bool {
+	return c.take(class, kind, key, now) == 0
+}
+
+// take is allow, and when the limit is spent, how long until the key's
+// oldest event in the minute is out of it.
+func (c *Caps) take(class, kind, key string, now time.Time) time.Duration {
 	if class == ClassAdmin {
-		return true
+		return 0
 	}
 	c.mu.RLock()
 	n, ok := c.limits[class+"/"+kind]
 	c.mu.RUnlock()
 	if !ok || n == 0 {
-		return true
+		return 0
 	}
 	v, _ := c.limiters.LoadOrStore(class+"/"+kind, &windowLimiter{window: time.Minute})
 	l := v.(*windowLimiter)
 	l.mu.Lock()
 	l.per = n
 	l.mu.Unlock()
-	return l.allow(key, now)
+	return l.take(key, now)
 }
 
 // ---- which capability a request needs ---------------------------------------------
@@ -529,6 +567,66 @@ func (c *Caps) MayDo(ctx context.Context, method, path string) error {
 		return nil
 	}
 	return &DeniedError{Capability: capability, msg: deniedMessage(capability, p, ok)}
+}
+
+// peerKey carries the address a request came from.
+type peerKey struct{}
+
+// WithPeer is ctx knowing the address the request came from (as the
+// transport policy reads it), which keys an anonymous caller's limits over
+// MCP as it does over REST.
+func WithPeer(ctx context.Context, ip string) context.Context {
+	return context.WithValue(ctx, peerKey{}, ip)
+}
+
+// LimitedError is the answer to a principal that has spent a limit.
+type LimitedError struct {
+	Limit     string        // the MCP limit's kind, such as "mcp_chat"
+	PerMinute int           // what it allows in a minute
+	Wait      time.Duration // until one more is allowed
+	msg       string
+}
+
+func (e *LimitedError) Error() string { return e.msg }
+
+// LimitOf is the MCP limit the REST request method path counts towards
+// ("" for none) and whether it has one, since a REST limit with no MCP
+// counterpart is a mistake a test looks for.
+func LimitOf(method, path string) (kind string, ok bool) {
+	_, rest := needs(&http.Request{Method: method, URL: &url.URL{Path: path}})
+	if rest == "" {
+		return "", true
+	}
+	kind, ok = mcpLimit[rest]
+	return kind, ok
+}
+
+// AllowDo takes one event from the MCP limit of the REST request method path,
+// for the request's principal (an anonymous caller by address, as REST keys
+// it): a *LimitedError when the class's minute is spent. A request with no
+// limit of its own is free. It is checked where a request does not pass
+// through the route rules: a tool over MCP (ADR 0165).
+func (c *Caps) AllowDo(ctx context.Context, method, path string) error {
+	kind, ok := LimitOf(method, path)
+	if !ok {
+		return errors.New("auth: that tool counts towards a limit MCP has no counterpart of")
+	}
+	if kind == "" {
+		return nil
+	}
+	p, has := From(ctx)
+	key, _ := ctx.Value(peerKey{}).(string)
+	if has {
+		key = p.ID
+	}
+	class := classOf(p, has)
+	wait := c.take(class, kind, key, time.Now())
+	if wait == 0 {
+		return nil
+	}
+	wait = max(wait.Round(time.Second), time.Second)
+	return &LimitedError{Limit: kind, PerMinute: c.Limit(class, kind), Wait: wait,
+		msg: fmt.Sprintf("auth: slow down: over %d a minute of %s; try again in %s", c.Limit(class, kind), kind, wait)}
 }
 
 // DeniedError is the answer to a principal that lacks a capability.

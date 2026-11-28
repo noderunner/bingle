@@ -94,6 +94,14 @@ func (s *Store) SetCap(ctx context.Context, class, capability string, allowed bo
 	return err
 }
 
+// AddLimit gives a class a limit of a kind it has no row for, and changes
+// none that exists.
+func (s *Store) AddLimit(ctx context.Context, class, kind string, perMinute int) error {
+	_, err := s.exec(ctx, "AddLimit", `INSERT INTO cap_limits (class, kind, per_minute) VALUES (?, ?, ?)
+		ON CONFLICT (class, kind) DO NOTHING`, class, kind, perMinute)
+	return err
+}
+
 // ---- API tokens --------------------------------------------------------------
 
 // APIToken is an api_tokens row (never its secret).

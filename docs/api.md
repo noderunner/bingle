@@ -169,7 +169,7 @@ curl -s -X POST $B/api/games/$CODE/moves -d '{"player_name": "Ana", "notation": 
 
 **Capabilities** (ADR 0071). Each class (guest, user; administrators may do everything) holds a
 set of capabilities, and a request that needs one it lacks is `403`; one past its class's limit per
-minute is `429`. `GET /auth/me` lists the browser's `caps`. On a server in `closed` mode an API
+minute is `429` (MCP's tools count towards limits of MCP's own: [mcp.md](mcp.md)). `GET /auth/me` lists the browser's `caps`. On a server in `closed` mode an API
 request from anybody not signed in is `401`, outside `/auth`. **API tokens** (`Authorization: Bearer
 bgl_…`, made on the account page) act as their account within their scopes (`play`, `create_game`,
 `read_metrics`), never with an administrator's powers. **Session tokens** (`Authorization: Bearer

@@ -30,6 +30,12 @@ structured content is `{error, status: 403}`, with the words REST's `403` has. A
 `run_batch` (no token scope carries it), so batches over MCP are for an account's own session. What a tool
 needs is the `twins` table in `internal/mcpserver/guard.go`, which names each tool's REST route; a test fails for a tool without one.
 
+Calls are rate limited too, by limits of MCP's own ([ADR 0165](decisions/0165-mcp-has-rate-limits-of-its-own.md)): `create_game` and `import_game` count towards
+`mcp_create_game` (guests 30 a minute, accounts 120) and `send_chat` towards `mcp_chat` (30, 60), each per caller as REST keys
+it (the account, token or guest key, and an anonymous agent by its address) and apart from REST's own counts. A call over a
+limit is an error result whose structured content is `{error, status: 429, limit, per_minute, retry_after_seconds}`. The
+operator sets them in the capabilities file with the other limits ([build.md](build.md)); 0 turns one off.
+
 | Tool | Purpose |
 |---|---|
 | `list_game_defs` | games available (`id`, `name`, `description`, board size, `family`, `version`, `prototype`: a prototype lists each version of its rules, and its `family` alone means the newest) |
