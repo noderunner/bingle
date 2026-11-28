@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.158.4 - 2026-11-28
+
+### Bingle Core 0.158.4
+- During a call, a game's chat and the call's list of players no longer show those of the game just left
+
 ## 0.158.3 - 2026-11-28
 
 ### Bingle Core 0.158.3

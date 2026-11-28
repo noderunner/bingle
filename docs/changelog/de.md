@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.158.4 - 2026-11-28
+
+### Bingle Core 0.158.4
+- Während eines Anrufs zeigen der Chat einer Partie und die Teilnehmerliste des Anrufs nicht mehr die der eben verlassenen Partie
+
 ## 0.158.3 - 2026-11-28
 
 ### Bingle Core 0.158.3

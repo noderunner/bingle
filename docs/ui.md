@@ -612,8 +612,12 @@ their requests through `game-state.js`'s `api`, which `boundToPage` (`nav.js`) b
 and an answer that comes after the page was left never settles, so no code of the old page acts on
 it (no error is shown for it either). A new module of the game page takes `api` from
 `game-state.js`, never from `api.js`; what outlives a page (the call, direct messages) keeps
-`api.js`'s own. Code of the old page that waits on something other than a request (a dialog, a
-frame) is not stopped. With no call up, links load pages as they always did. A **button for the call**
+`api.js`'s own. A module that keeps a page's state binds its requests the same way, anew in its
+`onNavigate` hook (`chat.js`: the chat of a game left, or a line just said there, stays out of the
+next game's). The call's own requests are never dropped; an answer of the call that names its game
+(who is in it) is taken only while the call, or with no call the game on screen, is that game
+(`voice.js`'s `syncRoster`). Code of the old page that waits on something other than a request (a
+dialog, a frame) is not stopped. With no call up, links load pages as they always did. A **button for the call**
 (`#voice-chip`, a microphone with a green dot, orange when muted) sits in the top bar of every
 page while the call is up, with the room code when it is not the game on screen; it opens a
 panel (`#voice-pop`) headed *Channel - {room code}* (`#voice-pop-title`), with *Go to the game*, *Mute*, *Deafen*,
