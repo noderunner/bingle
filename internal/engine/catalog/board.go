@@ -71,12 +71,6 @@ func resolveBoard(def *dsl.GameDefinition) (*board.Graph, error) {
 		return nil, fmt.Errorf("catalog: unsupported board style %q", def.Board.Style)
 	}
 
-	for region := range def.Board.Borders {
-		if _, ok := g.Region(region); !ok && def.Board.Regions[region] == nil {
-			return nil, fmt.Errorf("catalog: board border references unknown region %q", region)
-		}
-	}
-
 	names := make([]string, 0, len(def.Board.Regions))
 	for name := range def.Board.Regions {
 		names = append(names, name)

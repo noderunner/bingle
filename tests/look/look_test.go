@@ -281,10 +281,13 @@ func TestCheckHoldsCardPaint(t *testing.T) {
 }
 
 // The line of ADR 0124, held: no definition of a shipped game says how it
-// looks, the private games' included (ADR 0127). A piece type's
-// own color stays, since the rules read it (ADR 0117); a zone's layout and
-// an area's outline cannot be written at all, since the definition only says
-// whether a zone is a pile and which areas there are.
+// looks, the private games' included (ADR 0127). A piece type's own color
+// stays, since the rules read it (ADR 0117). Most of a look cannot be written
+// in a definition at all (ADR 0166: the loader refuses a seat's blend, a
+// board's borders, the legend's no_hands, colors and glyphs, and the cards'
+// colors and back), and neither can a zone's layout or an area's outline.
+// What is left is a board's style and a piece's shape, which a game with no
+// look of its own (a test fixture, a pack) is drawn by.
 func TestNoDefinitionCarriesItsLook(t *testing.T) {
 	for _, m := range app.BuiltinModules() {
 		cat := catalog.NewCatalog()
@@ -293,41 +296,53 @@ func TestNoDefinitionCarriesItsLook(t *testing.T) {
 		}
 		for _, cg := range cat.List() {
 			def, id := cg.Definition, cg.Definition.ID
-			if def.Board.Style != "" || len(def.Board.Borders) > 0 {
-				t.Errorf("%s: the definition draws the board (style %q, borders %v)", id, def.Board.Style, def.Board.Borders)
-			}
-			for _, s := range def.Seats {
-				if len(s.Blend) > 0 {
-					t.Errorf("%s: seat %d blends %v", id, s.Seat, s.Blend)
-				}
+			if def.Board.Style != "" {
+				t.Errorf("%s: the definition draws the board (style %q)", id, def.Board.Style)
 			}
 			for name, p := range def.Pieces {
 				if p.Shape != "" {
 					t.Errorf("%s: piece %s has shape %q", id, name, p.Shape)
 				}
 			}
-			if d := def.Display; d != nil {
-				if d.NoHands {
-					t.Errorf("%s: the definition hides the hands", id)
-				}
-				for kind, marks := range map[string]map[string]dsl.OverlayDef{"tint": d.Tints, "badge": d.Badges} {
-					for key, o := range marks {
-						if o.Color != "" || o.Glyph != "" {
-							t.Errorf("%s: %s %s is drawn in the definition (%q %q)", id, kind, key, o.Color, o.Glyph)
-						}
-					}
-				}
-			}
-			if c := def.Cards; c != nil {
-				if c.Back.Color != "" || c.Back.Text != "" {
-					t.Errorf("%s: the definition draws the backs of the cards", id)
-				}
-				for sid, s := range c.Suits {
-					if s.Color != "" {
-						t.Errorf("%s: suit %s has color %q", id, sid, s.Color)
-					}
-				}
-			}
+		}
+	}
+}
+
+// A definition that names an appearance field the format dropped (ADR 0166)
+// fails to load, saying which field, as any unknown field does.
+func TestADefinitionCannotSayHowItLooks(t *testing.T) {
+	base := map[string]any{"id": "looks", "name": "Looks",
+		"board":         map[string]any{"generator": map[string]any{"type": "grid", "width": 3, "height": 3, "adjacency": "orthogonal4"}},
+		"seats":         []any{map[string]any{"seat": 1, "color": "black"}, map[string]any{"seat": 2, "color": "white"}},
+		"pieces":        map[string]any{"stone": map[string]any{}},
+		"turn_order":    map[string]any{"type": "round-robin", "seats": []any{1, 2}},
+		"actions":       []any{map[string]any{"id": "place", "type": "place", "source": "supply"}},
+		"win_condition": map[string]any{"type": "none"}}
+	for field, change := range map[string]func(d map[string]any){
+		"blend":    func(d map[string]any) { d["seats"].([]any)[0].(map[string]any)["blend"] = []any{"black", "blue"} },
+		"borders":  func(d map[string]any) { d["board"].(map[string]any)["borders"] = map[string]any{"top": "black"} },
+		"no_hands": func(d map[string]any) { d["display"] = map[string]any{"no_hands": true} },
+		"color": func(d map[string]any) {
+			d["display"] = map[string]any{"tints": map[string]any{"hot": map[string]any{"label": "Hot", "color": "#f00"}}}
+		},
+		"glyph": func(d map[string]any) {
+			d["display"] = map[string]any{"badges": map[string]any{"x": map[string]any{"label": "X", "glyph": "x"}}}
+		},
+		"back": func(d map[string]any) {
+			d["cards"] = map[string]any{"decks": map[string]any{}, "back": map[string]any{"color": "#123"}}
+		},
+	} {
+		d := map[string]any{}
+		for k, v := range base {
+			d[k] = v
+		}
+		raw, _ := json.Marshal(d)
+		_ = json.Unmarshal(raw, &d) // a deep copy to change
+		change(d)
+		raw, _ = json.Marshal(d)
+		err := catalog.NewCatalog().RegisterModule(catalog.Module{ID: "looks", Definition: raw})
+		if err == nil || !strings.Contains(err.Error(), `unknown field "`+field+`"`) {
+			t.Errorf("%s: %v, want the unknown-field error", field, err)
 		}
 	}
 }
@@ -398,6 +413,77 @@ func TestGameInfoSendsEachGamesPreview(t *testing.T) {
 		}
 		if info, err := mgr.GameInfo(cg.Definition.ID); err != nil || len(info.Preview) == 0 {
 			t.Errorf("%s has a preview the API does not send: %v", cg.Definition.ID, err)
+		}
+	}
+}
+
+// What the API sends of a game's look is what it sent before the definition
+// format dropped its appearance fields (ADR 0166): a board's style and a
+// piece's shape from the definition, where a game without a look of its own
+// is drawn by them, and the legend's and cards' copies with nothing more in
+// them than before, until the API's next major version.
+func TestGameInfoSendsWhatItSentBeforeTheDefinitionLostItsLook(t *testing.T) {
+	cat := catalog.NewCatalog()
+	for _, m := range append(app.BuiltinModules(), testdata.Fixtures()...) {
+		if err := cat.RegisterModule(m); err != nil {
+			t.Fatalf("RegisterModule(%s): %v", m.ID, err)
+		}
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	mgr := session.NewManager(st, cat)
+	part := func(id string, pick func(session.GameInfo) any) string {
+		info, err := mgr.GameInfo(id)
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		b, err := json.Marshal(pick(info))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	for _, c := range []struct {
+		id, what string
+		pick     func(session.GameInfo) any
+		want     string
+	}{
+		{"test-freeplay", "board style", func(i session.GameInfo) any { return i.Board.Style }, `"points"`},
+		{"test-freeplay", "seats", func(i session.GameInfo) any { return i.Seats }, `[{"seat":1,"color":"black","label":"Black"},{"seat":2,"color":"white","label":"White"}]`},
+		{"tic-tac-toe", "board style", func(i session.GameInfo) any { return i.Board.Style }, `"squares"`},
+		{"tic-tac-toe", "piece shape", func(i session.GameInfo) any { return i.Pieces[0].Shape }, `"cross"`},
+		{"chess", "piece shape", func(i session.GameInfo) any { return i.Pieces[0].Shape }, `"disc"`},
+		{"chess", "borders", func(i session.GameInfo) any { return i.Board.Borders }, `null`},
+		{"spider-2", "cards' back and suits", func(i session.GameInfo) any { return []any{i.Cards.Back, i.Cards.Suits} },
+			`[{},{"hearts":{"label":"Hearts","symbol":"♥"},"spades":{"label":"Spades","symbol":"♠"}}]`},
+	} {
+		if got := part(c.id, c.pick); got != c.want {
+			t.Errorf("%s's %s: %s, want %s", c.id, c.what, got, c.want)
+		}
+	}
+	// A legend sends a mark's label and text, and nothing of how it is drawn.
+	for _, id := range []string{"meridians", "chess", "courtfall-1.0.0"} {
+		var display struct {
+			Tints, Badges map[string]map[string]any
+			NoHands       *bool `json:"no_hands"`
+		}
+		if err := json.Unmarshal([]byte(part(id, func(i session.GameInfo) any { return i.Display })), &display); err != nil {
+			t.Fatal(err)
+		}
+		if display.NoHands != nil || len(display.Tints)+len(display.Badges) == 0 {
+			t.Errorf("%s's display: no_hands %v, %d marks", id, display.NoHands, len(display.Tints)+len(display.Badges))
+		}
+		for _, marks := range []map[string]map[string]any{display.Tints, display.Badges} {
+			for key, m := range marks {
+				for field := range m {
+					if field != "label" && field != "text" {
+						t.Errorf("%s's mark %s sends %s", id, key, field)
+					}
+				}
+			}
 		}
 	}
 }

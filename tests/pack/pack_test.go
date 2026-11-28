@@ -150,6 +150,12 @@ func TestABadPackIsRefused(t *testing.T) {
 		{"a definition that sets its version", func(t *testing.T, dir string) {
 			edit(t, dir, "game.yaml", "name: Draughts", "version: 9.9.9\nname: Draughts")
 		}, `sets "version"`},
+		{"a definition that says how its seat looks", func(t *testing.T, dir string) {
+			edit(t, dir, "game.yaml", "{seat: 1, color: black, label: Black}", "{seat: 1, color: black, label: Black, blend: [black, white]}")
+		}, `unknown field "blend"`},
+		{"a definition that hides its hands", func(t *testing.T, dir string) {
+			edit(t, dir, "game.yaml", "seats:\n", "display: {no_hands: true}\nseats:\n")
+		}, `unknown field "no_hands"`},
 		{"a definition that is not a ruleset's", func(t *testing.T, dir string) { edit(t, dir, "game.yaml", "engine: ruleset\n", "") }, "engine: ruleset"},
 		{"a variant patched out of its family", func(t *testing.T, dir string) {
 			edit(t, dir, "game.yaml", "      params: {rows: 2, quiet: 40}", "      family: other\n      params: {rows: 2, quiet: 40}")

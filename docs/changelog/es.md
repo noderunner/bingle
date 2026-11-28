@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.158.0 - 2026-11-28
+
+### Bingle Core 0.158.0
+- La definición de un juego ya no puede decir cómo se ve: un paquete que lo hace se rechaza hasta que su aspecto pase a su web.yaml
+
 ## 0.157.1 - 2026-11-28
 
 ### Bingle Core 0.157.1
