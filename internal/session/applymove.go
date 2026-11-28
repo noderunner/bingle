@@ -30,6 +30,18 @@ const (
 	playedForPlayer         // played by a tactical bot when their Auto-Play Timeout ran out
 )
 
+// moveInProgress is a selection on its way through applyAndRecordAs: each
+// step reads what the steps before it filled in.
+type moveInProgress struct {
+	auto, autoPlay bool
+
+	// applySelection
+	family    string
+	bs        *state.BoardState
+	result    *state.MoveResult
+	applyTook time.Duration
+}
+
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
 // the player's behalf: a reaction passed for them, or a turn a bot took after
 // their Auto-Play Timeout.
@@ -38,34 +50,11 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	funnel.Set("game", gameFamily(compiled))
 	defer funnel.End()
 
-	auto, autoPlay := how == passedForPlayer, how == playedForPlayer
-	bs := state.NewBoardState()
-	if err := bs.UnmarshalJSON([]byte(game.BoardState)); err != nil {
-		return MoveOutcome{}, fmt.Errorf("session: unmarshal board state for room %q: %w", game.RoomCode, err)
-	}
-
-	// Apply takes no context and does no I/O (ADR 0025): the span goes
-	// around the call, never inside the ruleset.
-	family := gameFamily(compiled)
-	_, applySpan := trace.Start(ctx, "engine.Apply")
-	applyStart := time.Now()
-	result, err := m.applyWatched(compiled, bs, player.Seat, mv)
-	applyTook := time.Since(applyStart)
-	applySpan.End()
-	if err != nil {
-		// A refusal here is usually the ruleset's answer and not a fault: the
-		// client offered a move the rules do not allow. A spike in these
-		// means a rules change or a stale client, which is why they are
-		// counted apart from everything else.
-		m.mx.Move(family, metrics.MoveIllegal, applyTook)
-		m.logMove(ctx, compiled, game, player, mv, moveLine{err: err, dur: applyTook})
-		// Unless Legal listed it, in which case the engine has contradicted
-		// itself and that is worth a bundle. Running Legal again costs
-		// something, so it only happens on this path and only when bundles
-		// are switched on at all.
-		m.reproRefusal(ctx, compiled, game, bs, player.Seat, mv, err)
+	mp := &moveInProgress{auto: how == passedForPlayer, autoPlay: how == playedForPlayer}
+	if err := m.applySelection(ctx, compiled, game, player, mv, mp); err != nil {
 		return MoveOutcome{}, err
 	}
+	auto, autoPlay, family, bs, result, applyTook := mp.auto, mp.autoPlay, mp.family, mp.bs, mp.result, mp.applyTook
 
 	newStateJSON, err := result.NewState.MarshalJSON()
 	if err != nil {
@@ -324,4 +313,37 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 		Ply:             move.Ply,
 		Plies:           plies,
 	}, nil
+}
+
+// applySelection applies mv for player to game's position.
+func (m *Manager) applySelection(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, mv state.Selection, mp *moveInProgress) error {
+	bs := state.NewBoardState()
+	if err := bs.UnmarshalJSON([]byte(game.BoardState)); err != nil {
+		return fmt.Errorf("session: unmarshal board state for room %q: %w", game.RoomCode, err)
+	}
+
+	// Apply takes no context and does no I/O (ADR 0025): the span goes
+	// around the call, never inside the ruleset.
+	family := gameFamily(compiled)
+	_, applySpan := trace.Start(ctx, "engine.Apply")
+	applyStart := time.Now()
+	result, err := m.applyWatched(compiled, bs, player.Seat, mv)
+	applyTook := time.Since(applyStart)
+	applySpan.End()
+	if err != nil {
+		// A refusal here is usually the ruleset's answer and not a fault: the
+		// client offered a move the rules do not allow. A spike in these
+		// means a rules change or a stale client, which is why they are
+		// counted apart from everything else.
+		m.mx.Move(family, metrics.MoveIllegal, applyTook)
+		m.logMove(ctx, compiled, game, player, mv, moveLine{err: err, dur: applyTook})
+		// Unless Legal listed it, in which case the engine has contradicted
+		// itself and that is worth a bundle. Running Legal again costs
+		// something, so it only happens on this path and only when bundles
+		// are switched on at all.
+		m.reproRefusal(ctx, compiled, game, bs, player.Seat, mv, err)
+		return err
+	}
+	mp.family, mp.bs, mp.result, mp.applyTook = family, bs, result, applyTook
+	return nil
 }
