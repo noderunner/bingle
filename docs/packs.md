@@ -76,7 +76,10 @@ page script to word them.
 
 A look as any game's ([ADR 0124](decisions/0124-the-server-says-what-things-are-clients-decide-how-they-look.md);
 its keys are listed in [ui.md](ui.md), *A game's look*), with a variant's
-named as in `game.yaml`. A pack runs nothing in a player's browser: **no `script` and no `style`**,
+named as in `game.yaml`. Its `board.hidden` and `board.supply` draw regions off the board, the
+supply as a card of rows the player presses to make a move. Rules may publish a view in their
+position's `ext`, as a Go ruleset does (`ext.view`, [dsl.md](dsl.md)), and the page draws it: the
+seats' counters, a counter of a color among them. A pack runs nothing in a player's browser: **no `script` and no `style`**,
 and every `color` and `paint` must be a color (`#rgb` to `#rrggbbaa`, a name, or `rgb()`/`hsl()`). It must fit
 the game (`look.Check`).
 

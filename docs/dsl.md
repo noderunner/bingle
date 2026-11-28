@@ -733,7 +733,10 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
   sequence of decisions, and `ImpulseSeat` says whose the position waits for;
 * keeps its data in the position's `ext` payload and publishes a derived
   `ext.view` (`tints`, `badges`, `seats[].counters`, `prompt`, `contest`…)
-  that the generic UI draws using the `display` legend;
+  that the generic UI draws using the `display` legend. A counter is
+  `{id, label, value}`, with a `max` (`show_max` prints it, as `2/4`) and a
+  `note`; one that names a `color` is drawn as that color's piece and its
+  count, and named by the color, in place of its label (Zèrtz's marbles taken);
 * reports what a selection did in `MoveResult.Facts`, `{Name, Seat}` where
   the seat is the one the fact is about (0 for the game), naming only the
   game's `facts`: a test plays every game to check it, and the server drops

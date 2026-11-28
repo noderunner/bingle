@@ -111,6 +111,24 @@ type Board struct {
 	// list, as the definition's positions are, so a variant's list replaces
 	// the family's whole: each map has areas of its own.
 	Areas []Area `json:"areas,omitempty"`
+	// Hidden names regions whose cells the board leaves out, as if they
+	// were not there: where a game keeps what the seats' counters already
+	// show (the marbles each player of Zèrtz has taken).
+	Hidden []string `json:"hidden,omitempty"`
+	// Supply names regions drawn in a card of their own, under the
+	// players' card, and not on the board: a row each, with the pieces in
+	// it counted. A row the move being made can start from is a button, and
+	// pressing it is a click on its region's cell (Zèrtz's pool).
+	Supply []SupplyRow `json:"supply,omitempty"`
+}
+
+// SupplyRow is one row of the supply card: a region, and the piece and
+// color it holds, which the row shows and counts (and shows when the region
+// is empty).
+type SupplyRow struct {
+	Region string `json:"region"`
+	Piece  string `json:"piece"`
+	Color  string `json:"color"`
 }
 
 // Canvas is the width and height of an areas board's coordinate space.
@@ -392,6 +410,12 @@ func mergeBoard(base, variant *Board) *Board {
 	if variant.Areas != nil {
 		out.Areas = variant.Areas
 	}
+	if variant.Hidden != nil {
+		out.Hidden = variant.Hidden
+	}
+	if variant.Supply != nil {
+		out.Supply = variant.Supply
+	}
 	return &out
 }
 
@@ -411,6 +435,45 @@ func (b *Board) complete(cg *catalog.CompiledGame) error {
 	for _, id := range cg.Board.Positions() {
 		if !drawn[string(id)] {
 			return fmt.Errorf("area %q has no outline", id)
+		}
+	}
+	return nil
+}
+
+// checkApart holds the regions drawn off the board, hidden or in the supply,
+// to the game: each is a region of its board, named once, and a supply row's
+// piece and color are the game's.
+func (b *Board) checkApart(cg *catalog.CompiledGame, colors map[string]bool) error {
+	def := cg.Definition
+	isRegion := func(name string) bool {
+		_, ok := cg.Board.Region(name)
+		return ok || def.Board.Regions[name] != nil
+	}
+	apart := map[string]bool{}
+	once := func(region string) error {
+		if !isRegion(region) {
+			return fmt.Errorf("%q is not a region of the board", region)
+		}
+		if apart[region] {
+			return fmt.Errorf("region %q is drawn off the board twice", region)
+		}
+		apart[region] = true
+		return nil
+	}
+	for _, region := range b.Hidden {
+		if err := once(region); err != nil {
+			return fmt.Errorf("hidden: %w", err)
+		}
+	}
+	for _, row := range b.Supply {
+		if err := once(row.Region); err != nil {
+			return fmt.Errorf("supply: %w", err)
+		}
+		if _, ok := def.Pieces[row.Piece]; !ok {
+			return fmt.Errorf("supply: region %q counts %q, which is not a piece of the game's", row.Region, row.Piece)
+		}
+		if !colors[row.Color] {
+			return fmt.Errorf("supply: region %q counts %q, which is not a color of the game's", row.Region, row.Color)
 		}
 	}
 	return nil
@@ -462,6 +525,9 @@ func (f File) check(cg *catalog.CompiledGame) error {
 			if _, ok := cg.Board.Region(region); !ok && def.Board.Regions[region] == nil {
 				return fmt.Errorf("border %q is not a region of the board", region)
 			}
+		}
+		if err := f.Board.checkApart(cg, colors); err != nil {
+			return err
 		}
 		if c := f.Board.Canvas; c != nil && (c.Width <= 0 || c.Height <= 0) {
 			return fmt.Errorf("the canvas needs a positive width and height")

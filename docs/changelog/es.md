@@ -2,6 +2,15 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.160.0 - 2026-11-28
+
+### Bingle Core 0.160.0
+- Un juego puede mostrar las piezas que comparten los jugadores en una tarjeta de Reserva bajo los jugadores, y cuántas de cada color ha tomado cada jugador
+
+### Zèrtz 1.1.0
+- La reserva está en una tarjeta de Reserva bajo los jugadores, y las capturas de cada jugador cuentan frente a lo que gana
+- En 3D, la reserva está en columnas y las capturas de cada jugador llenan una fila de puntos
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

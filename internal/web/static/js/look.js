@@ -108,6 +108,16 @@ function paintOf(part) {
 	return part && part.paint === undefined && typeof part.color === "string" ? { ...part, paint: part.color } : part;
 }
 
+/**
+ * The positions the board does not draw: the cells of the look's hidden
+ * regions, and of its supply, which a card of its own shows (game-supply.js).
+ */
+export function offBoard(info) {
+	const b = (info && info.board) || {};
+	const names = [...(b.hidden || []), ...(b.supply || []).map((row) => row.region)];
+	return new Set(names.flatMap((name) => (b.regions || {})[name] || []));
+}
+
 /** info with the look laid over it. info itself is not changed. */
 export function applyLook(info, file) {
 	const look = resolveLook(file, info.id);

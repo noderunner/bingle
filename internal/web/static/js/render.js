@@ -8,6 +8,7 @@ import { frameDecor, stoneMarks, installThemes, currentTheme } from "./themes.js
 import { onNavigate } from "./nav.js";
 import { t as tr, lang } from "./i18n.js";
 import { classWord, colorClass, colorName, paintWord } from "./paint.js";
+import { offBoard } from "./look.js";
 
 export const CELL = 80;
 
@@ -258,6 +259,9 @@ export function renderBoard(host, info, view, handlers = {}) {
 	const active = document.activeElement;
 	const focusCell = view.navigable && active && host.contains(active) && active.closest ? active.closest(".cell") : null;
 	const focusedId = focusCell ? focusCell.getAttribute("data-position") : null;
+	// What the look draws off the board (its hidden regions and its supply) is not on it at all.
+	const off = offBoard(info);
+	if (off.size) info = { ...info, board: { ...info.board, positions: info.board.positions.filter((p) => !off.has(p.id)) } };
 	const svg = drawBoard(host, info, view, handlers);
 	if (view.navigable && svg) enableKeyboard(svg, info, view, focusedId);
 	// Slide, drop or flip the pieces that changed since the last drawing of
