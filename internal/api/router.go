@@ -37,18 +37,47 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	// Every answer says which version of the API's messages it speaks (ADR 0134).
 	r.Use(apiVersionHeader)
 
-	// What a client finds without reading the source: an index, the docs, the
-	// schema of the messages, and JSON for a wrong turn.
+	h.mountDiscovery(r)
+	h.mountClientError(r)
+	h.mountGuests(r)
+	h.mountNewGames(r)
+	h.mountTournaments(r)
+	h.mountGameDefs(r)
+	h.mountClientBuilds(r)
+	h.mountGameTutorials(r)
+	h.mountReference(r)
+	h.mountOpenGamesAndRatings(r)
+	h.mountPresenceAndDirect(r)
+	h.mountFriends(r)
+	h.mountGameLobby(r)
+	h.mountChatAndVoice(r)
+	h.mountNotify(r)
+	h.mountPlay(r)
+	h.mountEnvs(r)
+	h.mountBatches(r)
+
+	return r
+}
+
+// mountDiscovery: What a client finds without reading the source: an index, the docs, the
+// schema of the messages, and JSON for a wrong turn.
+func (h *handlers) mountDiscovery(r chi.Router) {
 	r.Get("/", h.handleIndex)
 	r.Get("/docs", h.handleDocs)
 	r.Get("/schema", h.handleSchema)
 	r.NotFound(handleNoSuchEndpoint)
 	r.MethodNotAllowed(handleWrongMethod)
+}
 
+// mountClientError: POST /client-error, when it is asked for.
+func (h *handlers) mountClientError(r chi.Router) {
 	if h.clientErrorsOn {
 		r.Post("/client-error", h.handlePostClientError)
 	}
+}
 
+// mountGuests: The guest routes, when a resolver is supplied.
+func (h *handlers) mountGuests(r chi.Router) {
 	if h.guests != nil {
 		r.Post("/guest", h.guests.HandleNewGuest)
 		r.Get("/guest/key", h.guests.HandleGuestKey)
@@ -56,6 +85,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 		r.Post("/guest/rotate", h.guests.HandleRotate)
 		r.Post("/guest/discard", h.guests.HandleDiscard)
 	}
+}
+
+// mountNewGames: The caller's own games and deals, and the ways to start a game.
+func (h *handlers) mountNewGames(r chi.Router) {
 	r.Get("/me/games", h.handleOwnGames)
 	r.Get("/me/deals", h.handleOwnDeals)
 	r.Post("/games", h.handleCreateGame)
@@ -63,6 +96,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/tutorials", h.handleStartTutorial)
 	r.Post("/tutorials/done", h.handleTutorialDone)
 	r.Post("/bot-matches", h.handleBotMatch)
+}
+
+// mountTournaments: The tournaments.
+func (h *handlers) mountTournaments(r chi.Router) {
 	r.Get("/tournaments", h.handleTournaments)
 	r.Post("/tournaments", h.handleCreateTournament)
 	r.Get("/tournaments/{id}", h.handleTournament)
@@ -73,6 +110,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/tournaments/{id}/enter", h.tournamentAction(h.mgr.EnterTournament))
 	r.Post("/tournaments/{id}/check-in", h.tournamentAction(h.mgr.CheckInTournament))
 	r.Post("/tournaments/{id}/leave", h.handleLeaveTournament)
+}
+
+// mountGameDefs: The game definitions and what they carry, and setup profiles.
+func (h *handlers) mountGameDefs(r chi.Router) {
 	r.Get("/game-defs", h.handleListGameDefs)
 	r.Get("/game-defs/{id}", h.handleGameDef)
 	r.Get("/game-defs/{id}/setup-catalog", h.handleSetupCatalog)
@@ -84,6 +125,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Get("/game-defs/{id}/web", h.handleGameWeb)
 	r.Get("/game-defs/{id}/clients/{client}", h.handleClientIndex)
 	r.Get("/game-defs/{id}/clients/{client}/files/*", h.handleClientFile)
+}
+
+// mountClientBuilds: The builds of the bingle-3d client on offer, when there are any.
+func (h *handlers) mountClientBuilds(r chi.Router) {
 	if h.clientBuilds != nil {
 		r.Get("/client", h.handleClientBuilds)
 		r.Get("/client/files/{file}", h.handleClientBuildFile)
@@ -92,8 +137,16 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 			r.Post("/client/code", h.guests.HandleClientCode)
 		}
 	}
+}
+
+// mountGameTutorials: A game definition's tutorials.
+func (h *handlers) mountGameTutorials(r chi.Router) {
 	r.Get("/game-defs/{id}/tutorials", h.handleListTutorials)
 	r.Get("/game-defs/{id}/tutorials/{tutorial}", h.handleGetTutorial)
+}
+
+// mountReference: Bots, configuration, changelog, announcements, the bot guide and puzzles.
+func (h *handlers) mountReference(r chi.Router) {
 	r.Get("/bots", h.handleListBots)
 	r.Get("/config", h.handleConfig)
 	r.Get("/changelog", h.handleChangelog)
@@ -106,6 +159,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Get("/bot-guide/assets/*", h.handleBotGuideAsset)
 	r.Get("/puzzles", h.handleListPuzzles)
 	r.Get("/puzzles/{id}", h.handleGetPuzzle)
+}
+
+// mountOpenGamesAndRatings: The open games, ratings, rated games and badges.
+func (h *handlers) mountOpenGamesAndRatings(r chi.Router) {
 	r.Get("/games", h.handleListOpenGames)
 	r.Get("/ratings", h.handleRatedFamilies)
 	r.Get("/ratings/{family}", h.handleLeaderboard)
@@ -115,6 +172,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/rated-games/{code}/remove", h.handleRemoveRatedGame)
 	r.Get("/players/{handle}/badges", h.handlePlayerBadges)
 	r.Get("/badges", h.handleBadges)
+}
+
+// mountPresenceAndDirect: Who is here, and direct messages and calls.
+func (h *handlers) mountPresenceAndDirect(r chi.Router) {
 	r.Get("/here", h.handleGetHere)
 	r.Post("/here", h.handlePostHere)
 	r.Post("/dm", h.handlePostDirect)
@@ -122,6 +183,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/dm/threads", h.handleDirectThreads)
 	r.Post("/dm/call", h.handleDirectCall)
 	r.Post("/dm/signal", h.handleDirectSignal)
+}
+
+// mountFriends: Friends, invitations and blocks.
+func (h *handlers) mountFriends(r chi.Router) {
 	r.Get("/friends", h.handleGetFriends)
 	r.Post("/friends/request", h.handleFriendRequest)
 	r.Post("/friends/answer", h.handleFriendAnswer)
@@ -134,6 +199,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Get("/friends/blocks", h.handleGetBlocks)
 	r.Get("/friends/settings", h.handleGetFriendSettings)
 	r.Put("/friends/settings", h.handlePutFriendSettings)
+}
+
+// mountGameLobby: A game's lobby: seats, schedule, reactions, auto-play and kick votes.
+func (h *handlers) mountGameLobby(r chi.Router) {
 	r.Get("/games/{code}", h.handleGetGame)
 	r.Post("/games/{code}/join", h.handleJoinGame)
 	r.Post("/games/{code}/bots", h.handleAddBot)
@@ -154,6 +223,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Put("/games/{code}/autoplay", h.handleSetAutoPlay)
 	r.Post("/games/{code}/auto-play-impulse", h.handleAutoPlayImpulse)
 	r.Post("/games/{code}/kick-vote", h.handleKickVote)
+}
+
+// mountChatAndVoice: Chat, connections, voice and the RTC configuration.
+func (h *handlers) mountChatAndVoice(r chi.Router) {
 	r.Get("/chat", h.handleGetGlobalChat)
 	r.Post("/chat", h.handlePostGlobalChat)
 	r.Get("/games/{code}/chat", h.handleGetChat)
@@ -163,6 +236,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/games/{code}/voice", h.handlePostVoice)
 	r.Post("/games/{code}/voice/signal", h.handlePostVoiceSignal)
 	r.Get("/rtc/config", h.handleRTCConfig)
+}
+
+// mountNotify: Notification settings.
+func (h *handlers) mountNotify(r chi.Router) {
 	r.Get("/notify/config", h.handleNotifyConfig)
 	r.Post("/notify/contact", h.handleSaveContact)
 	r.Post("/notify/contact/status", h.handleContactStatus)
@@ -170,6 +247,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/notify/contact/forget", h.handleContactForget)
 	r.Get("/games/{code}/notify", h.handleGetGameNotify)
 	r.Put("/games/{code}/notify", h.handleSetGameNotify)
+}
+
+// mountPlay: Playing a game: state, moves, history and the rest.
+func (h *handlers) mountPlay(r chi.Router) {
 	r.Get("/games/{code}/state", h.handleGetGameState)
 	r.Post("/games/{code}/moves", h.handleMakeMove)
 	r.Get("/games/{code}/moves", h.handleListMoves)
@@ -182,8 +263,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	r.Post("/games/{code}/hint", h.handleHint)
 	r.Get("/games/{code}/export", h.handleExport)
 	r.Get("/games/{code}/observe", h.handleObserve)
+}
 
-	// In-memory training environments (when an envs manager is supplied).
+// mountEnvs: In-memory training environments (when an envs manager is supplied).
+func (h *handlers) mountEnvs(r chi.Router) {
 	if h.envs != nil {
 		r.Post("/envs", h.handleEnvReset)
 		r.Get("/envs", h.handleEnvList)
@@ -195,8 +278,10 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 		r.Get("/env-specs/{game}", h.handleEnvSpec)
 		r.Post("/matches", h.handleMatch)
 	}
+}
 
-	// Bot practice batches (when a batch manager is supplied).
+// mountBatches: Bot practice batches (when a batch manager is supplied).
+func (h *handlers) mountBatches(r chi.Router) {
 	if h.batches != nil {
 		r.Post("/batches", h.handleBatchStart)
 		r.Get("/batches", h.handleBatchList)
@@ -207,8 +292,6 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 		r.Post("/batches/{id}/cancel", h.handleBatchCancel)
 		r.Delete("/batches/{id}", h.handleBatchDelete)
 	}
-
-	return r
 }
 
 // NewWSHandler returns the http.HandlerFunc for GET /ws/{code}, per
