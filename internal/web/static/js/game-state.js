@@ -1,15 +1,24 @@
 // The state of the game page, which its modules share. A soft navigation
 // (nav.js) runs game.js again but not the modules it imports, so game.js
 // starts the state anew each time it runs.
+//
+// The page's modules make their requests through the api here, not api.js's:
+// it is bound to the page (nav.js's boundToPage), so an answer that comes
+// after the player has gone to another page reaches no code of the page left,
+// which would otherwise write it into the state of the next game.
 
+import { api as sharedApi } from "./api.js";
+import { boundToPage } from "./nav.js";
 import { store } from "./util.js";
 import { MoveBuilder } from "./builder.js";
 
 export let code = null;
 export let S = null;
+export let api = null;
 
 export function startState() {
 	code = document.body.dataset.roomCode;
+	api = boundToPage(sharedApi);
 	S = {
 		connected: null, // the seats that show as connected; null until the socket says
 		code,

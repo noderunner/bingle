@@ -3,11 +3,10 @@
 // replies for the other seats through the ordinary move endpoint.
 
 import { h, store, toast } from "./util.js";
-import { api } from "./api.js";
 import { stepMoves, progress as tutorialProgress, markFinished, allowed as tutorialAllowed, pagePart, scriptedMoveGroup } from "./tutorial.js";
 import { renderMarkdown } from "./markdown.js";
 import { t as tr } from "./i18n.js";
-import { S, code, isLive, groupMove, activeBuilder, seatName, queueKey, queuedUnits } from "./game-state.js";
+import { S, api, code, isLive, groupMove, activeBuilder, seatName, queueKey, queuedUnits } from "./game-state.js";
 
 // game.js hands these in each time it runs: importing it from here would run a
 // second copy of the page after a soft navigation (nav.js).

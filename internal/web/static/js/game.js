@@ -5,7 +5,7 @@
 
 import { FAIR_PLAY, ratingText } from "./ratings.js";
 import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding } from "./util.js";
-import { api, ApiError, gameTitle } from "./api.js";
+import { ApiError, gameTitle } from "./api.js";
 import { MoveBuilder } from "./builder.js";
 import { renderBoard, pieceIcon, hasHexStyles, defaultHexStyle } from "./render.js";
 import { classWord, colorClass, colorPaint, paintWord, seatKey, useColors } from "./paint.js";
@@ -30,7 +30,7 @@ import { useCardSet } from "./card-sets.js";
 import { clientLink } from "./client-setup.js";
 import { isExpected } from "./tutorial.js";
 import { t as tr, lang, tParts } from "./i18n.js";
-import { S, code, startState, isLive, page, groupMove, inAnalysis, activeBuilder, isRuleset, seatInfo, seatName, queueKey, queuedUnits } from "./game-state.js";
+import { S, api, code, startState, isLive, page, groupMove, inAnalysis, activeBuilder, isRuleset, seatInfo, seatName, queueKey, queuedUnits } from "./game-state.js";
 import { helpButton, helpModal, joinList } from "./game-help.js";
 import { initReactions, loadReactions, updateReactionDock, askShortcuts } from "./game-reactions.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
