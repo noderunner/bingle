@@ -393,47 +393,6 @@ func (h *handlers) handleExport(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rec)
 }
 
-// observationResponse is GET /games/{code}/observe's body.
-type observationResponse struct {
-	RoomCode    string          `json:"room_code"`
-	GameDefID   string          `json:"game_def_id"`
-	Status      string          `json:"status"`
-	Seat        int             `json:"seat"`
-	Color       string          `json:"color"`
-	YourImpulse bool            `json:"your_impulse"`
-	ImpulseSeat *int            `json:"impulse_seat"`
-	MoveSeq     int             `json:"move_seq"`
-	Ply         int             `json:"ply"`
-	BoardText   string          `json:"board_text"`
-	TPS         string          `json:"tps,omitempty"`
-	State       json.RawMessage `json:"state"`
-	LegalMoves  []string        `json:"legal_moves"`
-	LastMove    *wire.Move      `json:"last_move"`
-	Done        bool            `json:"done"`
-	WinnerSeat  *int            `json:"winner_seat"`
-	EndReason   string          `json:"end_reason,omitempty"`
-	Result      string          `json:"result,omitempty"`
-	Reward      float64         `json:"reward"`
-
-	MoveTimeSeconds int  `json:"move_time_seconds,omitempty"`
-	SecondsLeft     *int `json:"seconds_left,omitempty"`
-}
-
-func observationToResponse(o session.Observation) observationResponse {
-	resp := observationResponse{
-		RoomCode: o.RoomCode, GameDefID: o.GameDefID, Status: o.Status, Seat: o.Seat, Color: o.Color,
-		YourImpulse: o.YourImpulse, ImpulseSeat: o.ImpulseSeat, MoveSeq: o.MoveSeq, Ply: o.Ply,
-		BoardText: o.BoardText, TPS: o.TPS, State: json.RawMessage(o.State), LegalMoves: o.LegalMoves,
-		Done: o.Done, WinnerSeat: o.WinnerSeat, EndReason: o.EndReason, Result: o.Result, Reward: o.Reward,
-		MoveTimeSeconds: o.MoveTimeLimit, SecondsLeft: o.SecondsLeft,
-	}
-	if o.LastMove != nil {
-		mr := wire.MoveFromRecord(*o.LastMove)
-		resp.LastMove = &mr
-	}
-	return resp
-}
-
 // handleObserve implements GET /games/{code}/observe?player_name=: a
 // self-contained decision context for agents (see session.Observation).
 func (h *handlers) handleObserve(w http.ResponseWriter, r *http.Request) {
@@ -443,7 +402,7 @@ func (h *handlers) handleObserve(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, observationToResponse(obs))
+	writeJSON(w, http.StatusOK, wire.ObservationFromSession(obs))
 }
 
 // hintRequest is POST /games/{code}/hint's body.
