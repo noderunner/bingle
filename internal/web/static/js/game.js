@@ -34,6 +34,7 @@ import { S, api, code, startState, isLive, page, groupMove, inAnalysis, activeBu
 import { helpButton, helpModal, joinList } from "./game-help.js";
 import { initReactions, loadReactions, updateReactionDock, askShortcuts } from "./game-reactions.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
+import { initKeyboard } from "./game-keyboard.js";
 import {
 	initTutorial,
 	loadTutorial,
@@ -5180,43 +5181,7 @@ function legacyView() {
 	return out;
 }
 
-// ---------------------------------------------------------------------------
-// Keyboard
-// ---------------------------------------------------------------------------
-
-document.addEventListener("keydown", (ev) => {
-	if (ev.target && /^(input|textarea|select)$/i.test(ev.target.tagName)) return;
-	if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-	switch (ev.key) {
-		case "Enter":
-			if (!inAnalysis() && isMyImpulse() && S.builder.complete() && !S.busy) submitMove();
-			break;
-		case "Escape":
-			if (activeBuilder().manualGestures().length) resetMove();
-			else if (S.unitInfo) closeUnitInfo();
-			else if (inAnalysis()) exitAnalysis();
-			break;
-		case "Backspace":
-			if (activeBuilder().manualGestures().length) {
-				ev.preventDefault();
-				goBack();
-			}
-			break;
-		case "ArrowLeft":
-			stepHistory(-1);
-			break;
-		case "ArrowRight":
-			stepHistory(1);
-			break;
-		case "Home":
-			viewMove(0);
-			break;
-		case "End":
-			viewMove(null);
-			break;
-		default:
-	}
-});
+initKeyboard({ isMyImpulse, submitMove, resetMove, closeUnitInfo, goBack, stepHistory, viewMove });
 
 window.addEventListener("beforeunload", () => {
 	wsStopped = true;
