@@ -33,14 +33,17 @@ func TestGameLook_ServedApartFromTheInfo(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("blooms-8's look: %d", code)
 	}
-	for _, k := range []string{"seats", "pieces", "display", "preview"} {
+	for _, k := range []string{"seats", "pieces", "display"} {
 		if look[k] == nil {
 			t.Errorf("Blooms' look has no %s: %v", k, look)
 		}
 	}
+	if look["preview"] != nil {
+		t.Errorf("Blooms' look has a preview, which is the definition's (ADR 0164): %v", look)
+	}
 	_, info := get("/api/game-defs/blooms")
-	if info["preview"] != nil {
-		t.Error("Blooms' info still has its preview")
+	if info["preview"] == nil {
+		t.Error("Blooms' info has no preview (ADR 0164)")
 	}
 	for _, s := range info["seats"].([]any) {
 		if s.(map[string]any)["blend"] != nil {
