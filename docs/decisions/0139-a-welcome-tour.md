@@ -55,9 +55,9 @@ in 3D and in SteamVR, and that a game goes between it and the browser. The slide
 a game, 3D Game Client, Sharpen up and the rest as above.
 
 - **Its picture is two screenshots**, side by side: a game of Go in the client, and the logo's menu that offers it
-  (`static/tour/`, copies of the announcement draft's in `docs/announcements/bingle-3d-client/`). The client is not the
-  page, so the page cannot draw it. They follow neither theme, and add about 70 KB to the binary; every other
-  slide's picture is still drawn.
+  (`static/tour/`), each taken close up and cut to nearly the frame's shape so that they are not small in it. The
+  client is not the page, so the page cannot draw it. They follow neither theme, and add about 100 KB to the binary;
+  every other slide's picture is still drawn.
 - **The server's offer decides**, as for every slide: the slide is shown only where the server has a build of the
   client for Windows or Linux (the logo menu's `data-platforms`), to guests and accounts alike.
 - What *At the table* said (choosing a piece and seeing where it goes, building and submitting a move, chat and
