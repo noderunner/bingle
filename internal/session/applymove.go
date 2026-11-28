@@ -316,6 +316,27 @@ func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.
 	return recorded, nil
 }
 
+// moveAsShown is the move as the room is shown it: the game's status, the
+// path, the timing and the move with any secret it commits left out.
+func (m *Manager) moveAsShown(compiled *catalog.CompiledGame, game store.Game, mp *moveInProgress) {
+	result, charged := mp.result, mp.charged
+	finalStatus := "active"
+	if result.GameEnded {
+		finalStatus = "finished"
+	}
+
+	path := make([]string, len(result.Move.Path))
+	for i, p := range result.Move.Path {
+		path[i] = string(p)
+	}
+
+	eventImpulseSeat, eventDeadline, eventClock := m.moveEventTiming(game, result, charged)
+	// A move that commits a secret (a strike's dice) is announced without it.
+	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
+	mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation = finalStatus, path, shownMove, shownNotation
+	mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock = eventImpulseSeat, eventDeadline, eventClock
+}
+
 // moveEventTiming is what the move event says of time: the seat to act next,
 // its deadline and the game clock.
 func (m *Manager) moveEventTiming(game store.Game, result *state.MoveResult, charged *GameClock) (*int, string, *ClockSnapshot) {
@@ -346,27 +367,6 @@ func (m *Manager) moveEventTiming(game store.Game, result *state.MoveResult, cha
 		}
 	}
 	return eventImpulseSeat, eventDeadline, eventClock
-}
-
-// moveAsShown is the move as the room is shown it: the game's status, the
-// path, the timing and the move with any secret it commits left out.
-func (m *Manager) moveAsShown(compiled *catalog.CompiledGame, game store.Game, mp *moveInProgress) {
-	result, charged := mp.result, mp.charged
-	finalStatus := "active"
-	if result.GameEnded {
-		finalStatus = "finished"
-	}
-
-	path := make([]string, len(result.Move.Path))
-	for i, p := range result.Move.Path {
-		path[i] = string(p)
-	}
-
-	eventImpulseSeat, eventDeadline, eventClock := m.moveEventTiming(game, result, charged)
-	// A move that commits a secret (a strike's dice) is announced without it.
-	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
-	mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation = finalStatus, path, shownMove, shownNotation
-	mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock = eventImpulseSeat, eventDeadline, eventClock
 }
 
 // publishMove publishes the "move" event to the room.
