@@ -52,6 +52,12 @@ type moveInProgress struct {
 	publicJSON []byte
 	legacyJSON []byte
 	moveJSON   []byte
+
+	// moveDetails
+	factsJSON   []byte
+	capturedStr *string
+	capturesStr []string
+	pieSwap     bool
 }
 
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
@@ -78,32 +84,10 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	}
 	publicJSON, legacyJSON, moveJSON := mp.publicJSON, mp.legacyJSON, mp.moveJSON
 
-	// The facts the rules report go with the selection (ADR 0129). A fact the
-	// game does not declare is a bug in its rules: it is dropped and said,
-	// and the move goes on.
-	facts, undeclared := state.DeclaredFacts(compiled, result.Facts)
-	if len(undeclared) > 0 {
-		m.mx.FactsUndeclared(family, len(undeclared))
-		m.logger().Error("the rules reported facts the game does not declare", "game", compiled.Definition.ID, "facts", undeclared)
+	if err := m.moveDetails(compiled, mp); err != nil {
+		return MoveOutcome{}, err
 	}
-	var factsJSON []byte
-	if len(facts) > 0 {
-		if factsJSON, err = json.Marshal(facts); err != nil {
-			return MoveOutcome{}, fmt.Errorf("session: marshal facts: %w", err)
-		}
-	}
-
-	var capturedStr *string
-	if result.Captured != nil {
-		v := string(*result.Captured)
-		capturedStr = &v
-	}
-	capturesStr := positionStrings(result.Captures)
-
-	// The pie rule (ADR 0056): a swap leaves the board untouched and changes
-	// who sits in which seat — recorded with the move, so the two can never
-	// disagree.
-	pieSwap := isPieSwap(compiled, result.Move)
+	factsJSON, capturedStr, capturesStr, pieSwap := mp.factsJSON, mp.capturedStr, mp.capturesStr, mp.pieSwap
 
 	// The clock of the seat to move has been running since the game row was
 	// last touched (its updated_at, which every turn change bumps): charge it
@@ -383,5 +367,40 @@ func encodeMove(compiled *catalog.CompiledGame, mp *moveInProgress) error {
 		return fmt.Errorf("session: marshal move: %w", err)
 	}
 	mp.publicJSON, mp.legacyJSON, mp.moveJSON = publicJSON, legacyJSON, moveJSON
+	return nil
+}
+
+// moveDetails gathers what the row records besides the position: the facts the
+// rules report, the captures and whether the move is the pie-rule swap.
+func (m *Manager) moveDetails(compiled *catalog.CompiledGame, mp *moveInProgress) error {
+	family, result := mp.family, mp.result
+	var err error
+	// The facts the rules report go with the selection (ADR 0129). A fact the
+	// game does not declare is a bug in its rules: it is dropped and said,
+	// and the move goes on.
+	facts, undeclared := state.DeclaredFacts(compiled, result.Facts)
+	if len(undeclared) > 0 {
+		m.mx.FactsUndeclared(family, len(undeclared))
+		m.logger().Error("the rules reported facts the game does not declare", "game", compiled.Definition.ID, "facts", undeclared)
+	}
+	var factsJSON []byte
+	if len(facts) > 0 {
+		if factsJSON, err = json.Marshal(facts); err != nil {
+			return fmt.Errorf("session: marshal facts: %w", err)
+		}
+	}
+
+	var capturedStr *string
+	if result.Captured != nil {
+		v := string(*result.Captured)
+		capturedStr = &v
+	}
+	capturesStr := positionStrings(result.Captures)
+
+	// The pie rule (ADR 0056): a swap leaves the board untouched and changes
+	// who sits in which seat — recorded with the move, so the two can never
+	// disagree.
+	pieSwap := isPieSwap(compiled, result.Move)
+	mp.factsJSON, mp.capturedStr, mp.capturesStr, mp.pieSwap = factsJSON, capturedStr, capturesStr, pieSwap
 	return nil
 }
