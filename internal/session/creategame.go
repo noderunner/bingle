@@ -66,8 +66,6 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := m.otherSeats(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	also, fill := ng.also, ng.fill
-
 	if err := m.keepSeats(ctx, compiled, &opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
@@ -80,46 +78,32 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := chooseStart(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	firstSeat := ng.firstSeat
 
 	if err := m.insertGame(ctx, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	game, player := ng.game, ng.player
 	if err := m.saveAccess(ctx, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	player = ng.player
-
 	if err := m.saveStart(ctx, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-
 	if err := m.saveSettings(ctx, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	game = ng.game
 
 	result := CreateGameResult{
-		RoomCode: game.RoomCode,
-		Seat:     player.Seat,
-		Color:    player.Color,
-		Status:   game.Status,
+		RoomCode: ng.game.RoomCode,
+		Seat:     ng.player.Seat,
+		Color:    ng.player.Color,
+		Status:   ng.game.Status,
 	}
-
-	// A game for one player has nobody to wait for (ADR 0086).
 	if len(compiled.Definition.Seats) == 1 {
-		if err := m.store.StartGame(ctx, game.ID, firstSeat); err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: starting a game for one: %w", err)
-		}
-		result.Status = "active"
+		return m.startForOne(ctx, ng, result)
+	}
+	if len(ng.fill) == 0 && len(ng.also) == 0 {
 		return result, nil
 	}
-
-	if len(fill) == 0 && len(also) == 0 {
-		return result, nil
-	}
-
 	return m.fillSeats(ctx, compiled, opts, ng, result)
 }
 
@@ -428,6 +412,16 @@ func (m *Manager) saveSettings(ctx context.Context, opts CreateOptions, ng *game
 	}
 	ng.game = game
 	return nil
+}
+
+// startForOne starts a game for one player at once: it has nobody to wait for
+// (ADR 0086).
+func (m *Manager) startForOne(ctx context.Context, ng *gameBeingMade, result CreateGameResult) (CreateGameResult, error) {
+	if err := m.store.StartGame(ctx, ng.game.ID, ng.firstSeat); err != nil {
+		return CreateGameResult{}, fmt.Errorf("session: starting a game for one: %w", err)
+	}
+	result.Status = "active"
+	return result, nil
 }
 
 // fillSeats fills every remaining seat — with the bot, or with the creator
