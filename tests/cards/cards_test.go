@@ -37,7 +37,6 @@ const goodCards = `{
    "ranks":[{"id":"A","value":14},{"id":"K","value":13,"count":2,"text":"Royal"},{"id":"2","value":2}],
    "extra":[{"id":"joker","label":"Joker","value":0,"count":2,"text":"Wild","symbols":["★"]}]
  }},
- "back":{"text":"BACK"},
  "zones":[
   {"id":"deck","scope":"table","visibility":"none","pile":true,"counts":true},
   {"id":"hand","scope":"seat","visibility":"owner"},
