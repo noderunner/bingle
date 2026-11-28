@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"sync"
 	"testing"
@@ -19,13 +20,37 @@ func sayInRoom(t *testing.T, baseURL, room, name, text string) {
 	}
 }
 
-// goToGame follows the link to room in the list of the active games.
-func goToGame(t *testing.T, ctx context.Context, room string) {
+// clickWhenReady waits for sel to be on the page and enabled, then clicks it: a
+// page drawn after a soft navigation (or a redraw) may not have it yet.
+func clickWhenReady(t *testing.T, ctx context.Context, sel string) {
 	t.Helper()
-	clickSel(t, ctx, "#open-active-games")
-	waitJS(t, ctx, "the list", `document.querySelector('#my-games li[data-code="`+room+`"] a') !== null`, 10*time.Second)
-	clickSel(t, ctx, `#my-games li[data-code="`+room+`"] a`)
-	waitJS(t, ctx, "the game "+room, `location.pathname === "/game/`+room+`" && document.body.dataset.roomCode === "`+room+`"`, 20*time.Second)
+	waitJS(t, ctx, sel+" to click", `(function(){ const el = document.querySelector(`+jsString(sel)+`); return !!el && el.isConnected && !el.disabled; })()`, 20*time.Second)
+	clickSel(t, ctx, sel)
+}
+
+func jsString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}
+
+// gamePageReady is true once the page of room is on screen: its address, its
+// body and its top bar (made by its scripts), and when drawn is true its board
+// and its live socket.
+func gamePageReady(room string, drawn bool) string {
+	js := `location.pathname === "/game/` + room + `" && document.body.dataset.roomCode === "` + room + `" && document.getElementById("open-active-games") !== null`
+	if drawn {
+		js += ` && document.getElementById("board-svg") !== null && document.getElementById("conn-badge") !== null && document.getElementById("conn-badge").classList.contains("online")`
+	}
+	return js
+}
+
+// goToGame follows the link to room in the list of the active games, and waits
+// for its page (drawn: see gamePageReady).
+func goToGame(t *testing.T, ctx context.Context, room string, drawn bool) {
+	t.Helper()
+	clickWhenReady(t, ctx, "#open-active-games")
+	clickWhenReady(t, ctx, `#my-games li[data-code="`+room+`"] a`)
+	waitJS(t, ctx, "the game "+room, gamePageReady(room, drawn), 20*time.Second)
 }
 
 const chatLines = `[...document.querySelectorAll("#chat-log .chat-line")].map((li) => li.textContent).join(" | ")`
@@ -50,18 +75,18 @@ func TestVoiceUI_AGamesChatDoesNotShowTheLinesOfTheGameLeft(t *testing.T) {
 	if err := runSteps(alice, stepNavigate(baseURL+"/game/"+call), stepWaitReady("#board-svg")); err != nil {
 		t.Fatal(err)
 	}
-	waitJS(t, alice, "the microphone in the chat", `document.getElementById("voice-join")`, 15*time.Second)
-	clickSel(t, alice, "#voice-join")
-	waitJS(t, alice, "Alice in the call", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true"`, 15*time.Second)
+	clickWhenReady(t, alice, "#voice-join")
+	waitJS(t, alice, "Alice in the call", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true" && !document.getElementById("voice-join").classList.contains("joining")`, 15*time.Second)
 	if err := runSteps(alice, stepEval(`window.__marker = 42; true`), stepEval(holdAnswerFrom("GET", "/api/games/"+left+"/chat", "chat.js"))); err != nil {
 		t.Fatal(err)
 	}
 
 	// On to a game whose chat is on its way, and on again before it has come.
-	goToGame(t, alice, left)
+	// (Its page is not drawn until its chat has come.)
+	goToGame(t, alice, left, false)
 	waitJS(t, alice, "the chat of the game left on its way", `window.__held && window.__held.started`, 15*time.Second)
-	goToGame(t, alice, next)
-	waitJS(t, alice, "the next game's chat", `document.getElementById("board-svg") !== null && (`+chatLines+`).indexOf("hello from the next game") >= 0`, 20*time.Second)
+	goToGame(t, alice, next, true)
+	waitJS(t, alice, "the next game's chat", `(`+chatLines+`).indexOf("hello from the next game") >= 0 && document.getElementById("chat-input") !== null`, 20*time.Second)
 	if !evalBool(t, alice, `window.__marker === 42`) {
 		t.Fatal("the document was reloaded: the navigation was not soft")
 	}
@@ -84,11 +109,11 @@ func TestVoiceUI_AGamesChatDoesNotShowTheLinesOfTheGameLeft(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	clickSel(t, alice, "#chat-send")
+	clickWhenReady(t, alice, "#chat-send")
 	waitJS(t, alice, "the line on its way", `window.__held && window.__held.started`, 10*time.Second)
 	openVoicePanel(t, alice)
-	clickSel(t, alice, "#voice-pop-go")
-	waitJS(t, alice, "the call's game", `location.pathname === "/game/`+call+`" && document.getElementById("board-svg") !== null && (`+chatLines+`).indexOf("hello from the call's game") >= 0`, 20*time.Second)
+	clickWhenReady(t, alice, "#voice-pop-go")
+	waitJS(t, alice, "the call's game", gamePageReady(call, true)+` && (`+chatLines+`).indexOf("hello from the call's game") >= 0`, 20*time.Second)
 	if err := runSteps(alice, stepEval(`window.__held.release(); true`)); err != nil {
 		t.Fatal(err)
 	}
@@ -138,25 +163,26 @@ func TestVoiceUI_TheCallsMembersAreNotThoseOfTheGameItLeft(t *testing.T) {
 	if err := runSteps(alice, stepNavigate(baseURL+"/game/"+first), stepWaitReady("#board-svg")); err != nil {
 		t.Fatal(err)
 	}
-	waitJS(t, alice, "the microphone in the chat", `document.getElementById("voice-join")`, 15*time.Second)
-	clickSel(t, alice, "#voice-join")
-	waitJS(t, alice, "Alice in the call", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true"`, 15*time.Second)
+	clickWhenReady(t, alice, "#voice-join")
+	waitJS(t, alice, "Alice in the call", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true" && !document.getElementById("voice-join").classList.contains("joining")`, 15*time.Second)
 	openVoicePanel(t, alice)
 	waitJS(t, alice, "Bob in the call", `document.querySelector('#voice-peers li[data-voice-seat="2"]') !== null`, 10*time.Second)
-	clickSel(t, alice, "#voice-chip")
+	clickWhenReady(t, alice, "#voice-chip")
+	waitJS(t, alice, "the call's panel closed", `document.getElementById("voice-pop").hidden`, 5*time.Second)
 
 	// To the second game and back to the call's: back there, its page asks who is in the call; the answer is held.
-	goToGame(t, alice, second)
+	goToGame(t, alice, second, true)
 	if err := runSteps(alice, stepEval(`window.__marker = 42; true`), stepEval(holdAnswerOf("GET", "/api/games/"+first+"/voice"))); err != nil {
 		t.Fatal(err)
 	}
-	goToGame(t, alice, first)
+	goToGame(t, alice, first, true)
 	waitJS(t, alice, "who is in the call on its way", `window.__held && window.__held.started`, 15*time.Second)
 	// To the second game again, and the call with her.
-	goToGame(t, alice, second)
+	goToGame(t, alice, second, true)
 	waitJS(t, alice, "the microphone in the chat", `document.getElementById("voice-join") !== null && document.getElementById("voice-chip-code").textContent === "`+first+`"`, 15*time.Second)
-	clickSel(t, alice, "#voice-join")
-	waitJS(t, alice, "the call in the second game", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true" && document.getElementById("voice-chip-code").textContent === ""`, 15*time.Second)
+	clickWhenReady(t, alice, "#voice-join")
+	// Joined, with the server's answer to the join taken (it lists the second game's call).
+	waitJS(t, alice, "the call in the second game", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true" && !document.getElementById("voice-join").classList.contains("joining") && document.getElementById("voice-chip-code").textContent === ""`, 15*time.Second)
 	if !evalBool(t, alice, `window.__marker === 42`) {
 		t.Fatal("the document was reloaded: the navigation was not soft")
 	}
