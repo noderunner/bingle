@@ -45,6 +45,10 @@ type gameBeingMade struct {
 	seed        string
 	startChosen bool
 	boardJSON   []byte
+
+	// insertGame
+	game   store.Game
+	player store.Player
 }
 
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
@@ -67,7 +71,7 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := m.keepSeats(ctx, compiled, &opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	creatorSeat, reserved, scheduled, seatDef := ng.creatorSeat, ng.reserved, ng.scheduled, ng.seatDef
+	reserved, scheduled := ng.reserved, ng.scheduled
 
 	if err := checkSettings(ctx, compiled, opts); err != nil {
 		return CreateGameResult{}, err
@@ -82,19 +86,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	}
 	firstSeat, customStart, seed, startChosen, boardJSON := ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON
 
-	var game store.Game
-	var player store.Player
-	var createErr error
-	for attempt := 0; attempt < maxCreateGameAttempts; attempt++ {
-		code := roomcode.New()
-		game, player, createErr = m.store.CreateGameAt(ctx, code, opts.GameDefID, string(boardJSON), opts.CreatorName, seatDef.Color, creatorSeat)
-		if createErr == nil {
-			break
-		}
+	if err := m.insertGame(ctx, opts, ng); err != nil {
+		return CreateGameResult{}, err
 	}
-	if createErr != nil {
-		return CreateGameResult{}, fmt.Errorf("session: create game after %d attempts: %w", maxCreateGameAttempts, createErr)
-	}
+	game, player := ng.game, ng.player
 	if err := m.saveGameAccess(ctx, game.ID, opts, reserved); err != nil {
 		return CreateGameResult{}, err
 	}
@@ -421,5 +416,25 @@ func chooseStart(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBei
 		return fmt.Errorf("session: marshal initial board state: %w", err)
 	}
 	ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON = firstSeat, customStart, seed, startChosen, boardJSON
+	return nil
+}
+
+// insertGame writes the game and its creator's seat under a new room code.
+func (m *Manager) insertGame(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
+	creatorSeat, seatDef, boardJSON := ng.creatorSeat, ng.seatDef, ng.boardJSON
+	var game store.Game
+	var player store.Player
+	var createErr error
+	for attempt := 0; attempt < maxCreateGameAttempts; attempt++ {
+		code := roomcode.New()
+		game, player, createErr = m.store.CreateGameAt(ctx, code, opts.GameDefID, string(boardJSON), opts.CreatorName, seatDef.Color, creatorSeat)
+		if createErr == nil {
+			break
+		}
+	}
+	if createErr != nil {
+		return fmt.Errorf("session: create game after %d attempts: %w", maxCreateGameAttempts, createErr)
+	}
+	ng.game, ng.player = game, player
 	return nil
 }
