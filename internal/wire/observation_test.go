@@ -9,7 +9,7 @@ import (
 
 func TestObservationFromSession(t *testing.T) {
 	seat := 2
-	o := session.Observation{RoomCode: "ABCD", Seat: 1, ImpulseSeat: &seat, State: []byte(`{"a":1}`), MoveTimeLimit: 30}
+	o := session.Observation{RoomCode: "ABCD", Seat: 1, ImpulseSeat: &seat, State: `{"a":1}`, MoveTimeLimit: 30}
 	b, err := json.Marshal(ObservationFromSession(o))
 	if err != nil {
 		t.Fatal(err)
