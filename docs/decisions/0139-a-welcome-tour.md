@@ -46,3 +46,19 @@ for analysis batches and one for musters.
 - Browser tests start with the tour seen (a script sets the browser's mark), so that it does not lie over the page
   of a test about something else; the tour's own tests use a browser without it.
 - There is no server-wide switch to turn the tour off.
+
+## Amended 2026-11-28: the 3D client in place of At the table
+
+The maintainer asked for the fourth slide, *At the table*, to give way to *3D Game Client*, the desktop client a
+server may offer ([ADR 0151](0151-the-server-offers-the-3d-client-and-a-setup-file.md)): how to get it, that it plays
+in 3D and in SteamVR, and that a game goes between it and the browser. The slides are now Welcome, Play anyone, Learn
+a game, 3D Game Client, Sharpen up and the rest as above.
+
+- **Its picture is two screenshots**, side by side: a game of Go in the client, and the logo's menu that offers it
+  (`static/tour/`), each taken close up and cut to nearly the frame's shape so that they are not small in it. The
+  client is not the page, so the page cannot draw it. They follow neither theme, and add about 100 KB to the binary;
+  every other slide's picture is still drawn.
+- **The server's offer decides**, as for every slide: the slide is shown only where the server has a build of the
+  client for Windows or Linux (the logo menu's `data-platforms`), to guests and accounts alike.
+- What *At the table* said (choosing a piece and seeing where it goes, building and submitting a move, chat and
+  voice) is no longer in the tour.

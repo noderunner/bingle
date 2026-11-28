@@ -2128,10 +2128,10 @@ dialog.tour-card::backdrop { background: rgba(0, 0, 0, 0.3); }
 .tour-gallery { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 .tour-gallery .game-card { padding: 0.35rem; cursor: default; }
 .tour-gallery .game-card-title { font-size: 0.8rem; }
-.tour-status { margin-bottom: 0.4rem; padding: 0.3rem 0.6rem; }
-.tour-board { max-width: 9rem; margin: 0 auto; }
-.tour-board svg, .tour-puzzles svg { width: 100%; height: auto; display: block; }
-.tour-stage .tour-actions { justify-content: center; margin-top: 0.4rem; }
+.tour-puzzles svg { width: 100%; height: auto; display: block; }
+/* The 3D client's slide: two screenshots side by side, in the middle of the frame. */
+.tour-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; align-items: center; min-height: 14.5rem; }
+.tour-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
 .tour-puzzles { grid-template-columns: minmax(0, 10rem); justify-content: center; }
 .tour-rules .tabs { margin-bottom: 0.4rem; }
 .tour-rules .md table { font-size: 0.85rem; }
@@ -2158,6 +2158,7 @@ dialog.tour-card::backdrop { background: rgba(0, 0, 0, 0.3); }
 @media (max-width: 520px) {
 	dialog.tour-card { padding: 0.8rem 0.85rem 0.7rem; }
 	.tour-picture { height: 12rem; }
+	.tour-shots { min-height: 10.5rem; }
 	.tour-gallery { grid-template-columns: repeat(3, 1fr); }
 	.tour-friend-list { flex-basis: 6rem; }
 }
