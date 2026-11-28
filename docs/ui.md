@@ -30,6 +30,8 @@ Plain ES modules served from `internal/web/static` — no build step
   * `js/game-state.js`: the page's state (`S`) and the accessors that only read it, which the page's modules share.
   * `js/game-analysis.js`: analysis, with *Import moves…* and *Play from here…*.
   * `js/game-tutorial.js`: the tutorial a room plays: its card, its steps and the scripted replies.
+  * `js/game-help.js`: the "?" button and the modal behind it, which the options window's sections share.
+  * `js/game-reactions.js`: the reactions dock of the options window, and the page's reaction settings.
 
 ## Languages
 
