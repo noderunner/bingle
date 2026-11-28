@@ -16,7 +16,7 @@ conditions and move notation as text) — and three **prompts**: `play_game`
 
 ## Playing in a room
 
-A tool that acts for a seat names it with `player_name`. Connect with an API token of an account (`Authorization: Bearer bgl_…`, made on the account page,
+A tool that acts for a seat names it with `player_name`: at most 40 characters, none a control character, the rule REST keeps (`session.CheckName`). Connect with an API token of an account (`Authorization: Bearer bgl_…`, made on the account page,
 with the `play` and `create_game` scopes; required on a `closed` server) or a guest key
 (`Authorization: Bearer bgg_…`, from `POST /api/guest`), and the seats the agent takes are its
 own: nobody else can play them by naming them. Without a key the agent is anonymous and plays, as

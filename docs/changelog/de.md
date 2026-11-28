@@ -2,6 +2,12 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.155.1 - 2026-11-28
+
+### Bingle Core 0.155.1
+- Über MCP wird ein Spielername, den die Seite ablehnt (über 40 Zeichen oder mit Steuerzeichen), jetzt ebenfalls abgelehnt
+- Über MCP werden Simulationen und Hinweise mit mehr als 400 Zügen jetzt wie in der API abgelehnt
+
 ## 0.155.0 - 2026-11-28
 
 ### Bingle Core 0.155.0

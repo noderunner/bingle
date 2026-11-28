@@ -3,7 +3,6 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -287,9 +286,6 @@ func stateResponseFromSnapshot(s session.StateSnapshot) getGameStateResponse {
 	}
 }
 
-// maxSimulatedMoves bounds one simulate call.
-const maxSimulatedMoves = 400
-
 // drawRequest is POST /games/{code}/draw's body.
 type drawRequest struct {
 	PlayerName string `json:"player_name"`
@@ -352,8 +348,8 @@ func (h *handlers) handleSimulate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(req.Moves) > maxSimulatedMoves {
-		writeError(w, fmt.Errorf("api: at most %d moves may be simulated at once", maxSimulatedMoves))
+	if err := session.CheckSimulatedMoves(len(req.Moves)); err != nil {
+		writeError(w, errors.New("api: "+err.Error()))
 		return
 	}
 
@@ -493,8 +489,8 @@ func (h *handlers) handleHint(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if len(req.Moves) > maxSimulatedMoves {
-		writeError(w, fmt.Errorf("api: at most %d moves may be simulated at once", maxSimulatedMoves))
+	if err := session.CheckSimulatedMoves(len(req.Moves)); err != nil {
+		writeError(w, errors.New("api: "+err.Error()))
 		return
 	}
 	hint, err := h.mgr.Hint(r.Context(), code, req.PlayerName, req.AtPly, req.Moves, req.Bot)

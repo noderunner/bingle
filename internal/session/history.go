@@ -210,6 +210,9 @@ type Simulation struct {
 // analysis boards and for AI lookahead. An illegal move aborts the
 // simulation with an error naming its index.
 func (m *Manager) Simulate(ctx context.Context, roomCode string, atSeq *int, notations []string) (Simulation, error) {
+	if err := CheckSimulatedMoves(len(notations)); err != nil {
+		return Simulation{}, err
+	}
 	roomCode = canonRoom(roomCode)
 	game, err := m.loadGame(ctx, roomCode, false)
 	if err != nil {
@@ -342,4 +345,19 @@ func (m *Manager) History(ctx context.Context, roomCode string) ([]HistoryEntry,
 		}
 	}
 	return out, nil
+}
+
+// MaxSimulatedMoves bounds the moves of one simulate or hint call.
+const MaxSimulatedMoves = 400
+
+// ErrTooManyMoves is the answer to a simulate or hint call with more moves
+// than MaxSimulatedMoves.
+var ErrTooManyMoves = fmt.Errorf("at most %d moves may be simulated at once", MaxSimulatedMoves)
+
+// CheckSimulatedMoves refuses a call with n moves when n is over the bound.
+func CheckSimulatedMoves(n int) error {
+	if n > MaxSimulatedMoves {
+		return ErrTooManyMoves
+	}
+	return nil
 }
