@@ -62,6 +62,15 @@ type moveInProgress struct {
 	// chargeClock
 	charged   *GameClock
 	clockJSON *string
+
+	// moveAsShown
+	finalStatus      string
+	path             []string
+	eventImpulseSeat *int
+	eventDeadline    string
+	eventClock       *ClockSnapshot
+	shownMove        state.Selection
+	shownNotation    string
 }
 
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
@@ -95,7 +104,6 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.chargeClock(game, player, how, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	charged := mp.charged
 
 	recorded, err := m.recordMove(ctx, game, player, mp)
 	if err != nil {
@@ -109,19 +117,9 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 		m.seatsSwapped(canonRoom(game.RoomCode), 1, 2)
 	}
 
-	finalStatus := "active"
-	if result.GameEnded {
-		finalStatus = "finished"
-	}
-
-	path := make([]string, len(result.Move.Path))
-	for i, p := range result.Move.Path {
-		path[i] = string(p)
-	}
-
-	eventImpulseSeat, eventDeadline, eventClock := m.moveEventTiming(game, result, charged)
-	// A move that commits a secret (a strike's dice) is announced without it.
-	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
+	m.moveAsShown(compiled, game, mp)
+	finalStatus, path, shownMove, shownNotation := mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation
+	eventImpulseSeat, eventDeadline, eventClock := mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock
 	_, publishSpan := trace.Start(ctx, "ws.publish")
 	m.hub.publish(game.RoomCode, Event{Type: "move", Data: MoveEventData{
 		Seq:         move.Seq,
@@ -437,4 +435,25 @@ func (m *Manager) moveEventTiming(game store.Game, result *state.MoveResult, cha
 		}
 	}
 	return eventImpulseSeat, eventDeadline, eventClock
+}
+
+// moveAsShown is the move as the room is shown it: the game's status, the
+// path, the timing and the move with any secret it commits left out.
+func (m *Manager) moveAsShown(compiled *catalog.CompiledGame, game store.Game, mp *moveInProgress) {
+	result, charged := mp.result, mp.charged
+	finalStatus := "active"
+	if result.GameEnded {
+		finalStatus = "finished"
+	}
+
+	path := make([]string, len(result.Move.Path))
+	for i, p := range result.Move.Path {
+		path[i] = string(p)
+	}
+
+	eventImpulseSeat, eventDeadline, eventClock := m.moveEventTiming(game, result, charged)
+	// A move that commits a secret (a strike's dice) is announced without it.
+	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
+	mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation = finalStatus, path, shownMove, shownNotation
+	mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock = eventImpulseSeat, eventDeadline, eventClock
 }
