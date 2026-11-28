@@ -13,13 +13,29 @@ import (
 // usual. The page keeps the wrapper across a soft navigation (it is the same
 // document), so the answer can be let through on the next page.
 func holdStateOf(room string) string {
+	return holdAnswerOf("", "/api/games/"+room+"/state")
+}
+
+// holdAnswerOf is holdStateOf for the next request of method ("" for any) whose
+// path starts with prefix. Each call takes the place of the hold before it.
+func holdAnswerOf(method, prefix string) string {
+	return holdAnswerFrom(method, prefix, "")
+}
+
+// holdAnswerFrom is holdAnswerOf for a request that module (a script's name, such
+// as "chat.js"; "" for any) makes: one whose call stack passes through it.
+func holdAnswerFrom(method, prefix, module string) string {
 	return `(function(){
-	const prefix = "/api/games/` + room + `/state";
-	const real = window.fetch;
+	const method = "` + method + `";
+	const prefix = "` + prefix + `";
+	const module = "` + module + `";
+	const real = (window.__realFetch = window.__realFetch || window.fetch);
 	window.__held = null;
 	window.fetch = function(input, init) {
 		const url = typeof input === "string" ? input : input.url;
-		if (window.__held || !url.startsWith(prefix)) return real.call(this, input, init);
+		const m = ((init && init.method) || (typeof input === "string" ? "GET" : input.method) || "GET").toUpperCase();
+		if (window.__held || !url.startsWith(prefix) || (method && m !== method)) return real.call(this, input, init);
+		if (module && !String(new Error().stack).includes("/" + module)) return real.call(this, input, init);
 		let release;
 		const gate = new Promise((r) => (release = r));
 		const held = (window.__held = { release, started: true, read: false });
