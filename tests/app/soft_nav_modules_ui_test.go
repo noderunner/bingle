@@ -24,11 +24,11 @@ func sayInRoom(t *testing.T, baseURL, room, name, text string) {
 // page drawn after a soft navigation (or a redraw) may not have it yet.
 func clickWhenReady(t *testing.T, ctx context.Context, sel string) {
 	t.Helper()
-	waitJS(t, ctx, sel+" to click", `(function(){ const el = document.querySelector(`+jsString(sel)+`); return !!el && el.isConnected && !el.disabled; })()`, 20*time.Second)
+	waitJS(t, ctx, sel+" to click", `(function(){ const el = document.querySelector(`+jsQuoted(sel)+`); return !!el && el.isConnected && !el.disabled; })()`, 20*time.Second)
 	clickSel(t, ctx, sel)
 }
 
-func jsString(s string) string {
+func jsQuoted(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
 }
