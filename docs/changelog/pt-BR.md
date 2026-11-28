@@ -7,6 +7,10 @@ O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor
 ### Bingle Core 0.160.0
 - Um jogo pode mostrar as peças que os jogadores compartilham num cartão de Reserva abaixo dos jogadores, e quantas de cada cor cada jogador capturou
 
+### Zèrtz 1.1.0
+- A reserva fica num cartão de Reserva abaixo dos jogadores, e as capturas de cada jogador contam frente ao que vence
+- Em 3D, a reserva fica em colunas e as capturas de cada jogador preenchem uma fileira de pontos
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

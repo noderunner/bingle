@@ -9,6 +9,10 @@ what the help window shows under *Recent changes*, so it is written for the peop
 ### Bingle Core 0.160.0
 - A game can keep the pieces players share in a Supply card under the players, and show how many of each color a player has taken
 
+### Zèrtz 1.1.0
+- The pool is in a Supply card under the players, and each player's captures count against what wins
+- In 3D, the pool stands in columns and each player's captures fill a row of dots
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

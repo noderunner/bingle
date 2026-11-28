@@ -7,6 +7,10 @@ Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le se
 ### Bingle Core 0.160.0
 - Un jeu peut placer les pièces que les joueurs partagent dans une carte Réserve sous les joueurs, et montrer combien de chaque couleur un joueur a prises
 
+### Zèrtz 1.1.0
+- La réserve est dans une carte Réserve sous les joueurs, et les captures de chaque joueur se comptent face à ce qui gagne
+- En 3D, la réserve se dresse en colonnes et les captures de chaque joueur remplissent une rangée de points
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

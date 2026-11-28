@@ -7,6 +7,10 @@ Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, d
 ### Bingle Core 0.160.0
 - Ein Spiel kann die Figuren, die sich die Spieler teilen, in einer Vorrat-Karte unter den Spielern zeigen, und wie viele jeder Farbe ein Spieler genommen hat
 
+### Zèrtz 1.1.0
+- Der Vorrat liegt in einer Vorrat-Karte unter den Spielern, und die geschlagenen Murmeln jedes Spielers zählen gegen das, was gewinnt
+- In 3D steht der Vorrat in Säulen, und die geschlagenen Murmeln jedes Spielers füllen eine Reihe von Punkten
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0
