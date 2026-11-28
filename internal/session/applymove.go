@@ -119,32 +119,7 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 		path[i] = string(p)
 	}
 
-	var eventImpulseSeat *int
-	var eventDeadline string
-	var eventClock *ClockSnapshot
-	if !result.GameEnded {
-		eventImpulseSeat = &result.NextImpulseSeat
-		deadline := time.Time{}
-		if game.MoveTimeLimit > 0 {
-			deadline = m.now().UTC().Add(time.Duration(game.MoveTimeLimit) * time.Second)
-		}
-		if charged != nil {
-			// The next player's clock starts running now.
-			d := m.now().UTC().Add(time.Duration(charged.LeftFor(result.NextImpulseSeat) * float64(time.Second)))
-			if deadline.IsZero() || d.Before(deadline) {
-				deadline = d
-			}
-		}
-		if !deadline.IsZero() {
-			eventDeadline = deadline.Format(time.RFC3339)
-		}
-	}
-	if charged != nil {
-		eventClock = charged.snapshot(result.NextImpulseSeat)
-		if result.GameEnded {
-			eventClock.Running = 0
-		}
-	}
+	eventImpulseSeat, eventDeadline, eventClock := m.moveEventTiming(game, result, charged)
 	// A move that commits a secret (a strike's dice) is announced without it.
 	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
 	_, publishSpan := trace.Start(ctx, "ws.publish")
@@ -430,4 +405,36 @@ func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.
 		return store.Move{}, err
 	}
 	return recorded, nil
+}
+
+// moveEventTiming is what the move event says of time: the seat to act next,
+// its deadline and the game clock.
+func (m *Manager) moveEventTiming(game store.Game, result *state.MoveResult, charged *GameClock) (*int, string, *ClockSnapshot) {
+	var eventImpulseSeat *int
+	var eventDeadline string
+	var eventClock *ClockSnapshot
+	if !result.GameEnded {
+		eventImpulseSeat = &result.NextImpulseSeat
+		deadline := time.Time{}
+		if game.MoveTimeLimit > 0 {
+			deadline = m.now().UTC().Add(time.Duration(game.MoveTimeLimit) * time.Second)
+		}
+		if charged != nil {
+			// The next player's clock starts running now.
+			d := m.now().UTC().Add(time.Duration(charged.LeftFor(result.NextImpulseSeat) * float64(time.Second)))
+			if deadline.IsZero() || d.Before(deadline) {
+				deadline = d
+			}
+		}
+		if !deadline.IsZero() {
+			eventDeadline = deadline.Format(time.RFC3339)
+		}
+	}
+	if charged != nil {
+		eventClock = charged.snapshot(result.NextImpulseSeat)
+		if result.GameEnded {
+			eventClock.Running = 0
+		}
+	}
+	return eventImpulseSeat, eventDeadline, eventClock
 }
