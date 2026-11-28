@@ -136,7 +136,10 @@ enables next piece buttons in the hand, and shows a pick-up count picker. Forced
 choices (one piece type, one count) are taken automatically. When the
 gestures spell out a legal move it is complete: with *preview and confirm* on
 (default) the resulting position is previewed via `simulate` and a **Submit**
-button appears; otherwise the move is sent immediately.
+button appears; otherwise the move is sent immediately. Before that, a slide
+that shoots shows its piece where it went once the destination is chosen, so
+the aim is chosen from there (`movedSoFar` in `game.js`: every move still
+possible shares its `from` and `to` and has an `aim`; a declared game's only).
 
 Because the UI only follows the server's list, any new game works without UI
 changes. (Keyboard play is described at the end.) Hovering an empty target

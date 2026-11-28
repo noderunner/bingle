@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.160.1 - 2026-11-28
+
+### Bingle Core 0.160.1
+- Pendant que tu choisis où tire une amazone, elle se tient déjà là où elle s'est déplacée
+
 ## 0.160.0 - 2026-11-28
 
 ### Bingle Core 0.160.0

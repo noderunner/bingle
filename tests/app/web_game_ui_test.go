@@ -1169,6 +1169,18 @@ func TestWebGame_AmazonsCompoundMoveByClicking(t *testing.T) {
 	clickCell(t, ctx, "d5")
 	// From d5 the arrow may go anywhere on its lines, including back to d1.
 	waitJS(t, ctx, "aim squares", `document.querySelector('#board .cell[data-position="d1"].clickable')`, 5*time.Second)
+	// While the arrow is aimed, the Amazon stands where it moved, and d1 is empty.
+	queenAt := func(pos string) bool {
+		return evalBool(t, ctx, `document.querySelector('#board .piece[data-position="`+pos+`"][data-piece="queen"]') !== null`)
+	}
+	if !queenAt("d5") || queenAt("d1") {
+		t.Errorf("while aiming, the Amazon is on d5: %v, on d1: %v", queenAt("d5"), queenAt("d1"))
+	}
+	// Back takes the move back to choosing where the Amazon goes, and it stands on d1 again.
+	clickSel(t, ctx, "#back")
+	waitJS(t, ctx, "back on d1", `document.querySelector('#board .piece[data-position="d1"][data-piece="queen"]') !== null && document.querySelector('#board .piece[data-position="d5"]') === null`, 5*time.Second)
+	clickCell(t, ctx, "d5")
+	waitJS(t, ctx, "on d5 again", `document.querySelector('#board .piece[data-position="d5"][data-piece="queen"]') !== null`, 5*time.Second)
 	clickCell(t, ctx, "f5")
 	waitJS(t, ctx, "submit", `document.getElementById("submit-move") && document.getElementById("submit-move").textContent.trim() === "Submit"`, 5*time.Second)
 	clickSel(t, ctx, "#submit-move")
