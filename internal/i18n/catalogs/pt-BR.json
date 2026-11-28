@@ -1466,6 +1466,7 @@
 
 	"board.empty": "vazia",
 	"board.piece": "{piece} {color}",
+	"board.held": "{outer}, contendo: {inner}",
 	"board.stack": "pilha de {n} (de baixo para cima): {pieces}",
 	"board.label": "Tabuleiro de {game}",
 	"board.at": "{at}: {what}",

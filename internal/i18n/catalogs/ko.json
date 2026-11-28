@@ -1466,6 +1466,7 @@
 
 	"board.empty": "비어 있음",
 	"board.piece": "{color} {piece}",
+	"board.held": "{outer}, 안에 {inner}",
 	"board.stack": "{n}개 쌓임 (아래에서 위로): {pieces}",
 	"board.label": "{game} 보드",
 	"board.at": "{at}: {what}",

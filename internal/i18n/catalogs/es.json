@@ -1466,6 +1466,7 @@
 
 	"board.empty": "vacía",
 	"board.piece": "{piece} {color}",
+	"board.held": "{outer}, que contiene: {inner}",
 	"board.stack": "pila de {n} (de abajo arriba): {pieces}",
 	"board.label": "Tablero de {game}",
 	"board.at": "{at}: {what}",

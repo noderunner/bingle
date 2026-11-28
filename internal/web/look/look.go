@@ -89,6 +89,10 @@ type Piece struct {
 	// queen, king), donut and chip, or a shape the game's page script adds
 	// (Hive's bug-* tiles).
 	Shape string `json:"shape,omitempty"`
+	// Holds names the pieces this one holds: a stack of two, with one of them
+	// on top of this one, is drawn as one piece inside the other, not as a
+	// pile (a marble in its ring).
+	Holds []string `json:"holds,omitempty"`
 }
 
 // Board is how the board is drawn.
@@ -435,9 +439,20 @@ func (f File) check(cg *catalog.CompiledGame) error {
 			}
 		}
 	}
-	for name := range f.Pieces {
+	for name, p := range f.Pieces {
 		if _, ok := def.Pieces[name]; !ok {
 			return fmt.Errorf("piece %q is not one of the game's", name)
+		}
+		if p.Holds != nil && len(p.Holds) == 0 {
+			return fmt.Errorf("piece %q holds an empty list: leave holds out", name)
+		}
+		for _, held := range p.Holds {
+			if _, ok := def.Pieces[held]; !ok {
+				return fmt.Errorf("piece %q holds %q, which the game lacks", name, held)
+			}
+			if held == name {
+				return fmt.Errorf("piece %q holds itself", name)
+			}
 		}
 	}
 	if f.Board != nil {

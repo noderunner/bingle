@@ -1466,6 +1466,7 @@
 
 	"board.empty": "пусто",
 	"board.piece": "{piece} ({color})",
+	"board.held": "{outer}, внутри: {inner}",
 	"board.stack": "стопка из {n} (снизу вверх): {pieces}",
 	"board.label": "Доска: {game}",
 	"board.at": "{at}: {what}",

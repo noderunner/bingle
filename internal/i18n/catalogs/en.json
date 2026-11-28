@@ -1466,6 +1466,7 @@
 
 	"board.empty": "empty",
 	"board.piece": "{color} {piece}",
+	"board.held": "{outer} with {inner}",
 	"board.stack": "stack of {n} (bottom to top): {pieces}",
 	"board.label": "{game} board",
 	"board.at": "{at}: {what}",

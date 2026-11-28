@@ -930,6 +930,7 @@ seats:                         # by seat number
   1: {blend: [red, yellow]}    # a seat of two colors, drawn as a gradient
 pieces:
   red: {shape: disc}           # disc, square, flat, wall, cap, ring, diamond, triangle, cross
+  hoop: {shape: ring, holds: [red]}  # a red on a hoop is drawn in it, not as a pile
 board: {style: points, borders: {top: white}}   # art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
 # A map of areas: style areas, a canvas, and an outline for every position (a list, so that
@@ -957,6 +958,12 @@ badges:                        # each of the game's own badges' icon (ADR 0130),
 variants:                      # a merge patch per game of the family, by id
   blooms-8: {board: {style: points}}
 ```
+
+**A piece that holds another.** A stack is drawn as a pile, its pieces offset (with a height badge on
+a free board, and on a square or point one). A piece's `holds` names the pieces it holds instead: a stack
+of exactly two, one of them on top of it, is drawn with both centred and no badge, and is described as
+one with the other ("sand ring with white marble"). It is for a game whose board is made of pieces,
+such as a ring with a marble on it; every other stack stays a pile.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color
 keyword), and a `color` is a color's name, one the rules give a set of pieces: a preview entry's and a

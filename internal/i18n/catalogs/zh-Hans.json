@@ -1466,6 +1466,7 @@
 
 	"board.empty": "空",
 	"board.piece": "{color}{piece}",
+	"board.held": "{outer}内有{inner}",
 	"board.stack": "{n} 个叠放（从下到上）：{pieces}",
 	"board.label": "{game}棋盘",
 	"board.at": "{at}：{what}",

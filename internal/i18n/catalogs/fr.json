@@ -1466,6 +1466,7 @@
 
 	"board.empty": "vide",
 	"board.piece": "{piece} {color}",
+	"board.held": "{outer}, contenant : {inner}",
 	"board.stack": "pile de {n} (de bas en haut) : {pieces}",
 	"board.label": "Plateau de {game}",
 	"board.at": "{at} : {what}",
