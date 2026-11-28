@@ -81,12 +81,11 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	newStateJSON, locked, endsImpulse, plies, shownLocked := mp.newStateJSON, mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked
-	var err error
+	locked, endsImpulse, plies, shownLocked := mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked
 	if err := encodeMove(compiled, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	publicJSON, legacyJSON, moveJSON := mp.publicJSON, mp.legacyJSON, mp.moveJSON
+	publicJSON, legacyJSON := mp.publicJSON, mp.legacyJSON
 
 	if err := m.moveDetails(compiled, mp); err != nil {
 		return MoveOutcome{}, err
@@ -96,35 +95,10 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.chargeClock(game, player, how, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	charged, clockJSON := mp.charged, mp.clockJSON
+	charged := mp.charged
 
-	recorded, err := m.store.RecordMove(ctx, game.ID, store.MoveInput{
-		Seat:                player.Seat,
-		Color:               player.Color,
-		From:                string(result.Move.From),
-		To:                  string(result.Move.To),
-		Captured:            capturedStr,
-		Captures:            capturesStr,
-		ResultingBoardState: string(newStateJSON),
-		NextImpulseSeat:     result.NextImpulseSeat,
-		GameEnded:           result.GameEnded,
-		WinnerSeat:          result.WinnerSeat,
-		DrawnSeats:          result.DrawnSeats,
-		AllLost:             result.AllLost,
-		EndReason:           result.EndReason,
-		EndDetail:           result.EndDetail,
-		Notation:            result.Notation,
-		MoveJSON:            string(moveJSON),
-		Auto:                auto,
-		AutoPlay:            autoPlay,
-		Locked:              locked,
-		Clock:               clockJSON,
-		SwapSeats:           pieSwap,
-		EndsImpulse:         endsImpulse,
-		Facts:               string(factsJSON),
-	})
+	recorded, err := m.recordMove(ctx, game, player, mp)
 	if err != nil {
-		m.mx.Move(family, metrics.MoveFailed, applyTook)
 		return MoveOutcome{}, err
 	}
 	move := recorded
@@ -418,4 +392,42 @@ func (m *Manager) chargeClock(game store.Game, player store.Player, how moveHow,
 	}
 	mp.charged, mp.clockJSON = charged, clockJSON
 	return nil
+}
+
+// recordMove writes the move in the store's transaction: its row, the game's
+// new position, turn, status and clock.
+func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.Player, mp *moveInProgress) (store.Move, error) {
+	result, auto, autoPlay, locked, endsImpulse := mp.result, mp.auto, mp.autoPlay, mp.locked, mp.endsImpulse
+	newStateJSON, moveJSON, factsJSON, capturedStr, capturesStr := mp.newStateJSON, mp.moveJSON, mp.factsJSON, mp.capturedStr, mp.capturesStr
+	clockJSON, pieSwap, family, applyTook := mp.clockJSON, mp.pieSwap, mp.family, mp.applyTook
+	recorded, err := m.store.RecordMove(ctx, game.ID, store.MoveInput{
+		Seat:                player.Seat,
+		Color:               player.Color,
+		From:                string(result.Move.From),
+		To:                  string(result.Move.To),
+		Captured:            capturedStr,
+		Captures:            capturesStr,
+		ResultingBoardState: string(newStateJSON),
+		NextImpulseSeat:     result.NextImpulseSeat,
+		GameEnded:           result.GameEnded,
+		WinnerSeat:          result.WinnerSeat,
+		DrawnSeats:          result.DrawnSeats,
+		AllLost:             result.AllLost,
+		EndReason:           result.EndReason,
+		EndDetail:           result.EndDetail,
+		Notation:            result.Notation,
+		MoveJSON:            string(moveJSON),
+		Auto:                auto,
+		AutoPlay:            autoPlay,
+		Locked:              locked,
+		Clock:               clockJSON,
+		SwapSeats:           pieSwap,
+		EndsImpulse:         endsImpulse,
+		Facts:               string(factsJSON),
+	})
+	if err != nil {
+		m.mx.Move(family, metrics.MoveFailed, applyTook)
+		return store.Move{}, err
+	}
+	return recorded, nil
 }
