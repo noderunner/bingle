@@ -98,6 +98,15 @@ export function activeBuilder() {
 	return inAnalysis() ? S.analysis.builder : S.builder;
 }
 
+/**
+ * Whether the server describes the game with a view (state.ext.view) and its
+ * moves as a run of small decisions: a Go ruleset, or a declared game of
+ * patience, which sends the view its ruleset did (ADR 0122).
+ */
+export function isRuleset() {
+	return !!S.info && (S.info.engine === "ruleset" || !!S.info.view);
+}
+
 export function seatInfo(seat) {
 	return (S.game.seats || []).find((s) => s.seat === seat) || null;
 }
