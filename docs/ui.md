@@ -606,7 +606,14 @@ fetches the page, swaps the content of the body, and runs the new page's script 
 the call's module, socket and `<audio>` elements (`data-persist`) stay. What the old page made
 (window/document listeners, timers, sockets, media-query listeners) is undone when it is left, and
 the modules that keep a page's state (`chat.js`, `render.js`, `tooltip.js`) reset on each move
-(`onNavigate`). With no call up, links load pages as they always did. A **button for the call**
+(`onNavigate`). A request cannot be undone that way, and the game page's modules (`game-*.js`) are
+not run again, so they share their state (`game-state.js`) with the next game's run: they make
+their requests through `game-state.js`'s `api`, which `boundToPage` (`nav.js`) binds to each run,
+and an answer that comes after the page was left never settles, so no code of the old page acts on
+it (no error is shown for it either). A new module of the game page takes `api` from
+`game-state.js`, never from `api.js`; what outlives a page (the call, direct messages) keeps
+`api.js`'s own. Code of the old page that waits on something other than a request (a dialog, a
+frame) is not stopped. With no call up, links load pages as they always did. A **button for the call**
 (`#voice-chip`, a microphone with a green dot, orange when muted) sits in the top bar of every
 page while the call is up, with the room code when it is not the game on screen; it opens a
 panel (`#voice-pop`) headed *Channel - {room code}* (`#voice-pop-title`), with *Go to the game*, *Mute*, *Deafen*,

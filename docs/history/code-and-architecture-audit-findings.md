@@ -304,7 +304,10 @@ but are not called back into: analysis, tutorials, the reactions dock, keyboard.
 
 **What could go wrong.** Import cycles between sections (ES modules allow them, but a module used
 before it has run fails at load); a section that relies on being evaluated after another. Each split
-must load the page in every browser test it touches.
+must load the page in every browser test it touches. A split module is not run again by a soft
+navigation (`nav.js`), so it makes its requests through `game-state.js`'s `api`, which is bound to
+the page, never through `api.js`'s: an answer for a game the player has left then reaches no code
+(found while splitting it; `internal/web/page_requests_test.go` holds every `game*.js` to it).
 
 **Size.** Large in all; six to eight medium pull requests. ADR 0013 (no build step) stands, and nothing
 here needs one.
