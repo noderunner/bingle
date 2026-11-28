@@ -655,14 +655,33 @@ function placementColor() {
 function currentCells() {
 	const shown = tutorialShown();
 	if (shown) return shown.cells || {};
-	if (inAnalysis() && S.analysis.sim) return S.analysis.sim.state.cells;
+	if (inAnalysis() && S.analysis.sim) return movedSoFar(S.analysis.sim.state.cells);
 	if (!isLive()) {
 		const v = S.viewCache.get(S.viewSeq);
 		return v ? v.cells : {};
 	}
 	if (S.preview) return S.preview.cells;
 	if (S.moveQueue && S.state) return withoutQueued(S.state.cells);
-	return S.state ? S.state.cells : {};
+	return S.state ? movedSoFar(S.state.cells) : {};
+}
+
+/**
+ * The board while a move is half made: once the player has chosen where a piece goes and
+ * what is left is where it aims (an Amazon's arrow), the piece stands where it went, so
+ * the shot is chosen from there. Only a declared game's: a ruleset's aim may mean
+ * something else.
+ */
+function movedSoFar(cells) {
+	if (isRuleset() || !actingSeat()) return cells;
+	const b = activeBuilder();
+	const moves = b.gestures.length ? b.candidates() : [];
+	const { from, to } = moves[0] || {};
+	if (!from || !to || from === to || !moves.every((m) => m.from === from && m.to === to && m.aim)) return cells;
+	if (!b.gestures.some((g) => g.kind === "pos" && g.value === to)) return cells;
+	const stack = [...(cells[from] || [])];
+	const piece = stack.pop();
+	if (!piece) return cells;
+	return { ...cells, [from]: stack, [to]: [...(cells[to] || []), piece] };
 }
 
 /** The board with the units of the queue lifted off it: they are in the impulse card now. */
