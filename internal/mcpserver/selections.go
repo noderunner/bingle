@@ -20,6 +20,18 @@ func plyArg(request mcp.CallToolRequest) *int {
 	return &n
 }
 
+func addListSelections(s *server.MCPServer, mgr *session.Manager) {
+	s.AddTool(
+		mcp.NewTool("list_selections",
+			mcp.WithDescription("What the seat on impulse may select next. An impulse is everything a seat chooses before the game needs another player or chance; it may take several selections (a Blooms stone and then another or done, the pieces of one move that gathers several). Give the selections made so far in `made`, joined by \"; \"; the answer lists the next options, the position after the selections made, and `complete` once they are a whole move to send with make_move as one notation."),
+			mcp.WithString("room_code", mcp.Required(), mcp.Description("The room code of the game.")),
+			mcp.WithString("made", mcp.Description("The selections made so far, joined by \"; \"; empty for the first.")),
+			mcp.WithNumber("ply", mcp.Description("The ply of the position you are building on: refused if the game has moved on.")),
+		),
+		handleListSelections(mgr),
+	)
+}
+
 type selectionsResult struct {
 	Seat     int               `json:"seat"`
 	Ply      int               `json:"ply"`

@@ -47,7 +47,8 @@ func NewServer(mgr *session.Manager, envMgr *envs.Manager, batchMgr *batch.Manag
 	registerLobbyTools(mcpServer, mgr)
 	registerEnvTools(mcpServer, envMgr)
 	registerBatchTools(mcpServer, batchMgr)
-	registerResourcesAndPrompts(mcpServer, mgr)
+	registerResources(mcpServer, mgr)
+	registerPrompts(mcpServer)
 	return server.NewStreamableHTTPServer(mcpServer)
 }
 
