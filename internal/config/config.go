@@ -443,7 +443,8 @@ func (c Config) SecureConnection() bool {
 }
 
 // Load reads configuration from environment variables, falling back to
-// defaults when unset.
+// defaults when unset. The steps run in this order, and the first to find
+// something wrong is the error reported.
 func Load() (Config, error) {
 	cfg := Config{
 		Addr:        defaultAddr,
@@ -456,21 +457,61 @@ func Load() (Config, error) {
 		MetricsRetainDays: defaultMetricsRetainDays,
 		ClientErrors:      true,
 	}
+	for _, step := range []func(*Config) error{
+		loadLogging,
+		loadListener,
+		loadTLSEmail,
+		loadTLSDomains,
+		loadTransport,
+		loadMail,
+		loadTranslate,
+		loadBotLadder,
+		loadBatchLimits,
+		loadLiveCPUs,
+		loadRTC,
+		loadHSTS,
+		loadPublicURL,
+		loadMetrics,
+		loadMetricsDB,
+		loadSignup,
+		loadSessions,
+		loadAuthMode,
+		loadPacks,
+		loadAdmin,
+		loadGuestIdle,
+		loadJournal,
+		loadMetricsHistory,
+		loadDebug,
+		loadBrand,
+		loadRetention,
+	} {
+		if err := step(&cfg); err != nil {
+			return Config{}, err
+		}
+	}
+	return cfg, nil
+}
 
+// loadLogging reads how much the server says and in what format.
+func loadLogging(cfg *Config) error {
 	// slog.Level parses "debug", "info", "warn" and "error" itself, in any
 	// case, and its zero value is already info.
 	if v := strings.TrimSpace(os.Getenv("BINGLE_LOG_LEVEL")); v != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(v)); err != nil {
-			return Config{}, fmt.Errorf("config: BINGLE_LOG_LEVEL must be debug, info, warn or error, got %q", v)
+			return fmt.Errorf("config: BINGLE_LOG_LEVEL must be debug, info, warn or error, got %q", v)
 		}
 	}
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("BINGLE_LOG_FORMAT"))); v != "" {
 		if v != "text" && v != "json" {
-			return Config{}, fmt.Errorf("config: BINGLE_LOG_FORMAT must be text or json, got %q", v)
+			return fmt.Errorf("config: BINGLE_LOG_FORMAT must be text or json, got %q", v)
 		}
 		cfg.LogFormat = v
 	}
+	return nil
+}
 
+// loadListener reads the address, the database and the certificate files.
+func loadListener(cfg *Config) error {
 	if v := os.Getenv("BINGLE_ADDR"); v != "" {
 		cfg.Addr = v
 	}
@@ -483,77 +524,77 @@ func Load() (Config, error) {
 	if v := os.Getenv("BINGLE_TLS_KEY"); v != "" {
 		cfg.TLSKey = v
 	}
+	return nil
+}
 
-	addrSet := os.Getenv("BINGLE_ADDR") != ""
-
+// loadTLSEmail reads the contact address for automatic certificates.
+func loadTLSEmail(cfg *Config) error {
 	if e := strings.TrimSpace(os.Getenv("BINGLE_TLS_EMAIL")); e != "" {
 		a, err := mail.ParseAddress(e)
 		if err != nil {
-			return Config{}, fmt.Errorf("config: BINGLE_TLS_EMAIL: %q is not an email address", e)
+			return fmt.Errorf("config: BINGLE_TLS_EMAIL: %q is not an email address", e)
 		}
 		cfg.TLSEmail = a.Address
 	}
+	return nil
+}
 
-	if v := os.Getenv("BINGLE_TLS_DOMAIN"); strings.TrimSpace(v) != "" {
-		domains, err := ParseTLSDomains(v)
-		if err != nil {
-			return Config{}, fmt.Errorf("config: BINGLE_TLS_DOMAIN: %w", err)
-		}
-		if cfg.TLSCert != "" || cfg.TLSKey != "" {
-			return Config{}, fmt.Errorf("config: BINGLE_TLS_DOMAIN (automatic certificates) and BINGLE_TLS_CERT/BINGLE_TLS_KEY (certificate files) cannot both be set")
-		}
-		cfg.TLSDomains = domains
-		if !addrSet {
-			cfg.Addr = defaultTLSAddr
-		}
-		cfg.HTTPAddr = defaultHTTPAddr
-		if a := os.Getenv("BINGLE_HTTP_ADDR"); a != "" {
-			cfg.HTTPAddr = a
-		}
-		if cfg.HTTPAddr == cfg.Addr {
-			return Config{}, fmt.Errorf("config: BINGLE_HTTP_ADDR and BINGLE_ADDR are both %q", cfg.Addr)
-		}
-		cfg.TLSCacheDir = defaultCacheDir(cfg.DBPath)
-		if c := strings.TrimSpace(os.Getenv("BINGLE_TLS_CACHE")); c != "" {
-			cfg.TLSCacheDir = c
-		}
-		if u := strings.TrimSpace(os.Getenv("BINGLE_TLS_ACME_URL")); u != "" {
-			if _, err := ParsePublicURL(u); err != nil {
-				return Config{}, fmt.Errorf("config: BINGLE_TLS_ACME_URL: %w", err)
-			}
-			cfg.ACMEURL = u
-		}
+// loadTLSDomains reads the names to get automatic certificates for, and what
+// that changes: the default port, the plain HTTP listener and the cache.
+func loadTLSDomains(cfg *Config) error {
+	addrSet := os.Getenv("BINGLE_ADDR") != ""
+	v := os.Getenv("BINGLE_TLS_DOMAIN")
+	if strings.TrimSpace(v) == "" {
+		return nil
 	}
-	if err := loadTransport(&cfg); err != nil {
-		return Config{}, err
-	}
-	if err := loadMail(&cfg); err != nil {
-		return Config{}, err
-	}
-	if err := loadTranslate(&cfg); err != nil {
-		return Config{}, err
-	}
-	ladder, err := loadBotLadder()
+	domains, err := ParseTLSDomains(v)
 	if err != nil {
-		return Config{}, err
+		return fmt.Errorf("config: BINGLE_TLS_DOMAIN: %w", err)
 	}
-	cfg.BotLadder = ladder
-	batchLimits, err := loadBatchLimits()
-	if err != nil {
-		return Config{}, err
+	if cfg.TLSCert != "" || cfg.TLSKey != "" {
+		return fmt.Errorf("config: BINGLE_TLS_DOMAIN (automatic certificates) and BINGLE_TLS_CERT/BINGLE_TLS_KEY (certificate files) cannot both be set")
 	}
-	cfg.Batch = batchLimits
+	cfg.TLSDomains = domains
+	if !addrSet {
+		cfg.Addr = defaultTLSAddr
+	}
+	cfg.HTTPAddr = defaultHTTPAddr
+	if a := os.Getenv("BINGLE_HTTP_ADDR"); a != "" {
+		cfg.HTTPAddr = a
+	}
+	if cfg.HTTPAddr == cfg.Addr {
+		return fmt.Errorf("config: BINGLE_HTTP_ADDR and BINGLE_ADDR are both %q", cfg.Addr)
+	}
+	cfg.TLSCacheDir = defaultCacheDir(cfg.DBPath)
+	if c := strings.TrimSpace(os.Getenv("BINGLE_TLS_CACHE")); c != "" {
+		cfg.TLSCacheDir = c
+	}
+	if u := strings.TrimSpace(os.Getenv("BINGLE_TLS_ACME_URL")); u != "" {
+		if _, err := ParsePublicURL(u); err != nil {
+			return fmt.Errorf("config: BINGLE_TLS_ACME_URL: %w", err)
+		}
+		cfg.ACMEURL = u
+	}
+	return nil
+}
+
+// loadLiveCPUs reads how many CPUs background work may use.
+func loadLiveCPUs(cfg *Config) error {
 	if v := strings.TrimSpace(os.Getenv("BINGLE_LIVE_CPUS")); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 1024 {
-			return Config{}, fmt.Errorf("config: BINGLE_LIVE_CPUS must be a whole number from 1 to 1024, got %q", v)
+			return fmt.Errorf("config: BINGLE_LIVE_CPUS must be a whole number from 1 to 1024, got %q", v)
 		}
 		cfg.LiveCPUs = n
 	}
+	return nil
+}
 
+// loadRTC reads the STUN and TURN servers voice calls are offered.
+func loadRTC(cfg *Config) error {
 	stun, err := parseICEList("BINGLE_RTC_STUN", os.Getenv("BINGLE_RTC_STUN"), []string{"stun:", "stuns:"})
 	if err != nil {
-		return Config{}, err
+		return err
 	}
 	if len(stun) == 0 && strings.TrimSpace(os.Getenv("BINGLE_RTC_STUN")) == "" {
 		stun = []string{DefaultRTCStun}
@@ -561,29 +602,38 @@ func Load() (Config, error) {
 	cfg.RTCStun = stun
 	turn, err := parseICEList("BINGLE_RTC_TURN_URLS", os.Getenv("BINGLE_RTC_TURN_URLS"), []string{"turn:", "turns:"})
 	if err != nil {
-		return Config{}, err
+		return err
 	}
 	cfg.RTCTurnURLs = turn
 	cfg.RTCTurnSecret = os.Getenv("BINGLE_RTC_TURN_SECRET")
 	if len(turn) > 0 && cfg.RTCTurnSecret == "" {
-		return Config{}, fmt.Errorf("config: BINGLE_RTC_TURN_URLS needs BINGLE_RTC_TURN_SECRET (coturn's static-auth-secret)")
+		return fmt.Errorf("config: BINGLE_RTC_TURN_URLS needs BINGLE_RTC_TURN_SECRET (coturn's static-auth-secret)")
 	}
 	if len(turn) == 0 && cfg.RTCTurnSecret != "" {
-		return Config{}, fmt.Errorf("config: BINGLE_RTC_TURN_SECRET needs BINGLE_RTC_TURN_URLS")
+		return fmt.Errorf("config: BINGLE_RTC_TURN_SECRET needs BINGLE_RTC_TURN_URLS")
 	}
+	return nil
+}
 
+// loadHSTS reads how long browsers are told to insist on HTTPS.
+func loadHSTS(cfg *Config) error {
 	if v := os.Getenv("BINGLE_TLS_HSTS_SECONDS"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {
-			return Config{}, fmt.Errorf("config: BINGLE_TLS_HSTS_SECONDS must be a non-negative integer, got %q", v)
+			return fmt.Errorf("config: BINGLE_TLS_HSTS_SECONDS must be a non-negative integer, got %q", v)
 		}
 		cfg.HSTSSeconds = n
 	}
+	return nil
+}
 
+// loadPublicURL reads the address people are sent to, which invite links
+// and sign-in providers use.
+func loadPublicURL(cfg *Config) error {
 	if v := strings.TrimSpace(os.Getenv("BINGLE_PUBLIC_URL")); v != "" {
 		u, err := ParsePublicURL(v)
 		if err != nil {
-			return Config{}, fmt.Errorf("config: BINGLE_PUBLIC_URL: %w", err)
+			return fmt.Errorf("config: BINGLE_PUBLIC_URL: %w", err)
 		}
 		cfg.PublicURL = u
 	}
@@ -592,35 +642,32 @@ func Load() (Config, error) {
 	if cfg.PublicURL == "" && len(cfg.TLSDomains) > 0 {
 		cfg.PublicURL = "https://" + cfg.TLSDomains[0]
 	}
+	return nil
+}
 
-	if err := loadMetrics(&cfg); err != nil {
-		return Config{}, err
-	}
-	if err := loadJournal(&cfg); err != nil {
-		return Config{}, err
-	}
-	if err := loadDebug(&cfg); err != nil {
-		return Config{}, err
-	}
-
+// loadBrand reads the instance's name and icon, and its Discord link.
+func loadBrand(cfg *Config) error {
 	brand, err := LoadBrand(os.Getenv("BINGLE_BRAND_NAME"), os.Getenv("BINGLE_BRAND_ICON"))
 	if err != nil {
-		return Config{}, err
+		return err
 	}
 	if brand.DiscordURL, err = ParseDiscordURL(os.Getenv("BINGLE_DISCORD_URL")); err != nil {
-		return Config{}, err
+		return err
 	}
 	cfg.Brand = brand
+	return nil
+}
 
+// loadRetention reads how many days finished games are kept.
+func loadRetention(cfg *Config) error {
 	if v := os.Getenv("BINGLE_RETENTION_DAYS"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {
-			return Config{}, fmt.Errorf("config: BINGLE_RETENTION_DAYS must be a non-negative integer, got %q", v)
+			return fmt.Errorf("config: BINGLE_RETENTION_DAYS must be a non-negative integer, got %q", v)
 		}
 		cfg.RetentionDays = n
 	}
-
-	return cfg, nil
+	return nil
 }
 
 // loadMetrics reads the private listener's settings. The listener is on the
@@ -658,14 +705,17 @@ func loadMetrics(cfg *Config) error {
 // guessable one.
 const minMetricsToken = 16
 
-// loadJournal reads the slow-request journal's settings. The journal is on by
-// default, because a request nobody can explain is the thing it exists to
-// explain; what it costs is one pooled slice per request.
-func loadJournal(cfg *Config) error {
+// loadMetricsDB reads where the metrics history is kept.
+func loadMetricsDB(cfg *Config) error {
 	cfg.MetricsDB = filepath.Join(filepath.Dir(cfg.DBPath), defaultMetricsDBName)
 	if v, ok := os.LookupEnv("BINGLE_METRICS_DB"); ok {
 		cfg.MetricsDB = strings.TrimSpace(v)
 	}
+	return nil
+}
+
+// loadSignup reads who may make an account.
+func loadSignup(cfg *Config) error {
 	cfg.Signup = "open"
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("BINGLE_SIGNUP"))); v != "" {
 		if v != "open" && v != "invite" && v != "closed" {
@@ -673,6 +723,11 @@ func loadJournal(cfg *Config) error {
 		}
 		cfg.Signup = v
 	}
+	return nil
+}
+
+// loadSessions reads how long a sign-in lasts.
+func loadSessions(cfg *Config) error {
 	cfg.SessionIdle, cfg.SessionMax = 14*24*time.Hour, 90*24*time.Hour
 	for _, d := range []struct {
 		name string
@@ -689,6 +744,11 @@ func loadJournal(cfg *Config) error {
 	if cfg.SessionIdle > cfg.SessionMax {
 		return fmt.Errorf("config: BINGLE_SESSION_IDLE (%s) is longer than BINGLE_SESSION_MAX (%s)", cfg.SessionIdle, cfg.SessionMax)
 	}
+	return nil
+}
+
+// loadAuthMode reads whether guests may play.
+func loadAuthMode(cfg *Config) error {
 	cfg.AuthMode = "hybrid"
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("BINGLE_AUTH_MODE"))); v != "" {
 		if v != "hybrid" && v != "closed" {
@@ -696,12 +756,23 @@ func loadJournal(cfg *Config) error {
 		}
 		cfg.AuthMode = v
 	}
+	return nil
+}
+
+// loadPacks reads the capabilities file and the folders of packs and client
+// builds. They are paths only: nothing is read from them here.
+func loadPacks(cfg *Config) error {
 	cfg.CapsFile = "bingle-capabilities.yaml"
 	if v, ok := os.LookupEnv("BINGLE_CAPS_FILE"); ok {
 		cfg.CapsFile = strings.TrimSpace(v)
 	}
 	cfg.Packs = strings.TrimSpace(os.Getenv("BINGLE_PACKS"))
 	cfg.ClientBuilds = strings.TrimSpace(os.Getenv("BINGLE_CLIENT_BUILDS"))
+	return nil
+}
+
+// loadAdmin reads the first administrator and the sign-in providers.
+func loadAdmin(cfg *Config) error {
 	cfg.AdminHandle = "admin"
 	if v := strings.TrimSpace(os.Getenv("BINGLE_ADMIN_HANDLE")); v != "" {
 		cfg.AdminHandle = v
@@ -713,6 +784,11 @@ func loadJournal(cfg *Config) error {
 		return err
 	}
 	cfg.OIDC = oidc
+	return nil
+}
+
+// loadGuestIdle reads how long an idle guest is kept.
+func loadGuestIdle(cfg *Config) error {
 	cfg.GuestIdle = defaultGuestIdle
 	if v := strings.TrimSpace(os.Getenv("BINGLE_GUEST_IDLE")); v != "" {
 		d, err := parseDays(v)
@@ -721,6 +797,13 @@ func loadJournal(cfg *Config) error {
 		}
 		cfg.GuestIdle = d
 	}
+	return nil
+}
+
+// loadJournal reads the slow-request journal's settings. The journal is on by
+// default, because a request nobody can explain is the thing it exists to
+// explain; what it costs is one pooled slice per request.
+func loadJournal(cfg *Config) error {
 	if v := strings.TrimSpace(os.Getenv("BINGLE_SLOW_REQUEST")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || d < 0 {
@@ -728,6 +811,12 @@ func loadJournal(cfg *Config) error {
 		}
 		cfg.SlowRequest = d
 	}
+	return nil
+}
+
+// loadMetricsHistory reads how often the metrics are sampled and for how
+// long, and whether browsers report their errors.
+func loadMetricsHistory(cfg *Config) error {
 	if v := strings.TrimSpace(os.Getenv("BINGLE_METRICS_SAMPLE")); v != "" {
 		d, err := time.ParseDuration(v)
 		switch {
@@ -1075,7 +1164,7 @@ func loadTranslate(cfg *Config) error {
 
 // loadBotLadder reads the BINGLE_BOT_LADDER* settings: a time of day in UTC
 // or off, the games a pairing and the time limit of a run.
-func loadBotLadder() (BotLadder, error) {
+func loadBotLadder(cfg *Config) error {
 	b := BotLadder{Games: DefaultBotLadderGames, Limit: DefaultBotLadderLimit}
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("BINGLE_BOT_LADDER"))); v != "" {
 		if v == "off" {
@@ -1083,7 +1172,7 @@ func loadBotLadder() (BotLadder, error) {
 		} else {
 			at, err := time.Parse("15:04", v)
 			if err != nil {
-				return BotLadder{}, fmt.Errorf("config: BINGLE_BOT_LADDER must be a time of day in UTC, such as 00:00 or 03:30, or off, got %q", v)
+				return fmt.Errorf("config: BINGLE_BOT_LADDER must be a time of day in UTC, such as 00:00 or 03:30, or off, got %q", v)
 			}
 			b.At = at.Hour()*60 + at.Minute()
 		}
@@ -1091,24 +1180,25 @@ func loadBotLadder() (BotLadder, error) {
 	if v := strings.TrimSpace(os.Getenv("BINGLE_BOT_LADDER_GAMES")); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 100 {
-			return BotLadder{}, fmt.Errorf("config: BINGLE_BOT_LADDER_GAMES must be a whole number from 1 to 100, got %q", v)
+			return fmt.Errorf("config: BINGLE_BOT_LADDER_GAMES must be a whole number from 1 to 100, got %q", v)
 		}
 		b.Games = n
 	}
 	if v := strings.TrimSpace(os.Getenv("BINGLE_BOT_LADDER_LIMIT")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || d < time.Minute || d > 12*time.Hour {
-			return BotLadder{}, fmt.Errorf("config: BINGLE_BOT_LADDER_LIMIT must be a duration from 1m to 12h, got %q", v)
+			return fmt.Errorf("config: BINGLE_BOT_LADDER_LIMIT must be a duration from 1m to 12h, got %q", v)
 		}
 		b.Limit = d
 	}
-	return b, nil
+	cfg.BotLadder = b
+	return nil
 }
 
 // loadBatchLimits reads the BINGLE_BATCH_* settings: whole numbers, and a
 // duration for the time a batch may play. A setting left out stays zero, which
 // is the default.
-func loadBatchLimits() (BatchLimits, error) {
+func loadBatchLimits(cfg *Config) error {
 	var b BatchLimits
 	for _, f := range []struct {
 		name string
@@ -1132,18 +1222,19 @@ func loadBatchLimits() (BatchLimits, error) {
 		}
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > f.max {
-			return BatchLimits{}, fmt.Errorf("config: %s must be a whole number from 1 to %d, got %q", f.name, f.max, v)
+			return fmt.Errorf("config: %s must be a whole number from 1 to %d, got %q", f.name, f.max, v)
 		}
 		*f.to = n
 	}
 	if v := strings.TrimSpace(os.Getenv("BINGLE_BATCH_MAX_TIME")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || d < time.Minute || d > 30*24*time.Hour {
-			return BatchLimits{}, fmt.Errorf("config: BINGLE_BATCH_MAX_TIME must be a duration from 1m to 720h, got %q", v)
+			return fmt.Errorf("config: BINGLE_BATCH_MAX_TIME must be a duration from 1m to 720h, got %q", v)
 		}
 		b.Time = d
 	}
-	return b, nil
+	cfg.Batch = b
+	return nil
 }
 
 // readSecretFile reads a one-line secret from a file that only its owner may
