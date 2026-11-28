@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.160.0 - 2026-11-28
+
+### Bingle Core 0.160.0
+- A game can keep the pieces players share in a Supply card under the players, and show how many of each color a player has taken
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

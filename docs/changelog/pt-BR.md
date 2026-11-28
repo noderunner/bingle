@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.160.0 - 2026-11-28
+
+### Bingle Core 0.160.0
+- Um jogo pode mostrar as peças que os jogadores compartilham num cartão de Reserva abaixo dos jogadores, e quantas de cada cor cada jogador capturou
+
 ## 0.159.0 - 2026-11-28
 
 ### Bingle Core 0.159.0

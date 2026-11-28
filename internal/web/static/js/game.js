@@ -35,6 +35,7 @@ import { initAutoPlay, loadAutoPlay, updateAutoPlay } from "./game-autoplay.js";
 import { initReactions, loadReactions, updateReactionDock, askShortcuts } from "./game-reactions.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
 import { initKeyboard } from "./game-keyboard.js";
+import { supplyCard, supplyRows, supplyName, colorCounter } from "./game-supply.js";
 import {
 	initTutorial,
 	loadTutorial,
@@ -2348,18 +2349,34 @@ function renderFitted(seats, bottomSeat, seatStack) {
 	const rail = h("aside", { class: "side-panel play-rail", id: "play-rail" }, ...first.filter(Boolean));
 	if (areas) {
 		// More than a column can show at once: the seats, the table talk and the history take turns.
-		const panes = [{ id: "seats", label: (seats.length > 2 && page().seatsName) || tr("game.players"), nodes: [players, neutralCard()] }];
+		const panes = [{ id: "seats", label: (seats.length > 2 && page().seatsName) || tr("game.players"), nodes: [players, supplyPanel(), neutralCard()] }];
 		if (talk.length) panes.push({ id: "talk", label: tr("game.chat"), nodes: talk });
 		panes.push({ id: "history", label: tr("game.history"), nodes: [history] });
 		rail.append(...railTabs(panes));
 	} else {
-		rail.append(players, ...(seatStack ? [neutralCard()].filter(Boolean) : []), ...talk, history);
+		rail.append(players, ...[supplyPanel(), ...(seatStack ? [neutralCard()] : [])].filter(Boolean), ...talk, history);
 		if (talk.length) chatSeen();
 	}
 	rail.append(debugPanel());
 	if (quiet) rail.append(words);
 	screen.append(rail);
 	rail.scrollTop = S.railScroll || 0;
+}
+
+/**
+ * The supply card under the players' card, for a game whose look draws regions there
+ * (game-supply.js): while the player is making a move, a row it may start from is a click
+ * on that region's cell.
+ */
+function supplyPanel() {
+	if (!supplyRows(S.info).length) return null;
+	const acting = actingSeat();
+	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells());
+	const b = activeBuilder();
+	let offered = b.nextPositions();
+	if (S.tut) offered = new Set([...offered].filter((pos) => tutorialAllows("pos", pos)));
+	const chosen = new Set(b.gestures.filter((st) => st.kind === "pos").map((st) => st.value));
+	return supplyCard(S.info, currentCells(), { offered, chosen, choose: (pos) => onCell(pos) });
 }
 
 /** The tabs of the column of cards, and their panes: all stay on the page, so a message typed there is kept. */
@@ -3259,6 +3276,12 @@ function seatStrip(seat) {
 		const stats = h("span", { class: "seat-stats" });
 		head.append(stats);
 		for (const c of sv.counters || []) {
+			// A counter of a color is that color's piece and its count.
+			const ofColor = colorCounter(S.info, c);
+			if (ofColor) {
+				stats.append(ofColor);
+				continue;
+			}
 			// A counter may say what its value is made of.
 			const title = tr(c.max ? "game.counter_title_max" : "game.counter_title", { label: c.label, value: c.value, max: c.max }) + (c.note ? " (" + c.note + ")" : "");
 			const icon = statIcon(c.id, c.label, 15);
@@ -3822,7 +3845,8 @@ function describeSteps(steps) {
 		} else if (seenCount) {
 			dropRun.push(st.value);
 		} else {
-			parts.push(st.value);
+			// A position of the supply is off the board: it is named by its piece.
+			parts.push(supplyName(S.info, st.value) || st.value);
 		}
 	}
 	flush();

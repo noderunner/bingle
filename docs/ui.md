@@ -933,6 +933,10 @@ pieces:
   hoop: {shape: ring, holds: [red]}  # a red on a hoop is drawn in it, not as a pile
 board: {style: points, borders: {top: white}}   # art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
+# Regions drawn off the board: hidden ones are left out, and the supply's are rows of a card.
+#   board:
+#     hidden: [captured-1-white]
+#     supply: [{region: pool-white, piece: marble, color: white}]
 # A map of areas: style areas, a canvas, and an outline for every position (a list, so that
 # a variant's replaces the family's whole). The anchor, where the name and the units go,
 # defaults to the centre of the largest polygon. look.js joins each to its position's name
@@ -964,6 +968,17 @@ a free board, and on a square or point one). A piece's `holds` names the pieces 
 of exactly two, one of them on top of it, is drawn with both centred and no badge, and is described as
 one with the other ("sand ring with white marble"). It is for a game whose board is made of pieces,
 such as a ring with a marble on it; every other stack stays a pile.
+
+**Regions off the board.** A look's `board.hidden` names regions whose cells the board leaves out
+(the marbles each Zèrtz player has taken, which the seats' counters already show), and
+`board.supply` regions drawn in a **Supply** card under the players' card instead
+(`game-supply.js`, `#supply-card`): a row each (`.supply-row`, `data-region`), with its piece in its
+color and how many of them the region holds. While the player is making a move, a row is a button,
+offered when the move can take one of its region's cells next, and pressing it is a click on that
+cell. The move being made names the cell by its row's piece ("white marble"), since it is not on
+the board. A variant's lists replace the family's. A seat's counter in a ruleset's view that names
+a `color` is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
+"2/4" with `show_max`), and named by the color.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color
 keyword), and a `color` is a color's name, one the rules give a set of pieces: a preview entry's and a

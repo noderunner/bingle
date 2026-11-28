@@ -1476,6 +1476,14 @@ a.button .unread-count { display: inline-block; margin-inline-start: 0.4rem; min
 .table-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .table-badges:not(:has(> :not(.online))) { display: none; }
 .table-badges .badge.online { display: none; }
+/* The supply (game-supply.js): what the look draws off the board, a row each, and a seat's counter of a color. */
+.supply-card h3 { margin-block: 0 0.4rem; }
+.supply-rows { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.supply-row { border-color: var(--border); background: var(--surface-2); padding-inline: 0.35rem 0.55rem; }
+.supply-row.empty:not(.choosable) { opacity: 0.55; }
+.supply-count { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 1.6ch; text-align: end; }
+.seat-strip .score.color-counter { display: inline-flex; align-items: center; gap: 0.2rem; }
+.color-counter svg { flex: none; }
 .taken-stones { display: flex; flex-wrap: wrap; gap: 1px; }
 .taken-stone { display: inline-flex; }
 /* A phone or a tablet held upright: the cards go under the board, which stays put. */
