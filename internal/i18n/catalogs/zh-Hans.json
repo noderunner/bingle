@@ -212,6 +212,7 @@
 	"games.waiting": "等待中",
 	"games.yours": "你的",
 	"games.watch": "观看",
+	"games.resume": "继续",
 	"games.remove_waiting": "从列表中移除 {title}？你会保留座位，其链接仍能带你回来。",
 	"games.ends_for_all": "这会让整桌的对局结束。",
 	"games.counts_loss": "这是计分对局，会记为负。",

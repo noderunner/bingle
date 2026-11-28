@@ -108,7 +108,7 @@ const tagBadges = (tags) => (tags || []).map((tag) => h("span", { class: "badge 
 /**
  * A game as the server lists it: the name and code, who is at the table, how far it
  * has gone, and a badge for the seats nobody holds, with `action` to go at the end.
- * Without one it is a link to watch it.
+ * Without one it is a link to resume it when the seat is the viewer's, else to watch it.
  */
 export function openGameRow(g, defs, isMine, action = null) {
 	const def = defs.find((d) => d.id === String(g.game_def_id).split("~")[0]);
@@ -131,7 +131,7 @@ export function openGameRow(g, defs, isMine, action = null) {
 		{ "data-code": g.room_code },
 		h("div", { class: "grow" }, h("div", { class: "title" }, `${title} · ${g.room_code}`), h("div", { class: "meta" }, ...dotted(meta))),
 		badgeColumns(badges),
-		action || h("a", { class: "button primary", href: "/game/" + g.room_code }, t("games.watch")),
+		action || h("a", { class: "button primary", href: "/game/" + g.room_code }, t(isMine ? "games.resume" : "games.watch")),
 		clientLink(g.room_code, action ? "join" : "watch")
 	);
 }

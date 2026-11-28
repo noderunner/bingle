@@ -212,6 +212,7 @@
 	"games.waiting": "En attente",
 	"games.yours": "la vôtre",
 	"games.watch": "Regarder",
+	"games.resume": "Reprendre",
 	"games.remove_waiting": "Retirer {title} de votre liste ? Vous gardez votre place, et son lien vous y ramène toujours.",
 	"games.ends_for_all": "Cela met fin à la partie pour toute la table.",
 	"games.counts_loss": "C’est une partie classée, qui compte comme une défaite.",

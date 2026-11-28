@@ -212,6 +212,7 @@
 	"games.waiting": "Waiting",
 	"games.yours": "yours",
 	"games.watch": "Watch",
+	"games.resume": "Resume",
 	"games.remove_waiting": "Remove {title} from your list? You keep your seat, and its link still brings you back.",
 	"games.ends_for_all": "This ends the game for everyone at the table.",
 	"games.counts_loss": "This is a rated game, and counts as a loss.",

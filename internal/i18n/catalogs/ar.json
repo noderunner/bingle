@@ -212,6 +212,7 @@
 	"games.waiting": "بالانتظار",
 	"games.yours": "لك",
 	"games.watch": "شاهد",
+	"games.resume": "استأنف",
 	"games.remove_waiting": "أتزيل {title} من قائمتك؟ يبقى مقعدك لك، ويعيدك رابطها دائمًا.",
 	"games.ends_for_all": "هذا ينهي المباراة لكل من على الطاولة.",
 	"games.counts_loss": "هذه مباراة مصنّفة، وتُحسب خسارة.",

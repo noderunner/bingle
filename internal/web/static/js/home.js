@@ -280,7 +280,7 @@ function offerSetupTab(id, on) {
 	if (!on && tab.getAttribute("aria-selected") === "true") showSetupTab("new");
 }
 
-/** The games of the family of the chosen game that have not finished, each to watch. */
+/** The games of the family of the chosen game that have not finished, each to resume or watch. */
 async function renderSetupActive() {
 	const list = document.getElementById("setup-active-list");
 	const empty = document.getElementById("setup-active-empty");
@@ -295,7 +295,14 @@ async function renderSetupActive() {
 	}
 	// Another game may have been chosen while the list was on its way.
 	if (document.getElementById("game_def_id").value !== id) return;
+	// A seat is this browser's own or the server's: its guest key's or its account's.
 	const mine = new Set(rememberedGames().map((g) => g.code));
+	try {
+		for (const g of (await api.ownGames()).games || []) mine.add(g.room_code);
+	} catch (_) {
+		/* what the browser remembers is still there */
+	}
+	if (document.getElementById("game_def_id").value !== id) return;
 	clear(list);
 	for (const g of games) list.append(openGameRow(g, defs, mine.has(g.room_code)));
 	empty.hidden = games.length > 0;
