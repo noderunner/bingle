@@ -32,6 +32,7 @@ Plain ES modules served from `internal/web/static` — no build step
   * `js/game-tutorial.js`: the tutorial a room plays: its card, its steps and the scripted replies.
   * `js/game-help.js`: the "?" button and the modal behind it, which the options window's sections share.
   * `js/game-reactions.js`: the reactions dock of the options window, and the page's reaction settings.
+  * `js/game-autoplay.js`: the Auto-Play Timeout section of the options window, and loading and saving the option.
   * `js/game-keyboard.js`: the keys of the game page: Enter, Escape, Backspace, the arrows, Home and End.
 
 ## Languages
