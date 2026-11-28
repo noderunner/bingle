@@ -1466,6 +1466,7 @@
 
 	"board.empty": "فارغة",
 	"board.piece": "{piece} {color}",
+	"board.held": "{outer} وفيها {inner}",
 	"board.stack": "كومة من {n} (من الأسفل إلى الأعلى): {pieces}",
 	"board.label": "لوحة {game}",
 	"board.at": "{at}: {what}",

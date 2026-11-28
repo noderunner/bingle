@@ -1466,6 +1466,7 @@
 
 	"board.empty": "空き",
 	"board.piece": "{color}の{piece}",
+	"board.held": "{outer}（中に{inner}）",
 	"board.stack": "{n} 個の積み重ね（下から上）：{pieces}",
 	"board.label": "{game}の盤",
 	"board.at": "{at}：{what}",

@@ -7,7 +7,7 @@ import { FAIR_PLAY, ratingText } from "./ratings.js";
 import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding } from "./util.js";
 import { ApiError, gameTitle } from "./api.js";
 import { MoveBuilder } from "./builder.js";
-import { renderBoard, pieceIcon, hasHexStyles, defaultHexStyle } from "./render.js";
+import { renderBoard, pieceIcon, isNested, hasHexStyles, defaultHexStyle } from "./render.js";
 import { classWord, colorClass, colorPaint, paintWord, seatKey, useColors } from "./paint.js";
 import { showRules as openRules } from "./rules.js";
 import { keepChatFocus, loadChat, receiveChat, receiveTranslation, chatCard, chatSeen, chatUnread } from "./chat.js";
@@ -1975,6 +1975,7 @@ function inspectorText() {
 		return `${pc.color} ${def ? def.label.toLowerCase() : pc.piece}`;
 	};
 	if (stack.length === 1) return `${S.inspect}: ${label(stack[0])}`;
+	if (isNested(S.info, stack)) return `${S.inspect}: ${tr("board.held", { outer: label(stack[0]), inner: label(stack[1]) })}`;
 	return tr("game.stack", { at: S.inspect, n: stack.length, stack: stack.map(label).join(" › ") });
 }
 

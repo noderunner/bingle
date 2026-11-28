@@ -85,7 +85,7 @@ func TestEveryLookFitsItsGame(t *testing.T) {
 func TestCheckCatchesAMistake(t *testing.T) {
 	cat := catalog.NewCatalog()
 	src := `{"id":"g","name":"G","board":{"generator":{"type":"grid","width":3,"height":3,"adjacency":"orthogonal4"}},
-		"seats":[{"seat":1,"color":"red"},{"seat":2,"color":"blue"}],"pieces":{"stone":{"movement":{}}},
+		"seats":[{"seat":1,"color":"red"},{"seat":2,"color":"blue"}],"pieces":{"stone":{"movement":{}},"hoop":{"movement":{}}},
 		"turn_order":{"type":"round-robin","seats":[1,2]},"actions":[{"id":"place","type":"place","pieces":["stone"]}],
 		"win_condition":{"type":"none"},"display":{"tints":{"hot":{"label":"Hot"}}},
 		"variants":[{"id":"g-big","patch":{"board":{"generator":{"width":5,"height":5}}}}]}`
@@ -103,6 +103,7 @@ func TestCheckCatchesAMistake(t *testing.T) {
 	}
 	for file, want := range map[string]string{
 		`{"seats":{"1":{"blend":["red","blue"]}},"pieces":{"stone":{"shape":"ring"}},"display":{"tints":{"hot":{"paint":"#f00"}}},"variants":{"g-big":{"board":{"style":"points"}}}}`: "",
+		`{"pieces":{"hoop":{"shape":"ring","holds":["stone"]}}}`: "",
 		// A mark's paint is a value to draw with (ADR 0154).
 		`{"display":{"tints":{"hot":{"paint":"rgb(255 0 0 / 50%)"}}}}`:         "",
 		`{"display":{"tints":{"hot":{"paint":"url(https://example.com/x)"}}}}`: "not a value to draw with",
@@ -118,6 +119,9 @@ func TestCheckCatchesAMistake(t *testing.T) {
 		`{"seats":{"3":{}}}`:                                                    `seat "3"`,
 		`{"seats":{"1":{"blend":["green"]}}}`:                                   `"green", which nobody plays`,
 		`{"pieces":{"pawn":{}}}`:                                                `piece "pawn"`,
+		`{"pieces":{"stone":{"holds":["pawn"]}}}`:                               `holds "pawn", which the game lacks`,
+		`{"pieces":{"stone":{"holds":["stone"]}}}`:                              "holds itself",
+		`{"pieces":{"stone":{"holds":[]}}}`:                                     "holds an empty list",
 		`{"display":{"tints":{"cold":{}}}}`:                                     `tint "cold"`,
 		`{"display":{"badges":{"hot":{}}}}`:                                     `badge "hot"`,
 		`{"cards":{}}`:                                                          "the game has none",
