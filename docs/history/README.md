@@ -26,5 +26,6 @@ truth, and [decisions/](../decisions/README.md) records what was decided and why
 | [code-and-architecture-audit-findings.md](code-and-architecture-audit-findings.md) | The audit's measurements, its findings ranked by risk times churn, and the order of pull requests it proposes |
 | [game-services-proposal.md](game-services-proposal.md) | A deferred proposal: games as services, in the server's process or their own, in place of the private overlay |
 | [wasm-packs-report.md](wasm-packs-report.md) | The report on the proof of concept of install packs (ADR 0147): its numbers, the recommendations and the verdict |
+| [vr-hand-tracking-evaluation.md](vr-hand-tracking-evaluation.md) | The evaluation of FrameTop's hand tracking and of OpenXR's hand extensions for bingle-3d's headset, with ratings and the steps (issue #410) |
 | [plan-dependencies.md](plan-dependencies.md) | How the plans depended on each other, and the order they were built in |
 
