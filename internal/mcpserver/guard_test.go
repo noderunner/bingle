@@ -43,3 +43,19 @@ func TestToolsAskForTheirTwinsCapability(t *testing.T) {
 		}
 	}
 }
+
+// A tool whose REST twin is rate limited counts towards an MCP limit of the
+// same kind: auth.LimitOf has one for every such route (#379, ADR 0165), and
+// the tools that make a game and speak are the ones that have it.
+func TestEveryRateLimitedTwinHasAnMCPLimit(t *testing.T) {
+	for name, tw := range twins {
+		kind, ok := auth.LimitOf(tw.method, tw.path)
+		if !ok {
+			t.Errorf("%s: its REST twin %s %s is rate limited and MCP has no limit for that kind", name, tw.method, tw.path)
+		}
+		want := map[string]string{"create_game": auth.LimitMCPCreateGame, "import_game": auth.LimitMCPCreateGame, "send_chat": auth.LimitMCPChat}[name]
+		if kind != want {
+			t.Errorf("%s counts towards %q, want %q", name, kind, want)
+		}
+	}
+}

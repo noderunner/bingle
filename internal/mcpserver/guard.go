@@ -86,7 +86,8 @@ var twins = map[string]twin{
 }
 
 // guard refuses a tool call whose principal lacks the capability its REST
-// twin needs, as REST does (403, the same words), and a tool with no twin.
+// twin needs, as REST does (403, the same words), a tool with no twin, and a
+// call over the MCP limit of the kind its twin counts towards (ADR 0165).
 func guard(caps *auth.Caps) server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -96,6 +97,9 @@ func guard(caps *auth.Caps) server.ToolHandlerMiddleware {
 			}
 			if err := caps.MayDo(ctx, t.method, t.path); err != nil {
 				return refusal(err), nil
+			}
+			if err := caps.AllowDo(ctx, t.method, t.path); err != nil {
+				return limited(err), nil
 			}
 			return next(ctx, request)
 		}
@@ -107,5 +111,18 @@ func guard(caps *auth.Caps) server.ToolHandlerMiddleware {
 func refusal(err error) *mcp.CallToolResult {
 	res := mcp.NewToolResultError(err.Error())
 	res.StructuredContent = map[string]any{"error": err.Error(), "status": http.StatusForbidden}
+	return res
+}
+
+// limited is the answer to a call over its limit: REST's 429, and which MCP
+// limit and when to try again.
+func limited(err error) *mcp.CallToolResult {
+	res := mcp.NewToolResultError(err.Error())
+	content := map[string]any{"error": err.Error(), "status": http.StatusTooManyRequests}
+	var over *auth.LimitedError
+	if errors.As(err, &over) {
+		content["limit"], content["per_minute"], content["retry_after_seconds"] = over.Limit, over.PerMinute, int(over.Wait.Seconds())
+	}
+	res.StructuredContent = content
 	return res
 }
