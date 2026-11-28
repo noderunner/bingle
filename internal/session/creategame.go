@@ -8,6 +8,7 @@ import (
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/session/roomcode"
 	"github.com/noderunner/bingle/internal/store"
@@ -27,6 +28,12 @@ type gameBeingMade struct {
 	// otherSeats
 	also map[int]bool
 	fill map[int]bots.Bot
+
+	// keepSeats
+	creatorSeat int
+	reserved    map[int]store.Account
+	scheduled   []store.Account
+	seatDef     dsl.SeatDef
 }
 
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
@@ -46,44 +53,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	}
 	also, fill := ng.also, ng.fill
 
-	creatorSeat := opts.Seat
-	if creatorSeat == 0 {
-		creatorSeat = 1
-	}
-	takenSeats := map[int]bool{creatorSeat: true}
-	for n := range also {
-		takenSeats[n] = true
-	}
-	for n := range fill {
-		takenSeats[n] = true
-	}
-	for n := range opts.Reserved {
-		if _, ok := compiled.Seat(n); !ok {
-			return CreateGameResult{}, fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, n)
-		}
-	}
-	reserved, err := m.checkReservations(ctx, opts, takenSeats)
-	if err != nil {
+	if err := m.keepSeats(ctx, compiled, &opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	if len(reserved) > 0 {
-		opts.Lobby = true
-	}
-	var scheduled []store.Account
-	if opts.Schedule != nil {
-		scheduled, err = m.checkSchedule(ctx, &opts, len(compiled.Definition.Seats)-len(takenSeats)-len(reserved))
-		if err != nil {
-			return CreateGameResult{}, err
-		}
-		opts.Lobby = true
-	}
-	seatDef, found := compiled.Seat(creatorSeat)
-	if !found {
-		if opts.Seat == 0 {
-			return CreateGameResult{}, fmt.Errorf("session: game definition %q declares no seat 1", opts.GameDefID)
-		}
-		return CreateGameResult{}, fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, opts.Seat)
-	}
+	creatorSeat, reserved, scheduled, seatDef := ng.creatorSeat, ng.reserved, ng.scheduled, ng.seatDef
 
 	if opts.MoveTimeSeconds < 0 || opts.MoveTimeSeconds > MaxMoveTimeSeconds {
 		return CreateGameResult{}, fmt.Errorf("%w: %d seconds (use 0 for none, at most %d)", ErrInvalidTimeLimit, opts.MoveTimeSeconds, MaxMoveTimeSeconds)
@@ -358,5 +331,52 @@ func (m *Manager) otherSeats(compiled *catalog.CompiledGame, opts CreateOptions,
 		fill[sd.Seat] = b
 	}
 	ng.also, ng.fill = also, fill
+	return nil
+}
+
+// keepSeats settles the creator's seat and the seats kept open: for friends
+// (Reserved) and for those a schedule invites. Either makes the game gather in
+// a lobby.
+func (m *Manager) keepSeats(ctx context.Context, compiled *catalog.CompiledGame, opts *CreateOptions, ng *gameBeingMade) error {
+	also, fill := ng.also, ng.fill
+	creatorSeat := opts.Seat
+	if creatorSeat == 0 {
+		creatorSeat = 1
+	}
+	takenSeats := map[int]bool{creatorSeat: true}
+	for n := range also {
+		takenSeats[n] = true
+	}
+	for n := range fill {
+		takenSeats[n] = true
+	}
+	for n := range opts.Reserved {
+		if _, ok := compiled.Seat(n); !ok {
+			return fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, n)
+		}
+	}
+	reserved, err := m.checkReservations(ctx, *opts, takenSeats)
+	if err != nil {
+		return err
+	}
+	if len(reserved) > 0 {
+		opts.Lobby = true
+	}
+	var scheduled []store.Account
+	if opts.Schedule != nil {
+		scheduled, err = m.checkSchedule(ctx, opts, len(compiled.Definition.Seats)-len(takenSeats)-len(reserved))
+		if err != nil {
+			return err
+		}
+		opts.Lobby = true
+	}
+	seatDef, found := compiled.Seat(creatorSeat)
+	if !found {
+		if opts.Seat == 0 {
+			return fmt.Errorf("session: game definition %q declares no seat 1", opts.GameDefID)
+		}
+		return fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, opts.Seat)
+	}
+	ng.creatorSeat, ng.reserved, ng.scheduled, ng.seatDef = creatorSeat, reserved, scheduled, seatDef
 	return nil
 }
