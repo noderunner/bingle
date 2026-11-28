@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} depuis {area}",
 	"game.take_out": "Retirer {what} de ce coup",
 	"game.move_cost": "Ce que coûte ce coup",
-	"game.power": "Pouvoir",
 	"game.holding_place": "{unit} (gardant sa place)",
 	"game.nothing_to_analyze": "Il n’y a rien à analyser depuis cette position.",
 	"game.no_moves_found": "Aucun coup trouvé dans ce texte.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "Valider",
 	"move.take_back_part": "Reprendre la dernière partie de ce coup (Retour arrière)",
 	"move.take_back_step": "Reprendre la dernière étape de ce tour (Retour arrière)",
-	"move.clockwise": "Sens horaire",
-	"move.counter_clockwise": "Sens antihoraire",
 	"move.carrying": "{n} en main, {left} à déposer",
 	"move.carry_left": "{n} à déposer",
 

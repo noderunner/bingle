@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} из {area}",
 	"game.take_out": "Убрать {what} из этого хода",
 	"game.move_cost": "Сколько стоит этот ход",
-	"game.power": "Сила",
 	"game.holding_place": "{unit} (держит место)",
 	"game.nothing_to_analyze": "Из этой позиции нечего анализировать.",
 	"game.no_moves_found": "В этом тексте не найдено ходов.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "Отправить",
 	"move.take_back_part": "Взять назад последнюю часть хода (Backspace)",
 	"move.take_back_step": "Взять назад последний шаг хода (Backspace)",
-	"move.clockwise": "По часовой стрелке",
-	"move.counter_clockwise": "Против часовой стрелки",
 	"move.carrying": "в руке {n}, осталось положить {left}",
 	"move.carry_left": "осталось положить {n}",
 

@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{area}の{unit}",
 	"game.take_out": "{what}をこの手から外す",
 	"game.move_cost": "この手のコスト",
-	"game.power": "パワー",
 	"game.holding_place": "{unit}(場所を確保中)",
 	"game.nothing_to_analyze": "この局面から解析できることはありません。",
 	"game.no_moves_found": "そのテキストに手が見つかりません。",
@@ -1360,8 +1359,6 @@
 	"move.submit": "送信",
 	"move.take_back_part": "この手の最後の部分を取り消す（Backspace）",
 	"move.take_back_step": "この手番の最後のステップを取り消す（Backspace）",
-	"move.clockwise": "時計回り",
-	"move.counter_clockwise": "反時計回り",
 	"move.carrying": "{n} 個を持ち、残り {left} 個を置く",
 	"move.carry_left": "残り {n} 個",
 

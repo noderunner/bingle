@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} from {area}",
 	"game.take_out": "Take {what} out of this move",
 	"game.move_cost": "What this move costs",
-	"game.power": "Power",
 	"game.holding_place": "{unit} (holding its place)",
 	"game.nothing_to_analyze": "There is nothing to analyze from this position.",
 	"game.no_moves_found": "No moves found in that text.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "Submit",
 	"move.take_back_part": "Take back the last part of this move (Backspace)",
 	"move.take_back_step": "Take back the last step of this turn (Backspace)",
-	"move.clockwise": "Clockwise",
-	"move.counter_clockwise": "Counter-clockwise",
 	"move.carrying": "carrying {n}, {left} left to drop",
 	"move.carry_left": "{n} to drop",
 

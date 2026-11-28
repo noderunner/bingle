@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} aus {area}",
 	"game.take_out": "{what} aus diesem Zug nehmen",
 	"game.move_cost": "Was dieser Zug kostet",
-	"game.power": "Macht",
 	"game.holding_place": "{unit} (hält den Platz)",
 	"game.nothing_to_analyze": "Von dieser Stellung aus gibt es nichts zu analysieren.",
 	"game.no_moves_found": "In diesem Text wurden keine Züge gefunden.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "Absenden",
 	"move.take_back_part": "Den letzten Teil dieses Zugs zurücknehmen (Rücktaste)",
 	"move.take_back_step": "Den letzten Schritt dieses Zugs zurücknehmen (Rücktaste)",
-	"move.clockwise": "Im Uhrzeigersinn",
-	"move.counter_clockwise": "Gegen den Uhrzeigersinn",
 	"move.carrying": "{n} in der Hand, noch {left} abzulegen",
 	"move.carry_left": "noch {n} abzulegen",
 

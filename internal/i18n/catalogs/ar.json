@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} من {area}",
 	"game.take_out": "أخرِج {what} من هذه النقلة",
 	"game.move_cost": "كلفة هذه النقلة",
-	"game.power": "القوة",
 	"game.holding_place": "{unit} (يحفظ مكانه)",
 	"game.nothing_to_analyze": "لا يوجد ما يُحلَّل من هذا الوضع.",
 	"game.no_moves_found": "لم يُعثر على نقلات في هذا النص.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "أرسل",
 	"move.take_back_part": "تراجع عن آخر جزء من هذه النقلة (Backspace)",
 	"move.take_back_step": "تراجع عن آخر خطوة في هذا الدور (Backspace)",
-	"move.clockwise": "باتجاه عقارب الساعة",
-	"move.counter_clockwise": "عكس عقارب الساعة",
 	"move.carrying": "تحمل {n}، بقي {left} لتضعها",
 	"move.carry_left": "بقي {n} لتضعها",
 

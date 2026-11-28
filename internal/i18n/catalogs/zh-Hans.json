@@ -1073,7 +1073,6 @@
 	"game.unit_from": "来自{area}的{unit}",
 	"game.take_out": "把{what}移出这步棋",
 	"game.move_cost": "这步棋的花费",
-	"game.power": "力量",
 	"game.holding_place": "{unit}（占着位置）",
 	"game.nothing_to_analyze": "这个局面没有可分析的内容。",
 	"game.no_moves_found": "那段文字中没有找到棋步。",
@@ -1360,8 +1359,6 @@
 	"move.submit": "提交",
 	"move.take_back_part": "撤回这步棋的最后一部分（退格键）",
 	"move.take_back_step": "撤回本回合的最后一步（退格键）",
-	"move.clockwise": "顺时针",
-	"move.counter_clockwise": "逆时针",
 	"move.carrying": "拿着 {n} 个，还要放下 {left} 个",
 	"move.carry_left": "还要放下 {n} 个",
 

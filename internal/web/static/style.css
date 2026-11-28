@@ -999,16 +999,6 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 .log-actor .swatch.color-white { background: var(--piece-white-fill); }
 .seat-order-note { margin: 0.1rem 0.2rem 0; }
 
-/* The direction of play, chosen between two spelled-out orders. */
-.direction-choice, .action-buttons:has(.direction-button) { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-.direction-button {
-	display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: start; padding: 0.4rem 0.7rem;
-	border: 2px solid var(--accent); background: var(--surface); height: auto; line-height: 1.3;
-}
-.direction-button:hover { background: var(--accent-soft); }
-.direction-button .dir-head { display: inline-flex; align-items: baseline; gap: 0.4rem; }
-.direction-button .dir-glyph { font-size: 1.2rem; line-height: 1; }
-
 /* A row of what a seat holds: values for its owner, counts for the rest. */
 .sign-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.15rem 0 0.25rem; }
 
