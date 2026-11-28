@@ -49,7 +49,7 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "POST /api/games/{code}/join", request: reflect.TypeFor[joinGameRequest](), response: reflect.TypeFor[joinGameResponse]()},
 	{route: "GET /api/games/{code}", response: reflect.TypeFor[getGameResponse]()},
 	{route: "GET /api/games/{code}/state", response: reflect.TypeFor[getGameStateResponse]()},
-	{route: "GET /api/games/{code}/observe", response: reflect.TypeFor[observationResponse]()},
+	{route: "GET /api/games/{code}/observe", response: reflect.TypeFor[wire.ObservationResponse]()},
 	{route: "GET /api/games/{code}/selections", response: reflect.TypeFor[selectionsResponse]()},
 	{route: "POST /api/games/{code}/moves", request: reflect.TypeFor[makeMoveRequest](), response: reflect.TypeFor[makeMoveResponse]()},
 	{route: "GET /api/games/{code}/moves", response: reflect.TypeFor[[]wire.Move]()},

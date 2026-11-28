@@ -414,34 +414,6 @@ func handleAddBot(mgr *session.Manager) server.ToolHandlerFunc {
 	}
 }
 
-// observationResult is the get_observation tool's result shape.
-type observationResult struct {
-	RoomCode    string          `json:"room_code"`
-	GameDefID   string          `json:"game_def_id"`
-	Status      string          `json:"status"`
-	Seat        int             `json:"seat"`
-	Color       string          `json:"color"`
-	YourImpulse bool            `json:"your_impulse"`
-	ImpulseSeat *int            `json:"impulse_seat"`
-	MoveSeq     int             `json:"move_seq"`
-	Ply         int             `json:"ply"`
-	BoardText   string          `json:"board_text"`
-	TPS         string          `json:"tps,omitempty"`
-	State       json.RawMessage `json:"state"`
-	LegalMoves  []string        `json:"legal_moves"`
-	LastMove    *wire.Move      `json:"last_move"`
-	Done        bool            `json:"done"`
-	WinnerSeat  *int            `json:"winner_seat"`
-	EndReason   string          `json:"end_reason,omitempty"`
-	Result      string          `json:"result,omitempty"`
-	Reward      float64         `json:"reward"`
-
-	// Timed games: the per-move limit and what is left for the player to
-	// move.
-	MoveTimeSeconds int  `json:"move_time_seconds,omitempty"`
-	SecondsLeft     *int `json:"seconds_left,omitempty"`
-}
-
 func handleGetObservation(mgr *session.Manager) server.ToolHandlerFunc {
 	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		room, player, errRes := requireRoomAndPlayer(request)
@@ -452,17 +424,7 @@ func handleGetObservation(mgr *session.Manager) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		res := observationResult{
-			RoomCode: o.RoomCode, GameDefID: o.GameDefID, Status: o.Status, Seat: o.Seat, Color: o.Color,
-			YourImpulse: o.YourImpulse, ImpulseSeat: o.ImpulseSeat, MoveSeq: o.MoveSeq, Ply: o.Ply,
-			BoardText: o.BoardText, TPS: o.TPS, State: json.RawMessage(o.State), LegalMoves: o.LegalMoves,
-			Done: o.Done, WinnerSeat: o.WinnerSeat, EndReason: o.EndReason, Result: o.Result, Reward: o.Reward,
-			MoveTimeSeconds: o.MoveTimeLimit, SecondsLeft: o.SecondsLeft,
-		}
-		if o.LastMove != nil {
-			mr := wire.MoveFromRecord(*o.LastMove)
-			res.LastMove = &mr
-		}
+		res := wire.ObservationFromSession(o)
 
 		var b strings.Builder
 		fmt.Fprintf(&b, "%s — room %s — status: %s\n", o.GameDefID, o.RoomCode, o.Status)
