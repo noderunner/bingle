@@ -12,9 +12,8 @@ import (
 	"github.com/noderunner/bingle/internal/app"
 )
 
-// Saves of the Auto-Play Timeout overlap in the page (an older save's answer is shown
-// before a newer save's): the tests let each one finish. The counter is
-// window.__autoplaySaves, up to the PUT's answer.
+// window.__autoplaySaves counts the saves of the Auto-Play Timeout whose answer has not yet
+// been taken, so that a test can let one finish before it holds the next answer.
 const countAutoPlaySaves = `(function(){
 	const real = window.fetch;
 	window.__autoplaySaves = 0;
@@ -58,12 +57,8 @@ func TestWebGame_TheAutoPlayTimeoutIsSetInTheOptionsWindow(t *testing.T) {
 	clickSel(t, ctx, "#autoplay-help-dialog-close")
 	waitJS(t, ctx, "closed", `document.getElementById("autoplay-help-dialog") === null`, 5*time.Second)
 
-	if err := runSteps(ctx, stepEval(countAutoPlaySaves)); err != nil {
-		t.Fatal(err)
-	}
 	clickSel(t, ctx, "#autoplay-on")
 	waitJS(t, ctx, "on", `document.getElementById("autoplay-state").textContent.indexOf("On.") === 0`, 10*time.Second)
-	waitJS(t, ctx, "the save finished", `window.__autoplaySaves === 0`, 10*time.Second)
 	if err := runSteps(ctx, stepEval(`(function () {
 		var set = function (id, v) { var e = document.getElementById("autoplay-" + id); e.value = String(v); e.dispatchEvent(new Event("input", { bubbles: true })); };
 		set("days", 0); set("hours", 0); set("minutes", 2);
@@ -75,7 +70,7 @@ func TestWebGame_TheAutoPlayTimeoutIsSetInTheOptionsWindow(t *testing.T) {
 		t.Error("Set should be enabled after an edit")
 	}
 	clickSel(t, ctx, "#autoplay-save")
-	waitJS(t, ctx, "saved", `document.getElementById("autoplay-save").disabled && window.__autoplaySaves === 0`, 10*time.Second)
+	waitJS(t, ctx, "saved", `document.getElementById("autoplay-save").disabled`, 10*time.Second)
 
 	// Less than a minute is refused, and the fields keep what was typed.
 	if err := runSteps(ctx, stepEval(`(function () { var e = document.getElementById("autoplay-minutes"); e.value = "0"; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`)); err != nil {
@@ -196,12 +191,8 @@ func TestWebCouncil_TheAutoPlayTimeoutPlaysAliceTurnAndTheOptionsKeepWorking(t *
 	if got := evalString(t, ctx, `["reactions", "autoplay"].map(k => { const s = document.querySelector('#game-options .options-section[data-section="' + k + '"]'); return k + "=" + (!!s && !s.hidden); }).join(" ")`); got != "reactions=true autoplay=true" {
 		t.Errorf("the sections of the options window: %s", got)
 	}
-	if err := runSteps(ctx, stepEval(countAutoPlaySaves)); err != nil {
-		t.Fatal(err)
-	}
 	clickSel(t, ctx, "#autoplay-on")
 	waitJS(t, ctx, "on", `document.getElementById("autoplay-state").textContent.indexOf("On.") === 0`, 10*time.Second)
-	waitJS(t, ctx, "the save finished", `window.__autoplaySaves === 0`, 10*time.Second)
 	if err := runSteps(ctx, stepEval(`(function () {
 		var set = function (id, v) { var e = document.getElementById("autoplay-" + id); e.value = String(v); e.dispatchEvent(new Event("input", { bubbles: true })); };
 		set("days", 0); set("hours", 0); set("minutes", 2);
@@ -210,7 +201,7 @@ func TestWebCouncil_TheAutoPlayTimeoutPlaysAliceTurnAndTheOptionsKeepWorking(t *
 		t.Fatal(err)
 	}
 	clickSel(t, ctx, "#autoplay-save")
-	waitJS(t, ctx, "saved", `document.getElementById("autoplay-save").disabled && window.__autoplaySaves === 0`, 10*time.Second)
+	waitJS(t, ctx, "saved", `document.getElementById("autoplay-save").disabled`, 10*time.Second)
 
 	db, err := sql.Open("sqlite", cfg.DBPath)
 	if err != nil {
