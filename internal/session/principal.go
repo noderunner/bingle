@@ -86,6 +86,11 @@ var ErrNameIsAHandle = errors.New("session: that name is an account's: choose an
 
 // mayUseName reports whether the request may go by name in a game.
 func (m *Manager) mayUseName(ctx context.Context, name string) error {
+	// Every place a name enters (creating, joining, a tutorial, a speaker in
+	// chat) comes through here.
+	if err := checkNameChars(name); err != nil {
+		return err
+	}
 	h, ok := auth.HandleOf(name)
 	if !ok {
 		return nil

@@ -154,8 +154,8 @@ func handleCreateGame(mgr *session.Manager) server.ToolHandlerFunc {
 		if strings.TrimSpace(gameDefID) == "" {
 			return mcp.NewToolResultError("game_def_id is required"), nil
 		}
-		if strings.TrimSpace(playerName) == "" {
-			return mcp.NewToolResultError("player_name is required"), nil
+		if err := session.CheckName(playerName); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
 		}
 
 		result, err := mgr.CreateGameWithOptions(ctx, session.CreateOptions{
@@ -279,8 +279,8 @@ func handleJoinGame(mgr *session.Manager) server.ToolHandlerFunc {
 		if strings.TrimSpace(roomCode) == "" {
 			return mcp.NewToolResultError("room_code is required"), nil
 		}
-		if strings.TrimSpace(playerName) == "" {
-			return mcp.NewToolResultError("player_name is required"), nil
+		if err := session.CheckName(playerName); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
 		}
 
 		var role session.Role
@@ -404,8 +404,8 @@ func handleMakeMove(mgr *session.Manager) server.ToolHandlerFunc {
 		if strings.TrimSpace(roomCode) == "" {
 			return mcp.NewToolResultError("room_code is required"), nil
 		}
-		if strings.TrimSpace(playerName) == "" {
-			return mcp.NewToolResultError("player_name is required"), nil
+		if err := session.CheckName(playerName); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
 		}
 
 		notation := strings.TrimSpace(request.GetString("notation", ""))

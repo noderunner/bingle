@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/noderunner/bingle/internal/engine/state"
 )
@@ -151,6 +152,13 @@ func (m *Manager) ImportGame(ctx context.Context, opts ImportOptions) (ImportRes
 		if names[i] == "" {
 			names[i] = strings.TrimSpace(headers[key])
 		}
+		// A record's name may hold what a player's name may not.
+		names[i] = strings.TrimSpace(strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) {
+				return ' '
+			}
+			return r
+		}, names[i]))
 		if names[i] == "" {
 			names[i] = fmt.Sprintf("Player %d", i+1)
 		}

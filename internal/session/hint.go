@@ -72,6 +72,9 @@ func defaultHintBot(compiled *catalog.CompiledGame) string {
 // may ask, and only when every other seat is a bot or the game is over, so a
 // hint can never be used against another person.
 func (m *Manager) Hint(ctx context.Context, roomCode, name string, atSeq *int, notations []string, botID string) (Hint, error) {
+	if err := CheckSimulatedMoves(len(notations)); err != nil {
+		return Hint{}, err
+	}
 	roomCode = canonRoom(roomCode)
 	game, err := m.loadGame(ctx, roomCode, false)
 	if err != nil {

@@ -330,8 +330,12 @@ func requireRoomAndPlayer(request mcp.CallToolRequest) (room, player string, err
 		return "", "", mcp.NewToolResultError("room_code is required")
 	}
 	player, err = request.RequireString("player_name")
-	if err != nil || strings.TrimSpace(player) == "" {
-		return "", "", mcp.NewToolResultError("player_name is required")
+	if err != nil {
+		return "", "", mcp.NewToolResultError(session.ErrNameRequired.Error())
+	}
+	// The rule is the session's, the one REST keeps to as well.
+	if err := session.CheckName(player); err != nil {
+		return "", "", mcp.NewToolResultError(err.Error())
 	}
 	return room, player, nil
 }

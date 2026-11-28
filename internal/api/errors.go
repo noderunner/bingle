@@ -3,11 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/session"
@@ -77,23 +73,11 @@ func statusForError(err error) int {
 // maxBodyBytes caps JSON request bodies; every real request is tiny.
 const maxBodyBytes = 1 << 20
 
-// maxNameRunes caps player names.
-const maxNameRunes = 40
-
-// checkName validates a player name: non-blank, reasonably short, and free
-// of control characters. It returns the error to report, or nil.
+// checkName validates a player name by the session's rule (session.CheckName),
+// which MCP keeps to as well, and returns the error to report, or nil.
 func checkName(name string) error {
-	trimmed := strings.TrimSpace(name)
-	if trimmed == "" {
-		return errors.New("api: player_name is required")
-	}
-	if utf8.RuneCountInString(trimmed) > maxNameRunes {
-		return fmt.Errorf("api: player_name must be at most %d characters", maxNameRunes)
-	}
-	for _, r := range trimmed {
-		if unicode.IsControl(r) {
-			return errors.New("api: player_name must not contain control characters")
-		}
+	if err := session.CheckName(name); err != nil {
+		return errors.New("api: " + err.Error())
 	}
 	return nil
 }

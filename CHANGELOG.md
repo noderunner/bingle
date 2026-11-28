@@ -4,6 +4,12 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.155.1 - 2026-11-28
+
+### Bingle Core 0.155.1
+- Over MCP, a player's name the page refuses (over 40 characters, or with a control character) is now refused too
+- Over MCP, simulating or asking for a hint with more than 400 moves is now refused, as in the API
+
 ## 0.155.0 - 2026-11-28
 
 ### Bingle Core 0.155.0
