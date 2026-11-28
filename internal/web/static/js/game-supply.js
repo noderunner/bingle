@@ -86,7 +86,6 @@ export function colorCounter(info, c) {
 		"span",
 		{ class: "score counter color-counter", title, "aria-label": title, "data-counter": c.id, "data-color": c.color },
 		pieceIcon("disc", c.color, 15, info),
-		h("strong", {}, String(c.value)),
-		c.max && c.show_max ? `/${c.max}` : null
+		h("span", {}, h("strong", {}, String(c.value)), c.max && c.show_max ? `/${c.max}` : null)
 	);
 }

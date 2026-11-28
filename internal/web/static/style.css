@@ -1480,7 +1480,9 @@ a.button .unread-count { display: inline-block; margin-inline-start: 0.4rem; min
 .supply-card h3 { margin-block: 0 0.4rem; }
 .supply-rows { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .supply-row { border-color: var(--border); background: var(--surface-2); padding-inline: 0.35rem 0.55rem; }
-.supply-row.empty:not(.choosable) { opacity: 0.55; }
+/* A piece's paint is what it is: a row not on offer keeps it, and only its count is dimmed. */
+button.supply-row:disabled:not(.chosen) { opacity: 1; }
+.supply-row:not(.choosable):not(.chosen) .supply-count { color: var(--muted); }
 .supply-count { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 1.6ch; text-align: end; }
 .seat-strip .score.color-counter { display: inline-flex; align-items: center; gap: 0.2rem; }
 .color-counter svg { flex: none; }

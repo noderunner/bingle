@@ -977,7 +977,8 @@ color and how many of them the region holds. While the player is making a move, 
 offered when the move can take one of its region's cells next, and pressing it is a click on that
 cell. The move being made names the cell by its row's piece ("white marble"), since it is not on
 the board. A variant's lists replace the family's. A seat's counter in a ruleset's view that names
-a `color` is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
+a `color` (or in the view an install pack's rules publish, whose seats' part alone the page reads,
+since it draws a pack's game as a declared one) is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
 "2/4" with `show_max`), and named by the color.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color

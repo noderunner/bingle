@@ -757,6 +757,17 @@ function rulesetView() {
 	return (st && st.ext && st.ext.view) || null;
 }
 
+/**
+ * A seat's part of the position's view: a ruleset's, or the view an install pack's rules
+ * publish in their position (ext.view.seats), which the page reads for the seats' strips
+ * alone, since it draws a pack's game as it draws a declared one.
+ */
+function seatView(seat) {
+	const st = currentState();
+	const view = rulesetView() || (st && st.ext && st.ext.view) || null;
+	return (view && view.seats && view.seats[String(seat)]) || null;
+}
+
 /** The cells a declared game's end-of-turn effects tint, which the server works out (ADR 0116). */
 function declaredTints() {
 	if (isRuleset()) return null;
@@ -3266,7 +3277,7 @@ function seatStrip(seat) {
 		head.append(h("span", { class: "score counter", title: ct.max ? tr("game.counter_to_win", { label: ct.label, n, max: ct.max }) : ct.label, "data-counter": ct.id }, tr("game.label_value", { label: ct.label }) + " ", h("strong", {}, ct.max ? `${n}/${ct.max}` : String(n))));
 	}
 	const rv = rulesetView();
-	const sv = rv && rv.seats ? rv.seats[String(seat)] : null;
+	const sv = seatView(seat);
 	if (sv) {
 		if (sv.court) {
 			const term = (S.info.display && S.info.display.terms && S.info.display.terms[sv.court]) || "";
