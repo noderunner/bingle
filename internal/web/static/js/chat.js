@@ -5,9 +5,9 @@
 
 import { handleBadge } from "./friend-badge.js";
 import { h, store, lastName, markChatRead } from "./util.js";
-import { api } from "./api.js";
+import { api as sharedApi } from "./api.js";
 import { colorClass, seatInView, seatKey } from "./paint.js";
-import { onNavigate } from "./nav.js";
+import { boundToPage, onNavigate } from "./nav.js";
 import { t, lang } from "./i18n.js";
 import { chatText } from "./chat-text.js";
 
@@ -72,8 +72,15 @@ let listEl = null;
 let badgeEl = null;
 
 
+// This module serves one page after another (a soft navigation does not run
+// it again), so its requests are bound to the page they were made for, anew
+// for each page (nav.js's boundToPage): the chat of a game the player has
+// left, or a line just said there, does not land in the next game's chat.
+let api = boundToPage(sharedApi);
+
 // Another page, perhaps another game: nothing of this chat belongs to it.
 onNavigate(() => {
+	api = boundToPage(sharedApi);
 	Object.assign(chat, { code: null, lines: [], loaded: false, loading: false, draft: "", focused: false, unread: 0, sending: false, picker: false });
 	listEl = badgeEl = null;
 });

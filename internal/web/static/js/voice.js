@@ -170,8 +170,14 @@ function peerFor(seat, name) {
 	return p;
 }
 
-/** Takes the server's list of the call: connects to who is new, drops who left. */
-function syncRoster(list) {
+/**
+ * Takes the server's list of the call of the game code: connects to who is new,
+ * drops who left. A list of another game than the call's (or, with no call, the
+ * one on screen) is an answer that came after the call or the page moved on, and
+ * is not taken.
+ */
+function syncRoster(code, list) {
+	if (code !== V.code) return;
 	V.roster = new Map((list || []).map((x) => [x.seat, x.name]));
 	if (!V.joined) {
 		paint();
@@ -379,7 +385,7 @@ export async function voiceResync(code) {
 	if (!code || (inCall() && code !== V.code)) return;
 	try {
 		const r = await api.voice(code);
-		syncRoster(r.peers);
+		syncRoster(code, r.peers);
 	} catch (_) {
 		/* the call goes on without the list for now */
 	}
@@ -510,16 +516,18 @@ async function join() {
 		// The socket first: the others offer the moment they hear we are in, and a message
 		// for a seat nobody listens for is lost.
 		await untracked(openSocket);
-		const r = await api.setVoice(V.code, V.me.name, true);
+		const code = V.code;
+		const r = await api.setVoice(code, V.me.name, true);
 		untracked(() => {
 			V.beat = window.setInterval(() => {
-				api.setVoice(V.code, V.me.name, true)
-					.then((x) => syncRoster(x.peers))
+				const code = V.code;
+				api.setVoice(code, V.me.name, true)
+					.then((x) => syncRoster(code, x.peers))
 					.catch(() => {});
 			}, HEARTBEAT_MS);
 			V.meter = window.setInterval(measure, 120);
 		});
-		syncRoster(r.peers);
+		syncRoster(code, r.peers);
 	} catch (err) {
 		teardown();
 		V.error = err instanceof ApiError ? err.message : micError(err);
