@@ -120,47 +120,7 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 		return result, nil
 	}
 
-	// Fill every remaining seat — with the bot, or with the creator again —
-	// and start the game when the table is full.
-	unlock := m.lockRoom(ctx, game.RoomCode)
-	defer unlock()
-
-	total := len(compiled.Definition.Seats)
-	filled := 1
-	for _, sd := range compiled.Definition.Seats {
-		bot, isBot := fill[sd.Seat]
-		if !isBot && !also[sd.Seat] {
-			continue
-		}
-		filled++
-		status := game.Status
-		var turn *int
-		if filled >= total && !opts.Lobby {
-			status = "active"
-			first := firstSeat
-			turn = &first
-		}
-		botID, name := "", ""
-		if isBot {
-			botID, name = bot.ID(), botName(bot, sd, total)
-		} else {
-			name = aliasName(opts.CreatorName, sd)
-		}
-		p, err := m.store.AddBotPlayer(ctx, game.ID, sd.Seat, name, sd.Color, botID, status, turn)
-		if err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: seating %q: %w", name, err)
-		}
-		// The creator's other seats are the creator's, like the first.
-		if !isBot {
-			if err := m.mayActFor(ctx, &p); err != nil {
-				return CreateGameResult{}, err
-			}
-		}
-		result.Status = status
-	}
-
-	result.BotMoves = m.runBots(ctx, game.RoomCode)
-	return result, nil
+	return m.fillSeats(ctx, compiled, opts, ng, result)
 }
 
 // chooseGame returns the game opts ask for, its id pinned to a version and
@@ -468,4 +428,50 @@ func (m *Manager) saveSettings(ctx context.Context, opts CreateOptions, ng *game
 	}
 	ng.game = game
 	return nil
+}
+
+// fillSeats fills every remaining seat — with the bot, or with the creator
+// again — and starts the game when the table is full; then the bots that move
+// first play.
+func (m *Manager) fillSeats(ctx context.Context, compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade, result CreateGameResult) (CreateGameResult, error) {
+	also, fill, firstSeat, game := ng.also, ng.fill, ng.firstSeat, ng.game
+	unlock := m.lockRoom(ctx, game.RoomCode)
+	defer unlock()
+
+	total := len(compiled.Definition.Seats)
+	filled := 1
+	for _, sd := range compiled.Definition.Seats {
+		bot, isBot := fill[sd.Seat]
+		if !isBot && !also[sd.Seat] {
+			continue
+		}
+		filled++
+		status := game.Status
+		var turn *int
+		if filled >= total && !opts.Lobby {
+			status = "active"
+			first := firstSeat
+			turn = &first
+		}
+		botID, name := "", ""
+		if isBot {
+			botID, name = bot.ID(), botName(bot, sd, total)
+		} else {
+			name = aliasName(opts.CreatorName, sd)
+		}
+		p, err := m.store.AddBotPlayer(ctx, game.ID, sd.Seat, name, sd.Color, botID, status, turn)
+		if err != nil {
+			return CreateGameResult{}, fmt.Errorf("session: seating %q: %w", name, err)
+		}
+		// The creator's other seats are the creator's, like the first.
+		if !isBot {
+			if err := m.mayActFor(ctx, &p); err != nil {
+				return CreateGameResult{}, err
+			}
+		}
+		result.Status = status
+	}
+
+	result.BotMoves = m.runBots(ctx, game.RoomCode)
+	return result, nil
 }
