@@ -38,6 +38,13 @@ type gameBeingMade struct {
 	// settleTime
 	realTime string
 	clock    *GameClock
+
+	// chooseStart
+	firstSeat   int
+	customStart bool
+	seed        string
+	startChosen bool
+	boardJSON   []byte
 }
 
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
@@ -70,25 +77,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	}
 	realTime, clock := ng.realTime, ng.clock
 
-	if opts.Seed != "" && !state.DealtBySeed(compiled) {
-		return CreateGameResult{}, fmt.Errorf("%w: game %q is not dealt from a seed", ErrInvalidSeed, opts.GameDefID)
-	}
-	startState, firstSeat, customStart, err := resolveStart(compiled, opts)
-	if err != nil {
+	if err := chooseStart(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	// A game of patience records its seed, so that its deal can be played again.
-	var seed string
-	if state.DealtBySeed(compiled) && opts.StartTPS == "" && opts.StartState == "" {
-		if startState, seed, err = dealtStart(compiled, opts.Seed); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-	startChosen := opts.Seed != "" || opts.StartTPS != "" || opts.StartState != ""
-	boardJSON, err := startState.MarshalJSON()
-	if err != nil {
-		return CreateGameResult{}, fmt.Errorf("session: marshal initial board state: %w", err)
-	}
+	firstSeat, customStart, seed, startChosen, boardJSON := ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON
 
 	var game store.Game
 	var player store.Player
@@ -403,5 +395,31 @@ func settleTime(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBein
 		return err
 	}
 	ng.realTime, ng.clock = realTime, clock
+	return nil
+}
+
+// chooseStart settles the position the game begins from, who moves first, and
+// what of it is recorded: a custom start, or the seed of a deal.
+func chooseStart(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
+	if opts.Seed != "" && !state.DealtBySeed(compiled) {
+		return fmt.Errorf("%w: game %q is not dealt from a seed", ErrInvalidSeed, opts.GameDefID)
+	}
+	startState, firstSeat, customStart, err := resolveStart(compiled, opts)
+	if err != nil {
+		return err
+	}
+	// A game of patience records its seed, so that its deal can be played again.
+	var seed string
+	if state.DealtBySeed(compiled) && opts.StartTPS == "" && opts.StartState == "" {
+		if startState, seed, err = dealtStart(compiled, opts.Seed); err != nil {
+			return err
+		}
+	}
+	startChosen := opts.Seed != "" || opts.StartTPS != "" || opts.StartState != ""
+	boardJSON, err := startState.MarshalJSON()
+	if err != nil {
+		return fmt.Errorf("session: marshal initial board state: %w", err)
+	}
+	ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON = firstSeat, customStart, seed, startChosen, boardJSON
 	return nil
 }
