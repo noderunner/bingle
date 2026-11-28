@@ -85,81 +85,39 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.applySelection(ctx, compiled, game, player, mv, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	auto, autoPlay, result := mp.auto, mp.autoPlay, mp.result
-
 	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	plies, shownLocked := mp.plies, mp.shownLocked
 	if err := encodeMove(compiled, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	publicJSON, legacyJSON := mp.publicJSON, mp.legacyJSON
-
 	if err := m.moveDetails(compiled, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	factsJSON, capturedStr, capturesStr, pieSwap := mp.factsJSON, mp.capturedStr, mp.capturesStr, mp.pieSwap
-
 	if err := m.chargeClock(game, player, how, mp); err != nil {
 		return MoveOutcome{}, err
 	}
 
-	recorded, err := m.recordMove(ctx, game, player, mp)
+	move, err := m.recordMove(ctx, game, player, mp)
 	if err != nil {
 		return MoveOutcome{}, err
 	}
-	move := recorded
-	if len(factsJSON) > 0 {
+	if len(mp.factsJSON) > 0 {
 		m.wakeBadges()
 	}
-	if pieSwap {
+	if mp.pieSwap {
 		m.seatsSwapped(canonRoom(game.RoomCode), 1, 2)
 	}
 
 	m.moveAsShown(compiled, game, mp)
-	finalStatus, path, shownMove, shownNotation := mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation
 	m.publishMove(ctx, game, player, move, mp)
-
-	if pieSwap {
+	if mp.pieSwap {
 		// The seats changed hands: a state event makes every client re-read
 		// who sits where (and which seat is theirs).
 		m.publishState(ctx, game.RoomCode, "swap")
 	}
-
 	m.moveDone(ctx, compiled, game, player, move, mp)
-
-	return MoveOutcome{
-		Seq:             move.Seq,
-		Seat:            player.Seat,
-		Color:           player.Color,
-		From:            string(result.Move.From),
-		To:              string(result.Move.To),
-		Captured:        capturedStr,
-		Captures:        capturesStr,
-		Action:          shownMove.Action,
-		Piece:           shownMove.Piece,
-		Count:           shownMove.Count,
-		Path:            path,
-		Drops:           shownMove.Drops,
-		Aim:             string(shownMove.Aim),
-		Notation:        shownNotation,
-		NextImpulseSeat: result.NextImpulseSeat,
-		GameEnded:       result.GameEnded,
-		WinnerSeat:      result.WinnerSeat,
-		DrawnSeats:      result.DrawnSeats,
-		AllLost:         result.AllLost,
-		EndReason:       result.EndReason,
-		EndDetail:       result.EndDetail,
-		Status:          finalStatus,
-		BoardState:      string(legacyJSON),
-		State:           string(publicJSON),
-		Auto:            auto,
-		AutoPlay:        autoPlay,
-		Locked:          shownLocked,
-		Ply:             move.Ply,
-		Plies:           plies,
-	}, nil
+	return mp.outcome(player, move), nil
 }
 
 // applySelection applies mv for player to game's position.
@@ -470,5 +428,43 @@ func (m *Manager) moveDone(ctx context.Context, compiled *catalog.CompiledGame, 
 	})
 	if m.debug.Paranoid {
 		m.checkParanoid(ctx, compiled, game, bs, player.Seat, result, move.Seq)
+	}
+}
+
+// outcome is the move as applyAndRecordAs returns it.
+func (mp *moveInProgress) outcome(player store.Player, move store.Move) MoveOutcome {
+	result, auto, autoPlay, shownLocked, plies := mp.result, mp.auto, mp.autoPlay, mp.shownLocked, mp.plies
+	capturedStr, capturesStr, legacyJSON, publicJSON := mp.capturedStr, mp.capturesStr, mp.legacyJSON, mp.publicJSON
+	finalStatus, path, shownMove, shownNotation := mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation
+	return MoveOutcome{
+		Seq:             move.Seq,
+		Seat:            player.Seat,
+		Color:           player.Color,
+		From:            string(result.Move.From),
+		To:              string(result.Move.To),
+		Captured:        capturedStr,
+		Captures:        capturesStr,
+		Action:          shownMove.Action,
+		Piece:           shownMove.Piece,
+		Count:           shownMove.Count,
+		Path:            path,
+		Drops:           shownMove.Drops,
+		Aim:             string(shownMove.Aim),
+		Notation:        shownNotation,
+		NextImpulseSeat: result.NextImpulseSeat,
+		GameEnded:       result.GameEnded,
+		WinnerSeat:      result.WinnerSeat,
+		DrawnSeats:      result.DrawnSeats,
+		AllLost:         result.AllLost,
+		EndReason:       result.EndReason,
+		EndDetail:       result.EndDetail,
+		Status:          finalStatus,
+		BoardState:      string(legacyJSON),
+		State:           string(publicJSON),
+		Auto:            auto,
+		AutoPlay:        autoPlay,
+		Locked:          shownLocked,
+		Ply:             move.Ply,
+		Plies:           plies,
 	}
 }
