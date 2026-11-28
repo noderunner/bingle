@@ -34,6 +34,10 @@ type gameBeingMade struct {
 	reserved    map[int]store.Account
 	scheduled   []store.Account
 	seatDef     dsl.SeatDef
+
+	// settleTime
+	realTime string
+	clock    *GameClock
 }
 
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
@@ -61,26 +65,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := checkSettings(ctx, compiled, opts); err != nil {
 		return CreateGameResult{}, err
 	}
-	var realTime string
-	if opts.RealTime != nil && opts.Tutorial == "" { // a tutorial room is never real-time
-		settings, err := opts.RealTime.resolved()
-		if err != nil {
-			return CreateGameResult{}, err
-		}
-		stored, err := json.Marshal(settings)
-		if err != nil {
-			return CreateGameResult{}, err
-		}
-		realTime = string(stored)
-	}
-	seatNumbers := make([]int, 0, len(compiled.Definition.Seats))
-	for _, s := range compiled.Definition.Seats {
-		seatNumbers = append(seatNumbers, s.Seat)
-	}
-	clock, err := newGameClock(seatNumbers, opts.ClockSeconds, opts.ClockIncrementSeconds)
-	if err != nil {
+	if err := settleTime(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
+	realTime, clock := ng.realTime, ng.clock
 
 	if opts.Seed != "" && !state.DealtBySeed(compiled) {
 		return CreateGameResult{}, fmt.Errorf("%w: game %q is not dealt from a seed", ErrInvalidSeed, opts.GameDefID)
@@ -388,5 +376,32 @@ func checkSettings(ctx context.Context, compiled *catalog.CompiledGame, opts Cre
 	if len(opts.ClockSeconds) > 0 && opts.MoveTimeSeconds > 0 {
 		return fmt.Errorf("%w: a game clock and a time per move cannot both be set", ErrInvalidClock)
 	}
+	return nil
+}
+
+// settleTime makes the game's real-time settings, as they are stored, and its
+// game clock.
+func settleTime(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
+	var realTime string
+	if opts.RealTime != nil && opts.Tutorial == "" { // a tutorial room is never real-time
+		settings, err := opts.RealTime.resolved()
+		if err != nil {
+			return err
+		}
+		stored, err := json.Marshal(settings)
+		if err != nil {
+			return err
+		}
+		realTime = string(stored)
+	}
+	seatNumbers := make([]int, 0, len(compiled.Definition.Seats))
+	for _, s := range compiled.Definition.Seats {
+		seatNumbers = append(seatNumbers, s.Seat)
+	}
+	clock, err := newGameClock(seatNumbers, opts.ClockSeconds, opts.ClockIncrementSeconds)
+	if err != nil {
+		return err
+	}
+	ng.realTime, ng.clock = realTime, clock
 	return nil
 }
