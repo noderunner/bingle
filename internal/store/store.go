@@ -33,7 +33,7 @@ type Store struct {
 	mx *metrics.Metrics
 	// stats caches what Snapshot reports.
 	stats snapshotCache
-	// closers are what Close runs before the database closes (see OnClose).
+	// closeMu guards closers, what Close runs before the database closes (see OnClose).
 	closeMu sync.Mutex
 	closers []func()
 }

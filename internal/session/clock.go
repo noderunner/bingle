@@ -43,7 +43,7 @@ var ErrInvalidClock = errors.New("session: invalid game clock")
 
 // GameClock is a game's clock: what each seat started with and what it has
 // left, in seconds, by seat number. The seat to move is the game's turn seat,
-// and its clock has been running since the game row's updated_at.
+// and its clock has been running since the later of Since and the game row's updated_at.
 type GameClock struct {
 	Initial map[string]int     `json:"initial"`
 	Left    map[string]float64 `json:"left"`

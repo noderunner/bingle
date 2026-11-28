@@ -10,17 +10,12 @@ import (
 
 // The games, by the param "mode" of the definition.
 const (
-	modeKlondike = "klondike"
-	modeSpider   = "spider"
-	modeFreeCell = "freecell"
-	modeBowling  = "bowling"
+	modeBowling = "bowling"
 )
 
 // Why a game ended.
 const (
-	reasonCleared = "cleared" // every card is home
-	reasonStuck   = "stuck"   // no move is left
-	reasonScore   = "score"   // ten frames of bowling are done
+	reasonScore = "score" // ten frames of bowling are done
 )
 
 // The one seat.
@@ -28,10 +23,7 @@ const player = 1
 
 // The piles that are not numbered.
 const (
-	zoneStock = "stock"
-	zoneWaste = "waste"
-	zoneDone  = "done" // Spider's finished suits
-	zoneGone  = "gone" // Bowling's cards out of play, there to be remembered
+	zoneGone = "gone" // Bowling's cards out of play, there to be remembered
 )
 
 // Data is the game-specific part of a position. The cards are in Table.
