@@ -102,3 +102,16 @@ func LoadBrand(name, iconPath string) (Brand, error) {
 	b.Icon, b.IconType = data, kind
 	return b, nil
 }
+
+// loadBrand reads the instance's name and icon, and its Discord link.
+func loadBrand(cfg *Config) error {
+	brand, err := LoadBrand(os.Getenv("BINGLE_BRAND_NAME"), os.Getenv("BINGLE_BRAND_ICON"))
+	if err != nil {
+		return err
+	}
+	if brand.DiscordURL, err = ParseDiscordURL(os.Getenv("BINGLE_DISCORD_URL")); err != nil {
+		return err
+	}
+	cfg.Brand = brand
+	return nil
+}
