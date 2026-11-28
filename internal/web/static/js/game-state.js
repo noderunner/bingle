@@ -79,3 +79,44 @@ export function startState() {
 export function isLive() {
 	return S.viewSeq === null;
 }
+
+// The game's own page script (ADR 0124): the parts of a ruleset's view only it
+// knows how to draw (a game's own counters, marks and unit cards). A game
+// without them draws its view without these parts.
+export const page = () => (S.info && S.info.page) || {};
+
+// A game whose impulse gathers units from any areas and sends them into one
+// together (Cthulhu Wars' Move, ADR 0100) says how through its page script's
+// groupMove; on any other map a unit moves alone.
+export const groupMove = () => page().groupMove || null;
+
+export function inAnalysis() {
+	return S.analysis !== null;
+}
+
+export function activeBuilder() {
+	return inAnalysis() ? S.analysis.builder : S.builder;
+}
+
+export function seatInfo(seat) {
+	return (S.game.seats || []).find((s) => s.seat === seat) || null;
+}
+
+export function seatName(seat) {
+	const si = seatInfo(seat);
+	if (si && si.name) return si.name;
+	return null;
+}
+
+/** The key of a queued unit: the area it leaves and its piece. */
+export function queueKey(from, piece) {
+	return `${from}|${piece}`;
+}
+
+/** The units in the queue, one entry per unit: {from, piece}. */
+export function queuedUnits() {
+	return [...S.moveQueue.units.entries()].flatMap(([key, n]) => {
+		const i = key.indexOf("|");
+		return Array(n).fill({ from: key.slice(0, i), piece: key.slice(i + 1) });
+	});
+}

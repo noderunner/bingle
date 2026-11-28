@@ -31,7 +31,7 @@ import { clientLink } from "./client-setup.js";
 import { stepMoves, progress as tutorialProgress, isExpected, markFinished, allowed as tutorialAllowed, pagePart, scriptedMoveGroup } from "./tutorial.js";
 import { renderMarkdown } from "./markdown.js";
 import { t as tr, lang, tParts } from "./i18n.js";
-import { S, code, startState, isLive } from "./game-state.js";
+import { S, code, startState, isLive, page, groupMove, inAnalysis, activeBuilder, seatInfo, seatName, queueKey, queuedUnits } from "./game-state.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
 
 installNav();
@@ -553,10 +553,6 @@ function tickClocks() {
 	}
 }
 
-function seatInfo(seat) {
-	return (S.game.seats || []).find((s) => s.seat === seat) || null;
-}
-
 function seatDef(seat) {
 	return S.info.seats.find((s) => s.seat === seat) || null;
 }
@@ -574,10 +570,6 @@ function isAreaMap() {
 	return !!S.info && !!S.info.board && S.info.board.style === "areas";
 }
 
-// The game's own page script (ADR 0124): the parts of a ruleset's view only it
-// knows how to draw (a game's own counters, marks and unit cards). A game
-// without them draws its view without these parts.
-const page = () => (S.info && S.info.page) || {};
 const ask = (name, fallback) => (...args) => (page()[name] ? page()[name](...args) : fallback);
 // A counter's pictogram is the game's when it draws one, else every game's.
 const statIcon = (kind, label, px) => (page().statIcon && page().statIcon(kind, label, px)) || plainStatIcon(kind, label, px);
@@ -592,15 +584,7 @@ const neutralTip = ask("neutralTip", null);
 const heldPrefix = () => page().heldPrefix || "";
 const isHeld = (piece) => !!heldPrefix() && String(piece).startsWith(heldPrefix());
 const heldPiece = (type) => heldPrefix() + type;
-// A game whose impulse gathers units from any areas and sends them into one
-// together (Cthulhu Wars' Move, ADR 0100) says how through its page script's
-// groupMove; on any other map a unit moves alone.
-const groupMove = () => page().groupMove || null;
 const hasEmergence = ask("hasEmergence", false);
-
-function inAnalysis() {
-	return S.analysis !== null;
-}
 
 /** The seat the board accepts clicks for right now, or 0. */
 function actingSeat() {
@@ -610,10 +594,6 @@ function actingSeat() {
 		return sim && !sim.game_ended && sim.impulse_seat ? sim.impulse_seat : 0;
 	}
 	return isLive() && isMyImpulse() && !S.busy ? S.me.seat : 0;
-}
-
-function activeBuilder() {
-	return inAnalysis() ? S.analysis.builder : S.builder;
 }
 
 function seatLabel(seat) {
@@ -656,12 +636,6 @@ function withSeatWords(text) {
 function seatNameAt(seat, seq) {
 	const was = (seatInfo(seat) || {}).replaced;
 	return was && seq && seq <= was.move_seq ? was.name : seatName(seat);
-}
-
-function seatName(seat) {
-	const si = seatInfo(seat);
-	if (si && si.name) return si.name;
-	return null;
 }
 
 function displayName(seat) {
@@ -1084,19 +1058,6 @@ function queueMoves() {
 
 /** What one unit's step costs. */
 const stepCost = (mv) => mv.cost;
-
-/** The key of a queued unit: the area it leaves and its piece. */
-function queueKey(from, piece) {
-	return `${from}|${piece}`;
-}
-
-/** The units in the queue, one entry per unit: {from, piece}. */
-function queuedUnits() {
-	return [...S.moveQueue.units.entries()].flatMap(([key, n]) => {
-		const i = key.indexOf("|");
-		return Array(n).fill({ from: key.slice(0, i), piece: key.slice(i + 1) });
-	});
-}
 
 /** The areas the units of the queue leave. */
 function queueOrigins() {
