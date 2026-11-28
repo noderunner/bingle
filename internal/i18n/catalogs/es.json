@@ -212,6 +212,7 @@
 	"games.waiting": "En espera",
 	"games.yours": "tuya",
 	"games.watch": "Ver",
+	"games.resume": "Reanudar",
 	"games.remove_waiting": "¿Quitar {title} de tu lista? Conservas tu asiento y su enlace te sigue trayendo de vuelta.",
 	"games.ends_for_all": "Esto termina la partida para toda la mesa.",
 	"games.counts_loss": "Es una partida clasificatoria y cuenta como derrota.",

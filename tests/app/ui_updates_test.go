@@ -378,3 +378,52 @@ func TestWebActiveGames_ALongListKeepsTheGameOpen(t *testing.T) {
 		}
 	}
 }
+
+// A game of its own in a game's Active tab says Resume, and one with no seat of its own says Watch:
+// the seat is known from the server, not only from what this browser remembers.
+func TestWebSetup_ActiveGamesSaysResumeForOwnGames(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	other := botRoom(t, baseURL, "Cy")
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	own := gameOfThisBrowser(t, ctx, baseURL, `{game_def_id: "tic-tac-toe", player_name: "Ana", opponent: "random"}`)
+	checkResumeAndWatch(t, ctx, baseURL, own, other)
+}
+
+// The same for a signed-in account, whose games are found by the account.
+func TestWebSetup_ActiveGamesSaysResumeForAnAccountsGames(t *testing.T) {
+	baseURL, session := newMemberServer(t)
+	other := botRoom(t, baseURL, "Cy")
+	var made struct {
+		RoomCode string `json:"room_code"`
+	}
+	if code := doJSONMember(t, session, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "tic-tac-toe", "player_name": "Ana", "opponent": "random"}, &made); code != 200 {
+		t.Fatalf("create: %d", code)
+	}
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	signInChrome(t, ctx, baseURL, session)
+	checkResumeAndWatch(t, ctx, baseURL, made.RoomCode, other)
+}
+
+func checkResumeAndWatch(t *testing.T, ctx context.Context, baseURL, own, other string) {
+	t.Helper()
+	if err := runSteps(ctx, stepNavigate(baseURL+"/?game=tic-tac-toe")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the setup", `document.getElementById("setup-tab-active") !== null && !document.getElementById("game-setup").hidden`, 20*time.Second)
+	clickSel(t, ctx, "#setup-tab-active")
+	button := func(room string) string {
+		return `document.querySelector('#setup-active-list li[data-code="` + room + `"] a.button')`
+	}
+	waitJS(t, ctx, "both tables", button(own)+` !== null && `+button(other)+` !== null`, 10*time.Second)
+	if got := evalString(t, ctx, button(own)+`.textContent`); got != "Resume" {
+		t.Errorf("a game of its own says %q", got)
+	}
+	if got := evalString(t, ctx, button(own)+`.getAttribute("href")`); got != "/game/"+own {
+		t.Errorf("Resume goes to %q", got)
+	}
+	if got := evalString(t, ctx, button(other)+`.textContent`); got != "Watch" {
+		t.Errorf("a game with no seat says %q", got)
+	}
+}

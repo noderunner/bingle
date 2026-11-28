@@ -212,6 +212,7 @@
 	"games.waiting": "待機中",
 	"games.yours": "あなたの",
 	"games.watch": "観戦",
+	"games.resume": "再開",
 	"games.remove_waiting": "{title} をリストから外しますか？席はそのままで、リンクからいつでも戻れます。",
 	"games.ends_for_all": "この卓の全員の対局が終わります。",
 	"games.counts_loss": "レーティング対局なので、負けとして記録されます。",

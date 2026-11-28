@@ -212,6 +212,7 @@
 	"games.waiting": "Wartet",
 	"games.yours": "deine",
 	"games.watch": "Zuschauen",
+	"games.resume": "Fortsetzen",
 	"games.remove_waiting": "{title} aus deiner Liste entfernen? Du behältst deinen Platz, und der Link bringt dich weiter zurück.",
 	"games.ends_for_all": "Damit endet die Partie für alle am Tisch.",
 	"games.counts_loss": "Das ist eine gewertete Partie und zählt als Niederlage.",

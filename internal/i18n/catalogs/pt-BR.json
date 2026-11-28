@@ -212,6 +212,7 @@
 	"games.waiting": "Aguardando",
 	"games.yours": "sua",
 	"games.watch": "Assistir",
+	"games.resume": "Continuar",
 	"games.remove_waiting": "Remover {title} da sua lista? Você mantém seu lugar, e o link dela continua trazendo você de volta.",
 	"games.ends_for_all": "Isso encerra a partida para todos na mesa.",
 	"games.counts_loss": "Esta é uma partida ranqueada e conta como derrota.",
