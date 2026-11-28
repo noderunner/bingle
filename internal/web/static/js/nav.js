@@ -74,6 +74,42 @@ export function onNavigate(fn) {
 	navigateHooks.push(fn);
 }
 
+/**
+ * The functions of obj (api.js's api) bound to the page that is showing now:
+ * once it is left, a promise one of them returned never settles, so the code
+ * of the page that waits on it never runs. endPage cannot take back a request
+ * already on its way, and a page's modules that are not run again (the game
+ * page's game-*.js) share their state with the next page's run: without this,
+ * the answer for the page left would land in the next one. The request itself
+ * still goes, and a call made after the page was left is still sent; only
+ * its answer goes nowhere (an error included: nothing is shown for it). What
+ * outlives a page (the call, direct messages) uses api.js's api itself. A
+ * page's code that waits on something other than a request (a timer is
+ * undone, but a dialog, a frame or the clipboard is not) is not stopped by
+ * this, and then reaches the next page's state and bound functions.
+ */
+export function boundToPage(obj) {
+	let showing = true;
+	onLeave(() => (showing = false));
+	const bound = {};
+	for (const [name, fn] of Object.entries(obj)) {
+		bound[name] =
+			typeof fn !== "function"
+				? fn
+				: (...args) => {
+						const answer = fn(...args);
+						if (!answer || typeof answer.then !== "function") return answer;
+						return new Promise((resolve, reject) =>
+							answer.then(
+								(value) => showing && resolve(value),
+								(err) => showing && reject(err)
+							)
+						);
+					};
+	}
+	return bound;
+}
+
 /** True when moving to another page should not reload the document. */
 export function softNavigation() {
 	return installed && keepAlive();

@@ -16,9 +16,9 @@
 // refresh of the settings cannot know of the choice, so its answer is set aside.
 
 import { h, toast } from "./util.js";
-import { api, ApiError } from "./api.js";
+import { ApiError } from "./api.js";
 import { t as tr } from "./i18n.js";
-import { S, code, page, inAnalysis, isRuleset, seatName } from "./game-state.js";
+import { S, api, code, page, inAnalysis, isRuleset, seatName } from "./game-state.js";
 import { helpButton, helpModal, joinList } from "./game-help.js";
 
 // What the page did with the settings since game.js last ran. A soft

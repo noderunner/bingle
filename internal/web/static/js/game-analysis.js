@@ -4,11 +4,10 @@
 // click-by-click move builder as real play.
 
 import { h, rememberGame, lastName, toast } from "./util.js";
-import { api } from "./api.js";
 import { MoveBuilder } from "./builder.js";
 import { navigate } from "./nav.js";
 import { t as tr } from "./i18n.js";
-import { S, code, isLive } from "./game-state.js";
+import { S, api, code, isLive } from "./game-state.js";
 
 // game.js hands these in each time it runs: importing it from here would run a
 // second copy of the page after a soft navigation (nav.js).
