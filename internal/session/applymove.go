@@ -47,6 +47,11 @@ type moveInProgress struct {
 	endsImpulse  bool
 	plies        int
 	shownLocked  bool
+
+	// encodeMove
+	publicJSON []byte
+	legacyJSON []byte
+	moveJSON   []byte
 }
 
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
@@ -68,23 +73,10 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	}
 	newStateJSON, locked, endsImpulse, plies, shownLocked := mp.newStateJSON, mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked
 	var err error
-	// What leaves the server is the public view of the position.
-	pub := state.Public(compiled, result.NewState, 0)
-	publicJSON := newStateJSON
-	if pub != result.NewState {
-		publicJSON, err = pub.MarshalJSON()
-		if err != nil {
-			return MoveOutcome{}, fmt.Errorf("session: marshal resulting board state: %w", err)
-		}
+	if err := encodeMove(compiled, mp); err != nil {
+		return MoveOutcome{}, err
 	}
-	legacyJSON, err := pub.LegacyJSON()
-	if err != nil {
-		return MoveOutcome{}, fmt.Errorf("session: marshal resulting board state: %w", err)
-	}
-	moveJSON, err := json.Marshal(result.Move)
-	if err != nil {
-		return MoveOutcome{}, fmt.Errorf("session: marshal move: %w", err)
-	}
+	publicJSON, legacyJSON, moveJSON := mp.publicJSON, mp.legacyJSON, mp.moveJSON
 
 	// The facts the rules report go with the selection (ADR 0129). A fact the
 	// game does not declare is a bug in its rules: it is dropped and said,
@@ -365,5 +357,31 @@ func (m *Manager) settleResult(ctx context.Context, compiled *catalog.CompiledGa
 	// Only a game for one seat takes moves back, so only there is a lock news.
 	shownLocked := locked && state.AnySelectionMayEnd(compiled)
 	mp.newStateJSON, mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked = newStateJSON, locked, endsImpulse, plies, shownLocked
+	return nil
+}
+
+// encodeMove encodes the public view of the resulting position, as the room
+// sees it, and the selection as it is stored.
+func encodeMove(compiled *catalog.CompiledGame, mp *moveInProgress) error {
+	result, newStateJSON := mp.result, mp.newStateJSON
+	var err error
+	// What leaves the server is the public view of the position.
+	pub := state.Public(compiled, result.NewState, 0)
+	publicJSON := newStateJSON
+	if pub != result.NewState {
+		publicJSON, err = pub.MarshalJSON()
+		if err != nil {
+			return fmt.Errorf("session: marshal resulting board state: %w", err)
+		}
+	}
+	legacyJSON, err := pub.LegacyJSON()
+	if err != nil {
+		return fmt.Errorf("session: marshal resulting board state: %w", err)
+	}
+	moveJSON, err := json.Marshal(result.Move)
+	if err != nil {
+		return fmt.Errorf("session: marshal move: %w", err)
+	}
+	mp.publicJSON, mp.legacyJSON, mp.moveJSON = publicJSON, legacyJSON, moveJSON
 	return nil
 }
