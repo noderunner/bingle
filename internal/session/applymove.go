@@ -90,7 +90,7 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	locked, endsImpulse, plies, shownLocked := mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked
+	locked, plies, shownLocked := mp.locked, mp.plies, mp.shownLocked
 	if err := encodeMove(compiled, mp); err != nil {
 		return MoveOutcome{}, err
 	}
@@ -119,44 +119,7 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 
 	m.moveAsShown(compiled, game, mp)
 	finalStatus, path, shownMove, shownNotation := mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation
-	eventImpulseSeat, eventDeadline, eventClock := mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock
-	_, publishSpan := trace.Start(ctx, "ws.publish")
-	m.hub.publish(game.RoomCode, Event{Type: "move", Data: MoveEventData{
-		Seq:         move.Seq,
-		Seat:        player.Seat,
-		Color:       player.Color,
-		From:        string(shownMove.From),
-		To:          string(shownMove.To),
-		Captured:    capturedStr,
-		Captures:    capturesStr,
-		Action:      shownMove.Action,
-		Piece:       shownMove.Piece,
-		Count:       shownMove.Count,
-		Path:        path,
-		Drops:       shownMove.Drops,
-		Aim:         string(shownMove.Aim),
-		Notation:    shownNotation,
-		ImpulseSeat: eventImpulseSeat,
-		GameEnded:   result.GameEnded,
-		WinnerSeat:  result.WinnerSeat,
-		DrawnSeats:  result.DrawnSeats,
-		AllLost:     result.AllLost,
-		EndReason:   result.EndReason,
-		EndDetail:   result.EndDetail,
-		Status:      finalStatus,
-		BoardState:  json.RawMessage(legacyJSON),
-		State:       json.RawMessage(publicJSON),
-
-		ImpulseDeadline: eventDeadline,
-		Clock:           eventClock,
-		ServerTime:      m.now().UTC().Format(time.RFC3339),
-		Auto:            auto,
-		AutoPlay:        autoPlay,
-		Locked:          shownLocked,
-		Ply:             move.Ply,
-		EndsImpulse:     endsImpulse,
-	}})
-	publishSpan.End()
+	m.publishMove(ctx, game, player, move, mp)
 
 	if pieSwap {
 		// The seats changed hands: a state event makes every client re-read
@@ -456,4 +419,49 @@ func (m *Manager) moveAsShown(compiled *catalog.CompiledGame, game store.Game, m
 	shownMove, shownNotation := state.PublicMove(compiled, result.NewState, result.Move, result.Notation)
 	mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation = finalStatus, path, shownMove, shownNotation
 	mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock = eventImpulseSeat, eventDeadline, eventClock
+}
+
+// publishMove publishes the "move" event to the room.
+func (m *Manager) publishMove(ctx context.Context, game store.Game, player store.Player, move store.Move, mp *moveInProgress) {
+	result, auto, autoPlay, shownLocked, endsImpulse := mp.result, mp.auto, mp.autoPlay, mp.shownLocked, mp.endsImpulse
+	capturedStr, capturesStr, legacyJSON, publicJSON := mp.capturedStr, mp.capturesStr, mp.legacyJSON, mp.publicJSON
+	finalStatus, path, shownMove, shownNotation := mp.finalStatus, mp.path, mp.shownMove, mp.shownNotation
+	eventImpulseSeat, eventDeadline, eventClock := mp.eventImpulseSeat, mp.eventDeadline, mp.eventClock
+	_, publishSpan := trace.Start(ctx, "ws.publish")
+	m.hub.publish(game.RoomCode, Event{Type: "move", Data: MoveEventData{
+		Seq:         move.Seq,
+		Seat:        player.Seat,
+		Color:       player.Color,
+		From:        string(shownMove.From),
+		To:          string(shownMove.To),
+		Captured:    capturedStr,
+		Captures:    capturesStr,
+		Action:      shownMove.Action,
+		Piece:       shownMove.Piece,
+		Count:       shownMove.Count,
+		Path:        path,
+		Drops:       shownMove.Drops,
+		Aim:         string(shownMove.Aim),
+		Notation:    shownNotation,
+		ImpulseSeat: eventImpulseSeat,
+		GameEnded:   result.GameEnded,
+		WinnerSeat:  result.WinnerSeat,
+		DrawnSeats:  result.DrawnSeats,
+		AllLost:     result.AllLost,
+		EndReason:   result.EndReason,
+		EndDetail:   result.EndDetail,
+		Status:      finalStatus,
+		BoardState:  json.RawMessage(legacyJSON),
+		State:       json.RawMessage(publicJSON),
+
+		ImpulseDeadline: eventDeadline,
+		Clock:           eventClock,
+		ServerTime:      m.now().UTC().Format(time.RFC3339),
+		Auto:            auto,
+		AutoPlay:        autoPlay,
+		Locked:          shownLocked,
+		Ply:             move.Ply,
+		EndsImpulse:     endsImpulse,
+	}})
+	publishSpan.End()
 }
