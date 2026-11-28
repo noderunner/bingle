@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.155.2 - 2026-11-28
+
+### Bingle Core 0.155.2
+- Die Einführungstour zeigt anstelle von „Am Tisch“ den 3D-Spiel-Client, wo dieser Server ihn anbietet
+
 ## 0.155.1 - 2026-11-28
 
 ### Bingle Core 0.155.1

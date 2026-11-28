@@ -1,8 +1,10 @@
 // The welcome tour (ADR 0139): the main page's floating card (js/tour-card.js)
 // with a slide for each feature worth knowing about, and a picture drawn by the
 // page's own code from sample data, so that it looks like the page in either
-// theme and changes when the page does. It is offered once to each guest and
-// account (home.js asks offerTour), and the help window takes it again (openTour).
+// theme and changes when the page does; the 3D client's slide alone shows
+// screenshots, since the page cannot draw the client. It is offered once to
+// each guest and account (home.js asks offerTour), and the help window takes it
+// again (openTour).
 
 import { h, store, brandName } from "./util.js";
 import { api, whoAmI } from "./api.js";
@@ -50,8 +52,19 @@ const ACCOUNT_ADDS = [
 	["enter_tournament", "tour.adds_enter_tournament"],
 ];
 
-/** The slides for me, in order: those whose feature this server offers. */
-export function slidesFor(me) {
+/**
+ * Whether this server offers the desktop client (ADR 0151): a build of it for
+ * Windows or Linux, which the logo's menu lists.
+ */
+export function offersClient() {
+	return !!document.getElementById("brand-menu")?.dataset.platforms;
+}
+
+/**
+ * The slides for me, in order: those whose feature this server offers. client
+ * says whether it offers the desktop client.
+ */
+export function slidesFor(me, client = offersClient()) {
 	const brand = brandName();
 	const caps = me.caps || [];
 	const accountCaps = me.account_caps || [];
@@ -82,11 +95,12 @@ export function slidesFor(me) {
 			draw: drawRules,
 		},
 		{
-			id: "table",
-			title: t("tour.table_title"),
-			text: t("tour.table_text"),
-			alt: t("tour.table_alt"),
-			draw: drawTable,
+			id: "client",
+			title: t("tour.client_title"),
+			when: client ? "yes" : "",
+			text: t("tour.client_text"),
+			alt: t("tour.client_alt"),
+			draw: drawClient,
 		},
 		{
 			id: "puzzles",
@@ -288,18 +302,14 @@ async function drawRules(host) {
 	);
 }
 
-async function drawTable(host) {
-	const all = await defs();
-	const tak = all.find((d) => d.id === "tak-5x5") || all.find((d) => d.family === "tak");
-	if (!tak) throw new Error("no Tak here");
-	const gi = await info(tak.id);
-	const slot = h("div", { class: "tour-board" });
-	host.append(
-		h("div", { class: "status-bar your-impulse tour-status" }, h("strong", {}, t("games.your_turn")), " · " + t("tour.tak_status")),
-		slot,
-		h("div", { class: "row tour-actions" }, h("button", { type: "button", class: "ghost small" }, t("tour.back")), h("button", { type: "button", class: "primary small" }, t("tour.submit")))
-	);
-	renderBoard(slot, gi, { cells: gi.preview || gi.start.cells, flipped: false, interactive: true, showCoords: true, selected: "c2", targets: new Set(["c1", "b2", "d2"]), lastMove: ["d4"] }, {});
+// The 3D client: a game in play in it, and the logo's menu that offers it.
+// Screenshots, which no theme changes.
+const CLIENT_SHOTS = ["/static/tour/go-playing.jpg", "/static/tour/download-menu.png"];
+
+async function drawClient(host) {
+	const shots = CLIENT_SHOTS.map((src) => h("img", { src, alt: "", draggable: "false" }));
+	host.append(h("div", { class: "tour-shots" }, shots));
+	await Promise.all(shots.map((img) => img.decode()));
 }
 
 async function drawPuzzle(host) {

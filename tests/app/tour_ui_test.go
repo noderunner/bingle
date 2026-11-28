@@ -6,6 +6,7 @@ package app_test
 
 import (
 	"context"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -88,7 +89,7 @@ func TestWebTour_ANewcomerIsOfferedItOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	ids := walkTour(t, ctx)
-	want := "welcome opponents learn table puzzles analysis games compete friends muster guest"
+	want := "welcome opponents learn puzzles analysis games compete friends muster guest"
 	if got := strings.Join(ids, " "); got != want {
 		t.Errorf("a guest's slides:\n got %s\nwant %s", got, want)
 	}
@@ -139,7 +140,7 @@ func TestWebTour_AnAccountIsOfferedItWithoutTheGuestsSlide(t *testing.T) {
 		t.Fatal(err)
 	}
 	ids := walkTour(t, ctx)
-	if got, want := strings.Join(ids, " "), "welcome opponents learn table puzzles analysis games compete friends muster"; got != want {
+	if got, want := strings.Join(ids, " "), "welcome opponents learn puzzles analysis games compete friends muster"; got != want {
 		t.Errorf("an account's slides:\n got %s\nwant %s", got, want)
 	}
 	if evalBool(t, ctx, `document.getElementById("tour-account-note")`) {
@@ -164,18 +165,61 @@ func TestWebTour_TheSlidesFollowWhatTheServerOffers(t *testing.T) {
 	waitJS(t, ctx, "the page", `document.querySelector("#open-help")`, 15*time.Second)
 	cases := []struct{ me, want string }{
 		// A server without accounts: nothing of an account's, but the guest's key.
-		{`{kind: "guest", caps: ["play"], accounts: false}`, "welcome opponents learn table puzzles games guest"},
+		{`{kind: "guest", caps: ["play"], accounts: false}`, "welcome opponents learn puzzles games guest"},
 		// Accounts that may not write to one another.
-		{`{kind: "guest", caps: ["play"], account_caps: ["play", "run_batch"], accounts: true}`, "welcome opponents learn table puzzles analysis* games compete* muster* guest"},
+		{`{kind: "guest", caps: ["play"], account_caps: ["play", "run_batch"], accounts: true}`, "welcome opponents learn puzzles analysis* games compete* muster* guest"},
 		// Guests allowed batches, as an administrator may.
-		{`{kind: "guest", caps: ["play", "run_batch"], account_caps: ["run_batch", "dm"], accounts: true}`, "welcome opponents learn table puzzles analysis games compete* friends* muster* guest"},
-		{`{kind: "account", caps: ["play", "dm"], accounts: true}`, "welcome opponents learn table puzzles games compete friends muster"},
+		{`{kind: "guest", caps: ["play", "run_batch"], account_caps: ["run_batch", "dm"], accounts: true}`, "welcome opponents learn puzzles analysis games compete* friends* muster* guest"},
+		{`{kind: "account", caps: ["play", "dm"], accounts: true}`, "welcome opponents learn puzzles games compete friends muster"},
 	}
 	for _, c := range cases {
 		got := evalStringAwait(t, ctx, `import("/static/js/welcome-tour.js").then((m) => m.slidesFor(`+c.me+`).map((s) => s.id + (s.accountOnly ? "*" : "")).join(" "))`)
 		if got != c.want {
 			t.Errorf("slides for %s:\n got %s\nwant %s", c.me, got, c.want)
 		}
+	}
+	// A server that offers the desktop client has its slide fourth, for everybody.
+	me := `{kind: "guest", caps: ["play"], accounts: false}`
+	if got, want := evalStringAwait(t, ctx, `import("/static/js/welcome-tour.js").then((m) => m.slidesFor(`+me+`, true).map((s) => s.id + (s.accountOnly ? "*" : "")).join(" "))`), "welcome opponents learn client puzzles games guest"; got != want {
+		t.Errorf("slides with the client offered:\n got %s\nwant %s", got, want)
+	}
+}
+
+// On a server that offers the desktop client (ADR 0151), the tour has its
+// slide in the fourth place, with both screenshots loaded side by side.
+func TestWebTour_TheClientsSlideOnAServerThatOffersIt(t *testing.T) {
+	a := clientApp(t)
+	srv := httptest.NewServer(a.Router())
+	t.Cleanup(srv.Close)
+	ctx, cancel := newChromedpContextWithTour(t, 90*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	var jsErrors []string
+	collectJSErrors(ctx, &mu, &jsErrors)
+	if err := runSteps(ctx, stepDesktopMetrics(1100, 900, 1), stepNavigate(srv.URL+"/")); err != nil {
+		t.Fatal(err)
+	}
+	ids := walkTour(t, ctx)
+	if len(ids) < 4 || ids[3] != "client" {
+		t.Fatalf("the slides: %v, want the client's fourth", ids)
+	}
+	clickSel(t, ctx, `#welcome-tour .tour-dot[data-slide="client"]`)
+	waitJS(t, ctx, "the client's screenshots", `document.querySelectorAll("#tour-picture .tour-shots img").length === 2`, 5*time.Second)
+	if got := evalString(t, ctx, `document.getElementById("tour-title").textContent`); got != "3D Game Client" {
+		t.Errorf("the client's slide's title: %q", got)
+	}
+	// Both loaded, and side by side: the same top, one after the other.
+	if !evalBool(t, ctx, `(() => {
+		const [a, b] = document.querySelectorAll("#tour-picture .tour-shots img");
+		const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+		return a.complete && a.naturalWidth > 0 && b.complete && b.naturalWidth > 0 && rb.left >= ra.right && Math.abs((ra.top + ra.bottom) - (rb.top + rb.bottom)) < 4;
+	})()`) {
+		t.Error("the client's screenshots are not both loaded side by side")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(jsErrors) > 0 {
+		t.Errorf("errors in the page: %v", jsErrors)
 	}
 }
 

@@ -761,13 +761,15 @@ feature is an account's and the player is not, *With an account.* (`#tour-accoun
 (`.tour-dot[data-slide]`), *Skip* (`#tour-skip`), *Back* (`#tour-back`) and *Next* (`#tour-next`, *Done* on the
 last); the arrow keys move between slides, and Esc closes it. The dialog's `data-slide` names the slide shown.
 
-The slides are `welcome`, `opponents`, `learn`, `table`, `puzzles`, `analysis`, `games`, `compete`, `friends`,
+The slides are `welcome`, `opponents`, `learn`, `client`, `puzzles`, `analysis`, `games`, `compete`, `friends`,
 `muster` and, for a guest, `guest` (its key, and what an account adds: `#tour-adds`, with `#tour-signup` where
 signing up is open). A slide whose feature the server offers nobody is left out (`slidesFor`, from `/auth/me`'s
-`caps`, `account_caps` and `accounts`).
+`caps`, `account_caps` and `accounts`; `client`, the 3D client's, only where the logo's menu offers a build for Windows or
+Linux: `offersClient`).
 
 Each picture is drawn by the page's own code from sample data — `renderBoard`, a real puzzle, `rateBars`,
 `gameRow`, `badgeItem`, `guestKeySection` — or built of the page's classes, so it follows the theme and the page.
+The 3D client's is two screenshots side by side (`.tour-shots`, `static/tour/`), since the page cannot draw the client.
 It is inert and `aria-hidden`, its HTML elements lose their ids, and the frame (`role="img"`) carries its
 description.
 
