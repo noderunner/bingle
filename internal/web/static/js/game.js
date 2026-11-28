@@ -31,6 +31,7 @@ import { clientLink } from "./client-setup.js";
 import { isExpected } from "./tutorial.js";
 import { t as tr, lang, tParts } from "./i18n.js";
 import { S, code, startState, isLive, page, groupMove, inAnalysis, activeBuilder, isRuleset, seatInfo, seatName, queueKey, queuedUnits } from "./game-state.js";
+import { helpButton, helpModal, joinList } from "./game-help.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
 import {
 	initTutorial,
@@ -3369,10 +3370,6 @@ function otherLabel(o) {
 	return o.name && !o.name.startsWith(faction) ? `${faction} (${o.name})` : o.name || faction;
 }
 
-function joinList(items) {
-	return new Intl.ListFormat(lang).format(items);
-}
-
 /** The choice in force for one reaction: its own, else the general one. */
 function choiceFor(r, id) {
 	const c = r.choices && r.choices[id];
@@ -3392,37 +3389,6 @@ function askSentence(r, ability) {
 	else if (when.length) s = tr("react.asked_when", { when: joinList(when) });
 	else s = tr("react.never");
 	return s;
-}
-
-/** A round "?" button that opens a modal (open: the function that shows it). */
-function helpButton(id, label, open) {
-	const btn = h("button", { type: "button", class: "help-button", id, "aria-label": label, title: label, "aria-haspopup": "dialog" }, "?");
-	btn.addEventListener("click", (ev) => {
-		ev.preventDefault();
-		ev.stopPropagation();
-		open();
-	});
-	return btn;
-}
-
-/** A modal: a title, then blocks — strings are paragraphs, arrays are lists. */
-function helpModal(id, title, blocks) {
-	const old = document.getElementById(id);
-	if (old) old.remove();
-	const dlg = h("dialog", { id, class: "help-dialog", "aria-label": title });
-	const close = h("button", { type: "button", class: "primary", id: `${id}-close` }, tr("react.got_it"));
-	close.addEventListener("click", () => dlg.close());
-	dlg.append(h("h2", {}, title));
-	for (const b of blocks) {
-		if (Array.isArray(b)) dlg.append(h("ul", {}, ...b.map((t) => h("li", {}, t))));
-		else dlg.append(h("p", {}, b));
-	}
-	dlg.append(h("div", { class: "row" }, close));
-	dlg.addEventListener("close", () => dlg.remove());
-	document.body.append(dlg);
-	if (typeof dlg.showModal === "function") dlg.showModal();
-	else dlg.setAttribute("open", "");
-	close.focus();
 }
 
 /** The explanation behind the "?" of "When I'm targeted": the game's own words, when its page script has them. */
