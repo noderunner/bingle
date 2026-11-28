@@ -83,6 +83,16 @@ scenario needs), shots and shoves, pushes and chains, every Court, secrecy
 contract check of `Legal`/`Apply`/notation/planes/action space. REST-level
 secrecy and the undo guard are in `tests/app/courtfall_rest_test.go`.
 
+## CI's test timings
+
+Each `go test` of CI's unit, browser and sims jobs writes its `-json` event stream to a file, and the run keeps it for seven days as an artifact (`gotest-unit`, `gotest-browser-1` to `-4`, `gotest-sims`, each a few megabytes) on the run's page, even when the job fails. The job's log still shows what a plain `go test` prints: the package lines and the output of each failed test (`scripts/ci-gotest.sh`). To rank tests by elapsed time from a downloaded file:
+
+```sh
+jq -r 'select(.Action=="pass" and .Test) | "\(.Elapsed) \(.Package) \(.Test)"' gotest-unit.json | sort -rn | head -20
+```
+
+A test that failed in some runs and passed in others shows as `fail` and `pass` events in different runs' files.
+
 ## Running a subset
 
 Standard `go test` flags all work:
