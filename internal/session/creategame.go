@@ -71,8 +71,6 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := m.keepSeats(ctx, compiled, &opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	reserved, scheduled := ng.reserved, ng.scheduled
-
 	if err := checkSettings(ctx, compiled, opts); err != nil {
 		return CreateGameResult{}, err
 	}
@@ -90,31 +88,10 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 		return CreateGameResult{}, err
 	}
 	game, player := ng.game, ng.player
-	if err := m.saveGameAccess(ctx, game.ID, opts, reserved); err != nil {
+	if err := m.saveAccess(ctx, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	if opts.Schedule != nil {
-		if err := m.saveSchedule(ctx, game, opts.Schedule, scheduled); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-	// A tutorial room is marked before anyone else is seated, so it never
-	// shows in a list of games.
-	if opts.Tutorial != "" {
-		if err := m.store.SetTutorial(ctx, game.ID, opts.Tutorial); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-	// The game and the creator's seat are the creating principal's (none for
-	// an anonymous client).
-	if id := auth.IDFrom(ctx); id != "" {
-		if err := m.store.SetGameOwner(ctx, game.ID, id); err != nil {
-			return CreateGameResult{}, err
-		}
-		if err := m.mayActFor(ctx, &player); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
+	player = ng.player
 
 	if customStart {
 		if err := m.store.SetInitialPosition(ctx, game.ID, string(boardJSON), firstSeat); err != nil {
@@ -436,5 +413,39 @@ func (m *Manager) insertGame(ctx context.Context, opts CreateOptions, ng *gameBe
 		return fmt.Errorf("session: create game after %d attempts: %w", maxCreateGameAttempts, createErr)
 	}
 	ng.game, ng.player = game, player
+	return nil
+}
+
+// saveAccess records who the game is for: who may find it and the seats kept
+// for friends, its schedule, a tutorial's mark, and the principal that owns it
+// and the creator's seat.
+func (m *Manager) saveAccess(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
+	reserved, scheduled, game, player := ng.reserved, ng.scheduled, ng.game, ng.player
+	if err := m.saveGameAccess(ctx, game.ID, opts, reserved); err != nil {
+		return err
+	}
+	if opts.Schedule != nil {
+		if err := m.saveSchedule(ctx, game, opts.Schedule, scheduled); err != nil {
+			return err
+		}
+	}
+	// A tutorial room is marked before anyone else is seated, so it never
+	// shows in a list of games.
+	if opts.Tutorial != "" {
+		if err := m.store.SetTutorial(ctx, game.ID, opts.Tutorial); err != nil {
+			return err
+		}
+	}
+	// The game and the creator's seat are the creating principal's (none for
+	// an anonymous client).
+	if id := auth.IDFrom(ctx); id != "" {
+		if err := m.store.SetGameOwner(ctx, game.ID, id); err != nil {
+			return err
+		}
+		if err := m.mayActFor(ctx, &player); err != nil {
+			return err
+		}
+	}
+	ng.player = player
 	return nil
 }
