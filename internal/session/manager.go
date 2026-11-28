@@ -13,7 +13,8 @@
 //	resign.go                resigning and draws
 //	lobby.go, reactions.go,
 //	autoplay.go, chat.go,
-//	voice.go, notify.go      the features around a game
+//	notify.go                the features around a game
+//	dm.go, presence.go       direct messages; who is here, calls and voice (package presence)
 //	hub.go                   the live events sent to the room's sockets
 //
 // See docs/history/plan.md section 6.4b for the original contract of CreateGame and GetState.
@@ -30,6 +31,8 @@ import (
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/metrics"
 	"github.com/noderunner/bingle/internal/repro"
+	"github.com/noderunner/bingle/internal/session/presence"
+	"github.com/noderunner/bingle/internal/session/roomcode"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/trace"
 )
@@ -70,10 +73,8 @@ type Manager struct {
 	connTimes   ConnectionTimes        // how those sockets are watched
 	rtWarned    realTimeWarned         // the real-time warnings already given (see realtime.go)
 	kicks       kickVotes              // the votes to replace a player (see takeover.go)
-	here        hereTracker            // the browsers that are about (see here.go)
+	presence    *presence.Presence     // who is here, their calls and each game's voice chat
 	dms         dmBox                  // the direct messages, in memory (see dm.go)
-	calls       callRegistry           // the one voice call each browser is in (see dm.go)
-	voice       voiceTracker           // who is in the voice chat of each game (see SetVoice)
 	notify      *notifier              // email notifications (nil when not set up; see EnableNotify)
 	translation *chatTranslation       // chat in each reader's language (nil when not set up; see EnableTranslate)
 	botsBusy    map[string]bool        // rooms with a background bot run, guarded by mu
@@ -104,6 +105,7 @@ func NewManager(st *store.Store, cat *catalog.Catalog) *Manager {
 		roomLocks: make(map[string]*sync.Mutex),
 		badgesDue: make(chan struct{}, 1),
 	}
+	m.presence = presence.New(presenceHost{m})
 	m.stopCtx, m.stop = context.WithCancel(context.Background())
 	if st != nil {
 		st.OnClose(m.Close)
@@ -263,8 +265,7 @@ func (m *Manager) lockRoom(ctx context.Context, roomCode string) (unlock func())
 	return roomMu.Unlock
 }
 
-// canonRoom normalizes a user-typed room code: codes are generated in upper
-// case, so lookups ignore case and surrounding whitespace.
+// canonRoom normalizes a user-typed room code (see roomcode.Canon).
 func canonRoom(code string) string {
-	return strings.ToUpper(strings.TrimSpace(code))
+	return roomcode.Canon(code)
 }

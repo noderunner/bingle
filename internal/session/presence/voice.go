@@ -1,4 +1,4 @@
-package session
+package presence
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/auth"
+	"github.com/noderunner/bingle/internal/session/roomcode"
 )
 
 // Voice chat is peer to peer (WebRTC): the players' browsers carry the audio
@@ -48,10 +49,6 @@ var ErrSignalTooFast = errors.New("session: too many voice messages")
 
 // ErrBadSignal is returned for a relayed message that is not allowed.
 var ErrBadSignal = errors.New("session: bad voice message")
-
-// ErrNotSeated is returned when a name that holds no human seat tries to do
-// something only a player can.
-var ErrNotSeated = errors.New("session: only a player with a seat can do that")
 
 // VoicePeer is a seat that is in the call, and the name of the player in it.
 type VoicePeer struct {
@@ -161,43 +158,15 @@ func (v *voiceTracker) allow(key string, now time.Time) bool {
 	return true
 }
 
-// rtcRoom is the hub room that carries the messages for one seat, so that
-// nothing else listening to the game (other seats, spectators, anything that
-// follows the game's events) ever receives them.
-func rtcRoom(room string, seat int) string {
-	return room + "#rtc#" + strconv.Itoa(seat)
-}
-
-// humanSeat finds the seat of the person called name in the game.
-func (m *Manager) humanSeat(ctx context.Context, roomCode, name string) (int, string, error) {
-	game, err := m.store.GetGame(ctx, roomCode)
-	if err != nil {
-		return 0, "", err
-	}
-	players, err := m.store.ListPlayers(ctx, game.ID)
-	if err != nil {
-		return 0, "", err
-	}
-	for _, p := range players {
-		if p.Bot == "" && strings.EqualFold(p.Name, strings.TrimSpace(name)) {
-			if err := m.mayActFor(ctx, &p); err != nil {
-				return 0, "", err
-			}
-			return p.Seat, p.Name, nil
-		}
-	}
-	return 0, "", ErrNotSeated
-}
-
 // SetVoice puts the seat held by name in the voice chat of the game (or takes
 // it out), and tells the room when that changed. Calling it again with
 // active=true renews the seat's place; it lapses after voiceTTL without that.
 // Only people with a seat can talk: spectators cannot join. The request's
 // principal (its address, see here.go) is what makes "one call at a time"
 // hold across games and direct calls alike.
-func (m *Manager) SetVoice(ctx context.Context, roomCode, name string, active bool) ([]VoicePeer, error) {
-	roomCode = canonRoom(roomCode)
-	seat, who, err := m.humanSeat(ctx, roomCode, name)
+func (p *Presence) SetVoice(ctx context.Context, roomCode, name string, active bool) ([]VoicePeer, error) {
+	roomCode = roomcode.Canon(roomCode)
+	seat, who, err := p.host.HumanSeat(ctx, roomCode, name)
 	if err != nil {
 		return nil, err
 	}
@@ -205,14 +174,14 @@ func (m *Manager) SetVoice(ctx context.Context, roomCode, name string, active bo
 	// this one leaves whatever else it was in (another game, or a direct call).
 	if addr := AddressOf(auth.IDFrom(ctx)); addr != "" {
 		if active {
-			m.claimVoice(addr, CallWhere{Room: roomCode, Seat: seat, Name: who})
+			p.claimVoice(addr, CallWhere{Room: roomCode, Seat: seat, Name: who})
 		} else {
-			m.dropVoiceClaim(addr)
+			p.dropVoiceClaim(addr)
 		}
 	}
-	changed := m.voice.set(roomCode, seat, who, active, func() {
-		if m.voice.set(roomCode, seat, who, false, nil) {
-			m.hub.publish(roomCode, Event{Type: "voice", Data: VoiceEventData{Kind: "leave", Seat: seat, Name: who}})
+	changed := p.voice.set(roomCode, seat, who, active, func() {
+		if p.voice.set(roomCode, seat, who, false, nil) {
+			p.host.Publish(roomCode, "voice", VoiceEventData{Kind: "leave", Seat: seat, Name: who})
 		}
 	})
 	if changed {
@@ -220,22 +189,22 @@ func (m *Manager) SetVoice(ctx context.Context, roomCode, name string, active bo
 		if active {
 			kind = "join"
 		}
-		m.hub.publish(roomCode, Event{Type: "voice", Data: VoiceEventData{Kind: kind, Seat: seat, Name: who}})
+		p.host.Publish(roomCode, "voice", VoiceEventData{Kind: kind, Seat: seat, Name: who})
 	}
-	return m.voice.list(roomCode), nil
+	return p.voice.list(roomCode), nil
 }
 
 // VoicePeers lists the seats that are in the voice chat of the game.
-func (m *Manager) VoicePeers(roomCode string) []VoicePeer {
-	return m.voice.list(canonRoom(roomCode))
+func (p *Presence) VoicePeers(roomCode string) []VoicePeer {
+	return p.voice.list(roomcode.Canon(roomCode))
 }
 
 // SignalVoice relays a message from the seat held by name to the seat `to`,
 // which must be in the call too. kind is "offer", "answer", "ice" or "retry"; data is
 // whatever the browsers exchange, passed on untouched (and never logged: it
 // carries network addresses).
-func (m *Manager) SignalVoice(ctx context.Context, roomCode, name string, to int, kind string, data json.RawMessage) error {
-	roomCode = canonRoom(roomCode)
+func (p *Presence) SignalVoice(ctx context.Context, roomCode, name string, to int, kind string, data json.RawMessage) error {
+	roomCode = roomcode.Canon(roomCode)
 	switch kind {
 	case "offer", "answer", "ice", "retry":
 	default:
@@ -244,28 +213,22 @@ func (m *Manager) SignalVoice(ctx context.Context, roomCode, name string, to int
 	if len(data) == 0 || len(data) > maxSignalBytes || !json.Valid(data) || string(data) == "null" {
 		return fmt.Errorf("%w: data must be JSON of at most %d bytes", ErrBadSignal, maxSignalBytes)
 	}
-	from, who, err := m.humanSeat(ctx, roomCode, name)
+	from, who, err := p.host.HumanSeat(ctx, roomCode, name)
 	if err != nil {
 		return err
 	}
 	if from == to {
 		return fmt.Errorf("%w: not to yourself", ErrBadSignal)
 	}
-	if !m.voice.in(roomCode, from) {
+	if !p.voice.in(roomCode, from) {
 		return ErrVoiceNotJoined
 	}
-	if !m.voice.in(roomCode, to) {
+	if !p.voice.in(roomCode, to) {
 		return ErrVoicePeerGone
 	}
-	if !m.voice.allow(roomCode+"|"+strconv.Itoa(from)+"|"+strings.ToLower(who), m.now()) {
+	if !p.voice.allow(roomCode+"|"+strconv.Itoa(from)+"|"+strings.ToLower(who), p.host.Now()) {
 		return ErrSignalTooFast
 	}
-	m.hub.publish(rtcRoom(roomCode, to), Event{Type: "rtc", Data: RTCSignal{From: from, Kind: kind, Data: data}})
+	p.host.Publish(RTCRoom(roomCode, to), "rtc", RTCSignal{From: from, Kind: kind, Data: data})
 	return nil
-}
-
-// SubscribeRTC returns the channel of the messages for one seat of a game
-// (the "rtc" events), and a function that stops the delivery.
-func (m *Manager) SubscribeRTC(roomCode string, seat int) (<-chan Event, func()) {
-	return m.hub.subscribe(rtcRoom(canonRoom(roomCode), seat))
 }

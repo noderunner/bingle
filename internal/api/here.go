@@ -6,11 +6,12 @@ import (
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 )
 
 // GET /games lists the games that are still going (the *All games* tab), and
 // /here is who is about: the accounts that have said so lately. See
-// internal/session/openlist.go and here.go.
+// internal/session/openlist.go and internal/session/presence.
 
 // handleListOpenGames implements GET /games: every unfinished game of this
 // server, newest change first, with who is seated and how many seats are open.
@@ -50,8 +51,8 @@ type hereRequest struct {
 // hereResponse is the answer of /here: who is about, and, to POST, the
 // account's own address.
 type hereResponse struct {
-	People  []session.Person `json:"people"`
-	Address string           `json:"address,omitempty"`
+	People  []presence.Person `json:"people"`
+	Address string            `json:"address,omitempty"`
 }
 
 // handlePostHere implements POST /here: mark this account present (or away)
@@ -69,7 +70,7 @@ func (h *handlers) handlePostHere(w http.ResponseWriter, r *http.Request) {
 		name = ""
 	}
 	p, _ := auth.From(r.Context())
-	people, err := h.mgr.Here(addr, name, h.mgr.HidesPresence(r.Context(), p.Account.ID))
+	people, err := h.mgr.Presence().Here(addr, name, h.mgr.HidesPresence(r.Context(), p.Account.ID))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -83,5 +84,5 @@ func (h *handlers) handleGetHere(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := member(w, r); !ok {
 		return
 	}
-	writeJSON(w, http.StatusOK, hereResponse{People: h.mgr.WhoIsHere()})
+	writeJSON(w, http.StatusOK, hereResponse{People: h.mgr.Presence().WhoIsHere()})
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -52,7 +53,7 @@ func (m *Manager) tellHolder(ctx context.Context, aw store.Award) {
 		Room: aw.RoomCode, Game: aw.Detail, Hidden: !aw.Visible, Against: againstOf(aw),
 	}}
 	for _, p := range principals {
-		m.hub.publish(dmRoom(AddressOf(p)), ev)
+		m.hub.publish(presence.DMRoom(presence.AddressOf(p)), ev)
 	}
 }
 

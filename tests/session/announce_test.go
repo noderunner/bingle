@@ -11,12 +11,13 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 )
 
 // badgeEvents follows the events sent to an account's pages.
 func (w *ratedWorld) badgeEvents(p player) <-chan session.Event {
 	w.t.Helper()
-	events, stop := w.m.SubscribeDirect(session.AddressOf("p-" + p.handle))
+	events, stop := w.m.SubscribeDirect(presence.AddressOf("p-" + p.handle))
 	w.t.Cleanup(stop)
 	return events
 }

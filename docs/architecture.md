@@ -159,7 +159,9 @@ Served by the same binary as static assets plus lightweight JS (no SPA build pip
 * **Session** (`internal/session`): room lifecycle plus taking back a selection of a turn,
   draws, resign, simulation, hints, game import, bot-versus-bot rooms,
   observation, export and bot turns; broadcasts `move` and `state` events on
-  the hub.
+  the hub. Who is here, the calls between two people and each game's voice
+  chat are `internal/session/presence`, in memory, reached through
+  `Manager.Presence()`.
 * **Bots** (`internal/bots`) work for any game through the generic engine API.
 * **Envs** (`internal/envs`): in-memory single-agent episodes for training
   (ADR 0019), with model-ready planes and fixed action IDs (ADR 0023).

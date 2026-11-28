@@ -2,8 +2,6 @@ package session
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -12,11 +10,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// Direct messages: two accounts that are here (see here.go) write to each
-// other, and may put a voice call up between them (ADR 0073).
+// Direct messages: two accounts that are here (see package presence) write
+// to each other, and may put a voice call up between them (ADR 0073).
 //
 // A message is addressed to the **address** of an account and sent by a
 // signed-in one, so its sender is the account it says — under its handle —
@@ -26,7 +25,7 @@ import (
 // pair, and a correspondence is forgotten a couple of hours after its last
 // message (and at a restart). It is a way to say "fancy a game?", not a mailbox.
 //
-// Delivery is the hub: a browser listens on a channel of its own (dmRoom) over
+// Delivery is the hub: a browser listens on a channel of its own (presence.DMRoom) over
 // /ws-dm, and messages, the ringing of a call and the small WebRTC messages of
 // one all travel on it — REST in, WebSocket out, as a game's voice chat does.
 
@@ -39,16 +38,6 @@ const (
 	maxDMThreads = 2000
 	// dmTTL is how long after its last message a correspondence is kept.
 	dmTTL = 2 * time.Hour
-)
-
-var (
-	// ErrNotHere is returned when a browser writes (or calls) without having
-	// said who it is.
-	ErrNotHere = errors.New("session: say that you are here before writing to somebody")
-	// ErrNoSuchPerson is returned when the person written to is not here.
-	ErrNoSuchPerson = errors.New("session: that person is not here")
-	// ErrNotInCall is returned for a message about a call that is not up.
-	ErrNotInCall = errors.New("session: there is no call with that person")
 )
 
 // DirectMessage is one message from one browser to another.
@@ -79,31 +68,6 @@ type DirectThread struct {
 	Text  string `json:"text"`
 	Count int    `json:"count"`
 }
-
-// DirectSignal is the wire form of a "dm-rtc" event: one browser's WebRTC
-// message for another.
-type DirectSignal struct {
-	From string          `json:"from"`
-	Kind string          `json:"kind"` // "offer", "answer", "ice" or "retry"
-	Data json.RawMessage `json:"data"`
-}
-
-// DirectCall is the wire form of a "dm-call" event: somebody is calling, or a
-// call has ended. A ring still waiting for an answer when /ws-dm opens follows
-// its ready event, and may come twice.
-type DirectCall struct {
-	// Kind is "ring" (this person wants to talk, or has answered) or "end".
-	Kind string `json:"kind"`
-	From string `json:"from"`
-	Name string `json:"name,omitempty"`
-	// Dropped says the call ended because the person joined another one.
-	Dropped bool `json:"dropped,omitempty"`
-	// Declined says the one being rung would not answer.
-	Declined bool `json:"declined,omitempty"`
-}
-
-// dmRoom is the hub channel a browser hears its own messages on.
-func dmRoom(address string) string { return "dm:" + address }
 
 // dmKey names the correspondence between two addresses, whichever way round.
 func dmKey(a, b string) string {
@@ -274,15 +238,15 @@ func (b *dmBox) threadsOf(addr string) []DirectThread {
 // It is put into the language of the one it is written to, when they read in
 // another (ADR 0143).
 func (m *Manager) SendDirect(ctx context.Context, from, to, text string) (DirectMessage, error) {
-	name := m.NameHere(from)
+	name := m.presence.NameHere(from)
 	if name == "" {
-		return DirectMessage{}, ErrNotHere
+		return DirectMessage{}, presence.ErrNotHere
 	}
 	if to == "" || to == from {
-		return DirectMessage{}, fmt.Errorf("%w: write to somebody else", ErrNoSuchPerson)
+		return DirectMessage{}, fmt.Errorf("%w: write to somebody else", presence.ErrNoSuchPerson)
 	}
-	if !m.canReach(from, to) {
-		return DirectMessage{}, ErrNoSuchPerson
+	if !m.presence.CanReach(from, to) {
+		return DirectMessage{}, presence.ErrNoSuchPerson
 	}
 	text = cleanChat(text)
 	if text == "" {
@@ -296,10 +260,10 @@ func (m *Manager) SendDirect(ctx context.Context, from, to, text string) (Direct
 		return DirectMessage{}, ErrChatTooFast
 	}
 	msg := m.dms.add(DirectMessage{From: from, Name: name, To: to, Text: text, At: now.Format(time.RFC3339)}, now)
-	m.hub.publish(dmRoom(to), Event{Type: "dm", Data: msg})
-	m.hub.publish(dmRoom(from), Event{Type: "dm", Data: msg})
-	m.translateSaid(ctx, lineToTranslate{kind: directChat, room: dmRoom(to), pair: dmKey(from, to), id: msg.ID, text: msg.Text,
-		keep: []string{name, m.NameHere(to)}})
+	m.hub.publish(presence.DMRoom(to), Event{Type: "dm", Data: msg})
+	m.hub.publish(presence.DMRoom(from), Event{Type: "dm", Data: msg})
+	m.translateSaid(ctx, lineToTranslate{kind: directChat, room: presence.DMRoom(to), pair: dmKey(from, to), id: msg.ID, text: msg.Text,
+		keep: []string{name, m.presence.NameHere(to)}})
 	return msg, nil
 }
 
@@ -311,7 +275,7 @@ func (m *Manager) DirectMessages(ctx context.Context, addr, with string, afterID
 	if out == nil {
 		out = []DirectMessage{}
 	}
-	m.translationsOf(ctx, directChat, dmRoom(addr), dmKey(addr, with), len(out), []string{m.NameHere(addr), m.NameHere(with)},
+	m.translationsOf(ctx, directChat, presence.DMRoom(addr), dmKey(addr, with), len(out), []string{m.presence.NameHere(addr), m.presence.NameHere(with)},
 		func(i int) (int64, string, bool) { return out[i].ID, out[i].Text, out[i].From == addr },
 		func(i int, t ChatTranslation) { out[i].Translation = &t })
 	return out
@@ -322,7 +286,7 @@ func (m *Manager) DirectMessages(ctx context.Context, addr, with string, afterID
 func (m *Manager) DirectThreads(addr string) []DirectThread {
 	out := m.dms.threadsOf(addr)
 	for i := range out {
-		out[i].Name = m.seenHere(out[i].With)
+		out[i].Name = m.presence.SeenHere(out[i].With)
 	}
 	if out == nil {
 		out = []DirectThread{}
@@ -334,183 +298,5 @@ func (m *Manager) DirectThreads(addr string) []DirectThread {
 // messages, the ringing of a call and the WebRTC messages of one — and a
 // function that stops the delivery.
 func (m *Manager) SubscribeDirect(address string) (<-chan Event, func()) {
-	return m.hub.subscribe(dmRoom(address))
-}
-
-// PendingRings are the rings still waiting for this browser: somebody who is
-// still here has called it, and it has neither answered nor declined. A ring
-// is pushed only to the sockets open when it is made, so /ws-dm sends these
-// again when one opens, after a sign-in or a reconnect (#232).
-func (m *Manager) PendingRings(address string) []DirectCall {
-	var out []DirectCall
-	for _, from := range m.calls.ringing(address) {
-		if name := m.NameHere(from); name != "" {
-			out = append(out, DirectCall{Kind: "ring", From: from, Name: name})
-		}
-	}
-	return out
-}
-
-// ---- a call between two people ---------------------------------------------
-
-// JoinDirectCall says that this browser wants to talk to the address to (or,
-// when they are already calling, that it answers). The other side is told, and
-// any other call this browser was in is left: one voice at a time.
-func (m *Manager) JoinDirectCall(from, to string) error {
-	name := m.NameHere(from)
-	if name == "" {
-		return ErrNotHere
-	}
-	if to == "" || to == from {
-		return fmt.Errorf("%w: call somebody else", ErrNoSuchPerson)
-	}
-	if !m.canReach(from, to) {
-		return ErrNoSuchPerson
-	}
-	m.claimVoice(from, CallWhere{Peer: to})
-	m.hub.publish(dmRoom(to), Event{Type: "dm-call", Data: DirectCall{Kind: "ring", From: from, Name: name}})
-	return nil
-}
-
-// LeaveDirectCall ends the call this browser is in with to (with anybody when
-// to is empty), telling the other side. When it is in no call with to but to
-// is ringing it, it declines: the caller's ring ends and they are told.
-func (m *Manager) LeaveDirectCall(from, to string) {
-	if where, ok := m.calls.in(from); ok && (to == "" || where.Peer == to) {
-		m.calls.release(from)
-		if where.Peer != "" {
-			// The call ends for both: the other side is no longer in it either.
-			m.calls.releaseIf(where.Peer, CallWhere{Peer: from})
-			m.hub.publish(dmRoom(where.Peer), Event{Type: "dm-call", Data: DirectCall{Kind: "end", From: from}})
-		}
-		return
-	}
-	if to != "" && to != from && m.calls.releaseIf(to, CallWhere{Peer: from}) {
-		m.hub.publish(dmRoom(to), Event{Type: "dm-call", Data: DirectCall{Kind: "end", From: from, Declined: true}})
-	}
-}
-
-// SignalDirect relays one WebRTC message from this browser to the person it is
-// in a call with. The data is passed on untouched and never logged: it carries
-// network addresses.
-func (m *Manager) SignalDirect(from, to, kind string, data json.RawMessage) error {
-	switch kind {
-	case "offer", "answer", "ice", "retry":
-	default:
-		return fmt.Errorf("%w: kind must be offer, answer, ice or retry", ErrBadSignal)
-	}
-	if len(data) == 0 || len(data) > maxSignalBytes || !json.Valid(data) || string(data) == "null" {
-		return fmt.Errorf("%w: data must be JSON of at most %d bytes", ErrBadSignal, maxSignalBytes)
-	}
-	if where, ok := m.calls.in(from); !ok || where.Peer != to {
-		return ErrNotInCall
-	}
-	if !m.chat.allow("dmrtc|"+from, m.now()) {
-		return ErrSignalTooFast
-	}
-	m.hub.publish(dmRoom(to), Event{Type: "dm-rtc", Data: DirectSignal{From: from, Kind: kind, Data: data}})
-	return nil
-}
-
-// ---- one voice at a time ----------------------------------------------------
-
-// CallWhere says where a browser's voice is: in the call of a game (Room, Seat
-// and the Name that seat is held by) or in a direct call with Peer.
-type CallWhere struct {
-	Room string
-	Seat int
-	Name string
-	Peer string
-}
-
-// callRegistry remembers the one call each principal is in. An anonymous
-// client is not tracked, and keeps the old free-for-all.
-type callRegistry struct {
-	mu sync.Mutex
-	at map[string]CallWhere
-}
-
-// claim puts addr in where and returns the call it was in before, if any.
-func (c *callRegistry) claim(addr string, where CallWhere) (CallWhere, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.at == nil {
-		c.at = map[string]CallWhere{}
-	}
-	old, had := c.at[addr]
-	c.at[addr] = where
-	return old, had
-}
-
-// release takes addr out of whatever call it was in.
-func (c *callRegistry) release(addr string) (CallWhere, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	old, had := c.at[addr]
-	delete(c.at, addr)
-	return old, had
-}
-
-// releaseIf takes addr out of its call if that call is where, and says
-// whether it did.
-func (c *callRegistry) releaseIf(addr string, where CallWhere) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if old, had := c.at[addr]; !had || old != where {
-		return false
-	}
-	delete(c.at, addr)
-	return true
-}
-
-// ringing lists, in order, who is calling addr without addr having answered.
-func (c *callRegistry) ringing(addr string) []string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	var out []string
-	for from, w := range c.at {
-		if w.Peer == addr && c.at[addr] != (CallWhere{Peer: from}) {
-			out = append(out, from)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
-// in reports the call addr is in.
-func (c *callRegistry) in(addr string) (CallWhere, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	w, ok := c.at[addr]
-	return w, ok
-}
-
-// claimVoice puts a browser in one call and takes it out of any other: a person
-// can be in one voice chat at a time, and joining a new one leaves the old.
-func (m *Manager) claimVoice(addr string, where CallWhere) {
-	if addr == "" {
-		return
-	}
-	old, had := m.calls.claim(addr, where)
-	if !had || old == where {
-		return
-	}
-	switch {
-	case old.Room != "":
-		if m.voice.set(old.Room, old.Seat, old.Name, false, nil) {
-			m.hub.publish(old.Room, Event{Type: "voice", Data: VoiceEventData{Kind: "leave", Seat: old.Seat, Name: old.Name}})
-		}
-	case old.Peer != "":
-		m.calls.releaseIf(old.Peer, CallWhere{Peer: addr})
-		m.hub.publish(dmRoom(old.Peer), Event{Type: "dm-call", Data: DirectCall{Kind: "end", From: addr}})
-		m.hub.publish(dmRoom(addr), Event{Type: "dm-call", Data: DirectCall{Kind: "end", From: old.Peer, Dropped: true}})
-	}
-}
-
-// dropVoiceClaim forgets where a browser's voice was (it has left of its own
-// accord).
-func (m *Manager) dropVoiceClaim(addr string) {
-	if addr != "" {
-		m.calls.release(addr)
-	}
+	return m.hub.subscribe(presence.DMRoom(address))
 }

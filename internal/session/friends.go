@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/mail"
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -96,11 +97,11 @@ func (m *Manager) FriendsOf(ctx context.Context, accountID int64, address string
 		if hide[f.OtherID] {
 			continue
 		}
-		line := Friend{Name: "@" + f.Handle, Handle: f.Handle, Address: AddressOf(f.PrincipalID)}
+		line := Friend{Name: "@" + f.Handle, Handle: f.Handle, Address: presence.AddressOf(f.PrincipalID)}
 		switch {
 		case f.Status == store.FriendAccepted:
-			line.Online = m.seenHere(line.Address) != ""
-			line.CanWrite = m.canReach(address, line.Address)
+			line.Online = m.presence.SeenHere(line.Address) != ""
+			line.CanWrite = m.presence.CanReach(address, line.Address)
 			out.Friends = append(out.Friends, line)
 		case f.Requester == accountID:
 			out.Outgoing = append(out.Outgoing, line)
@@ -137,7 +138,7 @@ func (m *Manager) activeAccount(ctx context.Context, handle string) (store.Accou
 
 // tellFriends tells the pages of an account that its list has changed.
 func (m *Manager) tellFriends(principalID string) {
-	m.hub.publish(dmRoom(AddressOf(principalID)), Event{Type: "friends", Data: FriendsEventData{}})
+	m.hub.publish(presence.DMRoom(presence.AddressOf(principalID)), Event{Type: "friends", Data: FriendsEventData{}})
 }
 
 // RequestFriend asks handle to be a friend of the account me. If they have already asked, they are
@@ -151,7 +152,7 @@ func (m *Manager) RequestFriend(ctx context.Context, me store.Account, handle, i
 		return ErrNoAccount
 	}
 	now := m.now().UTC()
-	if !m.chat.allow("friend|"+AddressOf(me.PrincipalID), now) {
+	if !m.chat.allow("friend|"+presence.AddressOf(me.PrincipalID), now) {
 		return ErrChatTooFast
 	}
 	if m.blocks(ctx, me.ID, other.ID) {
@@ -273,7 +274,7 @@ func (m *Manager) MustBeFriends(ctx context.Context, accountID int64, address st
 		return err
 	}
 	for _, f := range rows {
-		if f.Status == store.FriendAccepted && AddressOf(f.PrincipalID) == address {
+		if f.Status == store.FriendAccepted && presence.AddressOf(f.PrincipalID) == address {
 			return nil
 		}
 	}
@@ -293,7 +294,7 @@ func (m *Manager) InviteFriend(ctx context.Context, me store.Account, handle, ro
 		return err
 	}
 	now := m.now().UTC()
-	if !m.chat.allow("friend|"+AddressOf(me.PrincipalID), now) {
+	if !m.chat.allow("friend|"+presence.AddressOf(me.PrincipalID), now) {
 		return ErrChatTooFast
 	}
 	if settings, err := m.store.FriendSettings(ctx, other.ID); err != nil {
@@ -373,7 +374,7 @@ func (m *Manager) SetFriendSettings(ctx context.Context, accountID int64, addres
 	if err := m.store.SetFriendSettings(ctx, accountID, s); err != nil {
 		return err
 	}
-	m.SetHereHidden(address, !s.ShowPresence)
+	m.presence.SetHereHidden(address, !s.ShowPresence)
 	return nil
 }
 

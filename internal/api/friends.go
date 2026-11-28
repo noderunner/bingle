@@ -5,6 +5,7 @@ import (
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -55,7 +56,7 @@ func (h *handlers) handleGetFriends(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := h.mgr.FriendsOf(r.Context(), me.ID, session.AddressOf(me.PrincipalID))
+	list, err := h.mgr.FriendsOf(r.Context(), me.ID, presence.AddressOf(me.PrincipalID))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -173,7 +174,7 @@ func (h *handlers) handlePutFriendSettings(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	settings := store.FriendSettings(req)
-	if err := h.mgr.SetFriendSettings(r.Context(), me.ID, session.AddressOf(me.PrincipalID), settings); err != nil {
+	if err := h.mgr.SetFriendSettings(r.Context(), me.ID, presence.AddressOf(me.PrincipalID), settings); err != nil {
 		writeError(w, err)
 		return
 	}

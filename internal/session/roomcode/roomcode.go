@@ -12,6 +12,7 @@ package roomcode
 import (
 	"crypto/rand"
 	"math/big"
+	"strings"
 )
 
 // Alphabet is the unambiguous character set room codes are drawn from:
@@ -38,4 +39,10 @@ func New() string {
 		code[i] = Alphabet[n.Int64()]
 	}
 	return string(code)
+}
+
+// Canon normalizes a user-typed room code: codes are generated in upper
+// case, so lookups ignore case and surrounding whitespace.
+func Canon(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
 }

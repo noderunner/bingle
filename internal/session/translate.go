@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/translate"
 )
@@ -123,7 +124,7 @@ func (m *Manager) ReadIn(ctx context.Context, room string) func() {
 // ReadDirect registers the request's reader as the reader of the direct
 // messages to address while their socket is open, as ReadIn does a room's.
 func (m *Manager) ReadDirect(ctx context.Context, address string) func() {
-	return m.readIn(ctx, dmRoom(address))
+	return m.readIn(ctx, presence.DMRoom(address))
 }
 
 func (m *Manager) readIn(ctx context.Context, room string) func() {
@@ -282,7 +283,7 @@ func (m *Manager) askTranslation(l lineToTranslate, lang string) {
 // catchUp asks for the latest lines of room that have nothing kept in lang,
 // for a reader of lang who has just come.
 func (m *Manager) catchUp(ctx context.Context, room, lang string) {
-	if strings.HasPrefix(room, dmRoom("")) {
+	if strings.HasPrefix(room, presence.DMRoom("")) {
 		// A direct message's reader catches up when the page reads the
 		// correspondence; the socket has long been open by then.
 		return
