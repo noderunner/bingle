@@ -21,6 +21,14 @@ func (m *Manager) CreateGame(ctx context.Context, gameDefID, creatorName string)
 	return m.CreateGameWithOptions(ctx, CreateOptions{GameDefID: gameDefID, CreatorName: creatorName})
 }
 
+// gameBeingMade is a game on its way through CreateGameWithOptions: each step
+// reads what the steps before it filled in.
+type gameBeingMade struct {
+	// otherSeats
+	also map[int]bool
+	fill map[int]bots.Bot
+}
+
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
 // built-in bot opponent.
 func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions) (CreateGameResult, error) {
@@ -32,34 +40,11 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 		return CreateGameResult{}, err
 	}
 
-	// also names the seats the creator plays too.
-	also := map[int]bool{}
-	for _, n := range opts.Also {
-		if _, ok := compiled.Seat(n); !ok {
-			return CreateGameResult{}, fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, n)
-		}
-		if n != max(opts.Seat, 1) {
-			also[n] = true
-		}
+	ng := &gameBeingMade{}
+	if err := m.otherSeats(compiled, opts, ng); err != nil {
+		return CreateGameResult{}, err
 	}
-
-	// fill maps the seats that get a bot to that bot: SeatBots chooses per
-	// seat, Opponent fills every other seat.
-	fill := map[int]bots.Bot{}
-	for _, sd := range compiled.Definition.Seats {
-		id := opts.SeatBots[sd.Seat]
-		if id == "" {
-			id = opts.Opponent
-		}
-		if id == "" || sd.Seat == max(opts.Seat, 1) || also[sd.Seat] {
-			continue
-		}
-		b, found := m.bots.Get(id)
-		if !found {
-			return CreateGameResult{}, fmt.Errorf("%w: %q", ErrUnknownBot, id)
-		}
-		fill[sd.Seat] = b
-	}
+	also, fill := ng.also, ng.fill
 
 	creatorSeat := opts.Seat
 	if creatorSeat == 0 {
@@ -339,4 +324,39 @@ func (m *Manager) chooseGame(opts *CreateOptions) (*catalog.CompiledGame, error)
 		}
 	}
 	return compiled, nil
+}
+
+// otherSeats says who plays the seats besides the creator's: the creator
+// again (Also), or a bot.
+func (m *Manager) otherSeats(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
+	// also names the seats the creator plays too.
+	also := map[int]bool{}
+	for _, n := range opts.Also {
+		if _, ok := compiled.Seat(n); !ok {
+			return fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, n)
+		}
+		if n != max(opts.Seat, 1) {
+			also[n] = true
+		}
+	}
+
+	// fill maps the seats that get a bot to that bot: SeatBots chooses per
+	// seat, Opponent fills every other seat.
+	fill := map[int]bots.Bot{}
+	for _, sd := range compiled.Definition.Seats {
+		id := opts.SeatBots[sd.Seat]
+		if id == "" {
+			id = opts.Opponent
+		}
+		if id == "" || sd.Seat == max(opts.Seat, 1) || also[sd.Seat] {
+			continue
+		}
+		b, found := m.bots.Get(id)
+		if !found {
+			return fmt.Errorf("%w: %q", ErrUnknownBot, id)
+		}
+		fill[sd.Seat] = b
+	}
+	ng.also, ng.fill = also, fill
+	return nil
 }
