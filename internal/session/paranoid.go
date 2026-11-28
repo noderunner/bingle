@@ -32,7 +32,7 @@ import (
 func (m *Manager) checkParanoid(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, before *state.BoardState, seat int, result *state.MoveResult, seq int) {
 	lg := m.logger()
 	// fail reports one failed check, and writes the bundle that reproduces it.
-	// kind says which impossible thing it was, and after is the position to
+	// kind says which impossible thing it was, and pos is the position to
 	// hand the replay — the one before the move for a check about the move,
 	// the one after it for a check about the result.
 	fail := func(what string, kind repro.Kind, pos *state.BoardState, mv *state.Selection, extra ...slog.Attr) {
