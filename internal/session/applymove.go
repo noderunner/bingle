@@ -85,12 +85,12 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	if err := m.applySelection(ctx, compiled, game, player, mv, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	auto, autoPlay, family, bs, result, applyTook := mp.auto, mp.autoPlay, mp.family, mp.bs, mp.result, mp.applyTook
+	auto, autoPlay, result := mp.auto, mp.autoPlay, mp.result
 
 	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
 		return MoveOutcome{}, err
 	}
-	locked, plies, shownLocked := mp.locked, mp.plies, mp.shownLocked
+	plies, shownLocked := mp.plies, mp.shownLocked
 	if err := encodeMove(compiled, mp); err != nil {
 		return MoveOutcome{}, err
 	}
@@ -127,17 +127,7 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 		m.publishState(ctx, game.RoomCode, "swap")
 	}
 
-	m.mx.Move(family, metrics.MoveApplied, applyTook)
-	if result.GameEnded {
-		m.finished(game, family, result.EndReason)
-	}
-	m.logMove(ctx, compiled, game, player, result.Move, moveLine{
-		seq: move.Seq, notation: result.Notation, dur: applyTook, locked: locked,
-		ended: result.GameEnded, endReason: result.EndReason, state: result.NewState,
-	})
-	if m.debug.Paranoid {
-		m.checkParanoid(ctx, compiled, game, bs, player.Seat, result, move.Seq)
-	}
+	m.moveDone(ctx, compiled, game, player, move, mp)
 
 	return MoveOutcome{
 		Seq:             move.Seq,
@@ -464,4 +454,21 @@ func (m *Manager) publishMove(ctx context.Context, game store.Game, player store
 		EndsImpulse:     endsImpulse,
 	}})
 	publishSpan.End()
+}
+
+// moveDone counts and logs the move, hands a game it ended on to its results,
+// and in paranoid mode checks it.
+func (m *Manager) moveDone(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, move store.Move, mp *moveInProgress) {
+	family, applyTook, bs, result, locked := mp.family, mp.applyTook, mp.bs, mp.result, mp.locked
+	m.mx.Move(family, metrics.MoveApplied, applyTook)
+	if result.GameEnded {
+		m.finished(game, family, result.EndReason)
+	}
+	m.logMove(ctx, compiled, game, player, result.Move, moveLine{
+		seq: move.Seq, notation: result.Notation, dur: applyTook, locked: locked,
+		ended: result.GameEnded, endReason: result.EndReason, state: result.NewState,
+	})
+	if m.debug.Paranoid {
+		m.checkParanoid(ctx, compiled, game, bs, player.Seat, result, move.Seq)
+	}
 }
