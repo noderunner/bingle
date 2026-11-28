@@ -27,24 +27,9 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := m.mayUseName(ctx, opts.CreatorName); err != nil {
 		return CreateGameResult{}, err
 	}
-	// The id is the only record of the rules: a prototype's name alone means
-	// its newest version today, so the game is stored under that version.
-	opts.GameDefID = m.catalog.Pin(opts.GameDefID)
-	if len(opts.Options) > 0 {
-		id, err := m.catalog.Derive(opts.GameDefID, opts.Options)
-		if err != nil {
-			return CreateGameResult{}, fmt.Errorf("%w: %v", ErrInvalidOptions, err)
-		}
-		opts.GameDefID = id
-	}
-	compiled, ok := m.catalog.Get(opts.GameDefID)
-	if !ok {
-		return CreateGameResult{}, fmt.Errorf("%w: %q", ErrGameDefNotFound, opts.GameDefID)
-	}
-	if opts.ClockEach != 0 && len(opts.ClockSeconds) == 0 {
-		for range compiled.Definition.Seats {
-			opts.ClockSeconds = append(opts.ClockSeconds, opts.ClockEach)
-		}
+	compiled, err := m.chooseGame(&opts)
+	if err != nil {
+		return CreateGameResult{}, err
 	}
 
 	// also names the seats the creator plays too.
@@ -329,4 +314,29 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 
 	result.BotMoves = m.runBots(ctx, game.RoomCode)
 	return result, nil
+}
+
+// chooseGame returns the game opts ask for, its id pinned to a version and
+// derived from its setup options, and gives every seat the clock of ClockEach.
+func (m *Manager) chooseGame(opts *CreateOptions) (*catalog.CompiledGame, error) {
+	// The id is the only record of the rules: a prototype's name alone means
+	// its newest version today, so the game is stored under that version.
+	opts.GameDefID = m.catalog.Pin(opts.GameDefID)
+	if len(opts.Options) > 0 {
+		id, err := m.catalog.Derive(opts.GameDefID, opts.Options)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalidOptions, err)
+		}
+		opts.GameDefID = id
+	}
+	compiled, ok := m.catalog.Get(opts.GameDefID)
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrGameDefNotFound, opts.GameDefID)
+	}
+	if opts.ClockEach != 0 && len(opts.ClockSeconds) == 0 {
+		for range compiled.Definition.Seats {
+			opts.ClockSeconds = append(opts.ClockSeconds, opts.ClockEach)
+		}
+	}
+	return compiled, nil
 }
