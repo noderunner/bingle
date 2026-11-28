@@ -27,8 +27,9 @@ Plain ES modules served from `internal/web/static` — no build step
   badge opens nothing: its item says all there is.
 * **Game** (`/game/{code}`, `js/game.js`): board, players, hands, move list,
   history, undo/resign, analysis, rules, export.
-  * `js/game-state.js`: the page's state (`S`), which the page's modules share.
+  * `js/game-state.js`: the page's state (`S`) and the accessors that only read it, which the page's modules share.
   * `js/game-analysis.js`: analysis, with *Import moves…* and *Play from here…*.
+  * `js/game-tutorial.js`: the tutorial a room plays: its card, its steps and the scripted replies.
 
 ## Languages
 
