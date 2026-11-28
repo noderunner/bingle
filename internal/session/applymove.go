@@ -40,6 +40,13 @@ type moveInProgress struct {
 	bs        *state.BoardState
 	result    *state.MoveResult
 	applyTook time.Duration
+
+	// settleResult
+	newStateJSON []byte
+	locked       bool
+	endsImpulse  bool
+	plies        int
+	shownLocked  bool
 }
 
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
@@ -56,32 +63,11 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	}
 	auto, autoPlay, family, bs, result, applyTook := mp.auto, mp.autoPlay, mp.family, mp.bs, mp.result, mp.applyTook
 
-	newStateJSON, err := result.NewState.MarshalJSON()
-	if err != nil {
-		return MoveOutcome{}, fmt.Errorf("session: marshal resulting board state: %w", err)
+	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
+		return MoveOutcome{}, err
 	}
-	// A move that rolled dice (or drew a hidden token) locks the game in: it
-	// can be taken back no more, and the page knows to stop offering it.
-	locked := state.Guarded(compiled) && !state.CanTakeBack(compiled, bs, result.NewState)
-	// What the same seat decides straight after a roll — the unit Desecrate
-	// places, the results it assigns — is part of it: nobody takes back a
-	// choice made on seeing the die.
-	if state.Guarded(compiled) && !locked && game.MoveSeq > 0 {
-		if prev, err := m.store.ListMoves(ctx, game.ID, game.MoveSeq-1); err == nil && len(prev) == 1 && prev[0].Seat == player.Seat && prev[0].Locked {
-			locked = true
-		}
-	}
-	// Whether the selection ends its impulse, and so the ply (ADR 0114). In a
-	// game for one seat each selection is sent as a move of its own, and a
-	// reaction the session declined for the seat is that seat's whole impulse
-	// (the dummy submits it), even where the seat's own turn comes next.
-	endsImpulse := auto || state.AnySelectionMayEnd(compiled) || state.ImpulseEnds(compiled, bs, player.Seat, result.Move, result)
-	plies := game.Ply
-	if endsImpulse {
-		plies++
-	}
-	// Only a game for one seat takes moves back, so only there is a lock news.
-	shownLocked := locked && state.AnySelectionMayEnd(compiled)
+	newStateJSON, locked, endsImpulse, plies, shownLocked := mp.newStateJSON, mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked
+	var err error
 	// What leaves the server is the public view of the position.
 	pub := state.Public(compiled, result.NewState, 0)
 	publicJSON := newStateJSON
@@ -345,5 +331,39 @@ func (m *Manager) applySelection(ctx context.Context, compiled *catalog.Compiled
 		return err
 	}
 	mp.family, mp.bs, mp.result, mp.applyTook = family, bs, result, applyTook
+	return nil
+}
+
+// settleResult encodes the resulting position and settles whether the move can
+// be taken back and whether it ends the impulse.
+func (m *Manager) settleResult(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, mp *moveInProgress) error {
+	auto, bs, result := mp.auto, mp.bs, mp.result
+	newStateJSON, err := result.NewState.MarshalJSON()
+	if err != nil {
+		return fmt.Errorf("session: marshal resulting board state: %w", err)
+	}
+	// A move that rolled dice (or drew a hidden token) locks the game in: it
+	// can be taken back no more, and the page knows to stop offering it.
+	locked := state.Guarded(compiled) && !state.CanTakeBack(compiled, bs, result.NewState)
+	// What the same seat decides straight after a roll — the unit Desecrate
+	// places, the results it assigns — is part of it: nobody takes back a
+	// choice made on seeing the die.
+	if state.Guarded(compiled) && !locked && game.MoveSeq > 0 {
+		if prev, err := m.store.ListMoves(ctx, game.ID, game.MoveSeq-1); err == nil && len(prev) == 1 && prev[0].Seat == player.Seat && prev[0].Locked {
+			locked = true
+		}
+	}
+	// Whether the selection ends its impulse, and so the ply (ADR 0114). In a
+	// game for one seat each selection is sent as a move of its own, and a
+	// reaction the session declined for the seat is that seat's whole impulse
+	// (the dummy submits it), even where the seat's own turn comes next.
+	endsImpulse := auto || state.AnySelectionMayEnd(compiled) || state.ImpulseEnds(compiled, bs, player.Seat, result.Move, result)
+	plies := game.Ply
+	if endsImpulse {
+		plies++
+	}
+	// Only a game for one seat takes moves back, so only there is a lock news.
+	shownLocked := locked && state.AnySelectionMayEnd(compiled)
+	mp.newStateJSON, mp.locked, mp.endsImpulse, mp.plies, mp.shownLocked = newStateJSON, locked, endsImpulse, plies, shownLocked
 	return nil
 }
