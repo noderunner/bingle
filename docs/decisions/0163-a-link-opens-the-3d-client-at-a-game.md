@@ -34,8 +34,9 @@ bingle-3d://watch?server=http%3A%2F%2F127.0.0.1%3A8080&room=K7MQ2X
   - `room` (required) is the room's code: the server writes six of `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, and a client
     accepts 4 to 16 of `A-Z0-9`.
   - `code` (optional) matches `^bg[cj]_[A-Za-z0-9_-]{43}$`.
-- **A client rejects the whole link** for another scheme or action; user info, a port or a path after the action;
-  a fragment; a parameter it does not know, or one given twice; a missing `server` or `room`; a value that fails
+- **A client rejects the whole link** for another scheme or action; user info, a port or a path after the action
+  (but for a lone `/` directly before the `?`, which a system may put there as it hands the link over: Windows does,
+  `bingle-3d://join/?server=…`; `join//?`, `join/x?` and `join/` with no parameters are still refused); a fragment; a parameter it does not know, or one given twice; a missing `server` or `room`; a value that fails
   its pattern; more than 1024 characters. Nothing in a link becomes a command-line option.
 - **A link carries no certificate fingerprint**, unlike the setup file: a fingerprint from a forged link would make
   the client trust an impostor. A server's own certificate is compared on the client's login screen, as it is today.
@@ -130,3 +131,10 @@ bingle-3d://watch?server=http%3A%2F%2F127.0.0.1%3A8080&room=K7MQ2X
 - `version.API` 1.30.0: `POST /api/client/code` and `POST /auth/client` in the schema.
 - bingle-3d #77 registers the scheme and builds to the contract above, in `docs/client-builds.md` too.
 - The link works only once the client registers it; until then the page offers the download after every click.
+
+## Amended 2026-11-28: a lone `/` after the action
+
+Windows 11 hands the registered program `bingle-3d://join/?server=…` for the link the page writes without the `/`, and a
+client that kept to "a path after the action" to the letter refused every such link (bingle-3d#126). The rule above now
+allows that one `/` and nothing else, so that every client keeps the same form. The page still writes the link without
+it, and nothing in the server changes.

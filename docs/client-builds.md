@@ -123,7 +123,9 @@ bingle-3d://watch?server=http%3A%2F%2F127.0.0.1%3A8080&room=K7MQ2X
 
 Each value is percent-encoded as `encodeURIComponent` does, and the page writes them in the order above; a client
 percent-decodes each one and depends on no order. **A client rejects the whole link** for another scheme or action,
-user info or a port or a path after the action, a fragment, a parameter not in the table or one given twice, a
+user info or a port or a path after the action (but for a lone `/` directly before the `?`, which a system may put
+there as it hands the link over: Windows does; `join//?`, `join/x?` and `join/` with no parameters are still refused),
+a fragment, a parameter not in the table or one given twice, a
 missing `server` or `room`, a value that fails its pattern, or more than 1024 characters, and nothing in a link
 becomes a command-line option. Any page can make such a link, to any server: the client shows which server it is
 about to connect to, asks before one it has never used, and sends nothing it holds for one server to another. A
