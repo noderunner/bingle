@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.157.0 - 2026-11-28
+
+### Bingle Core 0.157.0
+- Par MCP, la création de parties et l'envoi de lignes de discussion sont désormais limités par minute, avec des limites propres que l'opérateur du serveur peut régler
+
 ## 0.156.0 - 2026-11-28
 
 ### Bingle Core 0.156.0
