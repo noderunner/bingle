@@ -802,7 +802,7 @@ which deletes it and its pictures for good. A draft of one, with its pictures, i
 
 The *Games* tab shows a card for each game family (`.game-card[data-family]`): the picture
 of the start position, or of a sample game in play when the game starts with an empty board
-(`preview` in the game's look; a game whose board makes a poor picture draws its own, its page script's
+(the definition's `preview`, which the API sends; a game whose board makes a poor picture draws its own, its page script's
 `listIcon`, as Solitaire does),
 the name, a **Beta** badge (`.badge.beta`, while the game's `version` is below 1.0.0; its title
 is the version), the players it takes (`.badge.players`, "2P" or "3–5P": the range of the seat
@@ -932,8 +932,6 @@ display:                       # the definition's display keeps each tint's and 
   no_hands: true
   tints: {fenced: {paint: '#e8a898'}}
   badges: {fatigued: {paint: '#f4f1e8', glyph: z}}
-preview:                       # a game in play for the list of games and the setup page
-  - {position: e5, piece: red, color: red}
 data:                          # the game's page script's own, in a shape of its own; nothing
   fill: {asia: '#bc4420'}      # else reads or checks it (Cthulhu Wars' area colors)
 badges:                        # each of the game's own badges' icon (ADR 0130), by its id in the game:

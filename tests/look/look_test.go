@@ -3,13 +3,18 @@
 package look_test
 
 import (
+	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/noderunner/bingle/internal/app"
+	"github.com/noderunner/bingle/internal/engine/board"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/engine/dsl"
+	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/web/look"
 	"github.com/noderunner/bingle/tests/testdata"
 )
@@ -63,6 +68,12 @@ func TestEveryLookFitsItsGame(t *testing.T) {
 		// (look.OldColors); the public games' say paint.
 		if f.games[id] != nil && f.games[id].Private {
 			continue
+		}
+		var raw struct {
+			Preview json.RawMessage `json:"preview"`
+		}
+		if err := json.Unmarshal(f.web, &raw); err != nil || len(raw.Preview) > 0 {
+			t.Errorf("%s: the look has a preview, which is the definition's own (ADR 0164): %v", id, err)
 		}
 		if old, err := look.OldColors(f.web); err != nil || len(old) > 0 {
 			t.Errorf("%s: %v %v say color for what they are drawn in: say paint (ADR 0154)", id, old, err)
@@ -285,9 +296,6 @@ func TestNoDefinitionCarriesItsLook(t *testing.T) {
 			if def.Board.Style != "" || len(def.Board.Borders) > 0 {
 				t.Errorf("%s: the definition draws the board (style %q, borders %v)", id, def.Board.Style, def.Board.Borders)
 			}
-			if len(def.Preview) > 0 {
-				t.Errorf("%s: the definition has a preview", id)
-			}
 			for _, s := range def.Seats {
 				if len(s.Blend) > 0 {
 					t.Errorf("%s: seat %d blends %v", id, s.Seat, s.Blend)
@@ -350,6 +358,46 @@ func TestCheckHoldsBadgeIcons(t *testing.T) {
 	} {
 		if err := look.Check([]byte(c.web), "icons", games); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v, want an error saying %q", c.web, err, c.want)
+		}
+	}
+}
+
+// A game that starts empty says what a sample of it in play looks like, and
+// the API sends it (ADR 0164): the page and every other client draw from it.
+func TestGameInfoSendsEachGamesPreview(t *testing.T) {
+	cat := catalog.NewCatalog()
+	for _, m := range app.BuiltinModules() {
+		if err := cat.RegisterModule(m); err != nil {
+			t.Fatalf("RegisterModule(%s): %v", m.ID, err)
+		}
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	mgr := session.NewManager(st, cat)
+	for _, id := range []string{"go-9x9", "go-13x13", "go-19x19", "gomoku", "pente", "hex-11", "havannah-8", "yavalath",
+		"tak-5x5", "tak-6x6", "blooms", "meridians", "courtfall-1.0.0", "mycelium-1.0.0"} {
+		info, err := mgr.GameInfo(id)
+		if err != nil {
+			t.Errorf("%s: %v", id, err)
+			continue
+		}
+		if len(info.Start.Cells) == 0 && len(info.Preview) == 0 {
+			t.Errorf("%s starts empty and sends no preview", id)
+		}
+	}
+	for _, cg := range cat.List() {
+		onBoard := false // a smaller variant may lack every square of the sample
+		for _, e := range cg.Definition.Preview {
+			onBoard = onBoard || cg.Board.HasPosition(board.PositionID(e.Position))
+		}
+		if !onBoard {
+			continue
+		}
+		if info, err := mgr.GameInfo(cg.Definition.ID); err != nil || len(info.Preview) == 0 {
+			t.Errorf("%s has a preview the API does not send: %v", cg.Definition.ID, err)
 		}
 	}
 }

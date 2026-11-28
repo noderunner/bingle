@@ -49,6 +49,18 @@ pieces:
   rook: {label: Juggernaut, code: R}
   queen: {label: Champion, code: Q}
 reserves: {pawn: 1, knight: 1, bishop: 1, rook: 1, queen: 1}
+# A sample game in play, for pictures of the game (the list, the setup page, any client).
+preview:
+  - {position: d1, piece: rook, color: white}
+  - {position: g1, piece: bishop, color: white}
+  - {position: e2, piece: queen, color: white}
+  - {position: c2, piece: knight, color: white}
+  - {position: f2, piece: pawn, color: white}
+  - {position: a7, piece: rook, color: black}
+  - {position: d7, piece: bishop, color: black}
+  - {position: b6, piece: queen, color: black}
+  - {position: c7, piece: knight, color: black}
+  - {position: d6, piece: pawn, color: black}
 turn_order:
   type: round-robin
   seats: [1, 2]

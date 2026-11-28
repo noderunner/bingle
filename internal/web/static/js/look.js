@@ -145,7 +145,8 @@ export function applyLook(info, file) {
 		}
 		out.cards = cards;
 	}
-	if (look.preview) {
+	if (look.preview && !info.preview) {
+		// A file written before ADR 0164: the definition's own preview wins.
 		// In the info's shape: stacks by square, bottom first, leaving out
 		// the squares a smaller variant's board lacks.
 		const squares = new Set(((info.board && info.board.positions) || []).map((p) => p.id));

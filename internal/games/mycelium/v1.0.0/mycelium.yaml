@@ -30,6 +30,15 @@ seats:
 pieces:
   black: {label: Black node, code: B, color: black}
   green: {label: Green node, code: G, color: green}
+# A sample game in play, for pictures of the game (the list, the setup page, any client).
+preview:
+  - {position: e5, piece: black, color: black}
+  - {position: d5, piece: green, color: green}
+  - {position: f5, piece: green, color: green}
+  - {position: e4, piece: green, color: green}
+  - {position: e6, piece: green, color: green}
+  - {position: d4, piece: black, color: black}
+  - {position: f6, piece: black, color: black}
 turn_order:
   type: round-robin
   seats: [1, 2]

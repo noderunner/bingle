@@ -20,6 +20,20 @@ seats:
 pieces:
   stone: {label: Stone}
 pie_rule: standard
+# A sample game in play, for pictures of the game (the list, the setup page, any client).
+preview:
+  - {position: f6, piece: stone, color: red}
+  - {position: f5, piece: stone, color: red}
+  - {position: e7, piece: stone, color: red}
+  - {position: g4, piece: stone, color: red}
+  - {position: d8, piece: stone, color: red}
+  - {position: f3, piece: stone, color: red}
+  - {position: e6, piece: stone, color: blue}
+  - {position: g5, piece: stone, color: blue}
+  - {position: d7, piece: stone, color: blue}
+  - {position: h4, piece: stone, color: blue}
+  - {position: e8, piece: stone, color: blue}
+  - {position: g6, piece: stone, color: blue}
 turn_order:
   type: round-robin
   seats: [1, 2]

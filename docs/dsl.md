@@ -33,8 +33,8 @@ seats[]                       required
 pieces{}                      required
 reserves{}                    starting "hand", per seat, by reserve pool
 setup[]                       pieces on the board at the start
-preview[]                     a sample game in play for the list of games (for a game that starts empty);
-                              moving to the game's web.yaml (ADR 0124, docs/ui.md)
+preview[]                     a sample game in play for pictures of the game (for a game that starts empty):
+                              pieces and colors, sent by the API as `preview` (ADR 0164)
 turn_order                    required: round-robin, optional opening phase
 actions[]                     place / move-stack / jump / slide / leap / step / pass
                               (pieces with a movement primitive also get "step")
@@ -186,7 +186,7 @@ pieces:
   `blend` only draws.
 * **How a game looks is not in the definition** but in the game's `web.yaml`
   ([ADR 0124](decisions/0124-the-server-says-what-things-are-clients-decide-how-they-look.md), and
-  *A game's look* in [ui.md](ui.md)): `shape`, `blend`, `board.style` and `borders`, `preview`, card
+  *A game's look* in [ui.md](ui.md)): `shape`, `blend`, `board.style` and `borders`, card
   backs, `display.no_hands` and each tint's and badge's `glyph`. The definition still has these
   keys, and `TestNoDefinitionCarriesItsLook` holds every game to leaving them out. What a tint, a
   badge, a suit or the cards' back is drawn in is the web file's `paint`

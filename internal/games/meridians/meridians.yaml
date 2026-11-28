@@ -27,6 +27,16 @@ pieces:
     label: Stone
     code: S
     rules: Placed where one of your stones can see; never moves.
+# A sample game in play, for pictures of the game (the list, the setup page, any client).
+preview:
+  - {position: g7, piece: stone, color: white}
+  - {position: i7, piece: stone, color: white}
+  - {position: e5, piece: stone, color: white}
+  - {position: h10, piece: stone, color: white}
+  - {position: d7, piece: stone, color: black}
+  - {position: f4, piece: stone, color: black}
+  - {position: j4, piece: stone, color: black}
+  - {position: e9, piece: stone, color: black}
 turn_order:
   type: round-robin
   seats: [1, 2]

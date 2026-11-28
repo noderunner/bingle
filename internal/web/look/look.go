@@ -37,9 +37,12 @@ type File struct {
 	Board   *Board           `json:"board,omitempty"`
 	Cards   *Cards           `json:"cards,omitempty"`
 	Display *Display         `json:"display,omitempty"`
-	// Preview is a sample position drawn in the list of games and on the
-	// setup page, in place of an empty start. Squares a smaller variant's
-	// board lacks are left out.
+	// Preview is a sample position as a file written before ADR 0164 kept
+	// it. A sample position is the definition's (it says what the game is,
+	// not how it looks), the API sends it, and the page reads it from there;
+	// look.js still takes this one where the definition has none, for a game
+	// whose file has not moved it yet (the private overlay's), and
+	// tests/look refuses it in the public games' files.
 	Preview []dsl.SetupEntry `json:"preview,omitempty"`
 	// Data is what the game's page script reads and nothing else does, in a
 	// shape of the script's own: Cthulhu Wars' color for each area and where

@@ -87,7 +87,7 @@ Today's appearance fields, and where each goes. "Web file" means the web page's 
 | `cards` zone `layout`, card `back.color` | Nyet!, Solitaire | web file |
 | suit `color` | Solitaire, Nyet! | stays where the rules read it (patience). Otherwise web file |
 | suit and rank `symbol(s)` | card games | stays as text (a name players use), drawing to the client |
-| `preview` (a sample position for the game list) | Blooms, classics, Courtfall, Meridians, Mycelium, Tak, Yinsh | web file |
+| `preview` (a sample position for the game list) | Blooms, classics, Courtfall, Meridians, Mycelium, Tak, Yinsh | ~~web file~~ **stays** (amended by [ADR 0164](0164-a-sample-position-is-the-games-own.md)): it is pieces and colors |
 | `display.tints/badges.*.color`, `glyph` | ten games | web file |
 | `display.tints/badges.*.label`, `text` | ten games | stays: it explains the fact |
 | `display.terms` | Courtfall | stays: it is words |
@@ -144,3 +144,9 @@ Gate badges are keyed by faction rather than by seat (a seat's faction is chosen
 can be the web file's. What only a game's page script draws from, such as each area's color on a printed map,
 goes in the web file's `data`, which nothing else reads. `tests/look` now holds Cthulhu Wars' definition to the
 line as well.
+
+## Amendment (2026-11-28): a sample position is the game's own
+
+The `preview` row of the audit's table is reversed by [ADR 0164](0164-a-sample-position-is-the-games-own.md): a sample
+position is pieces and colors, which say what the game looks like in play for any client, and it stays in the
+definition, where the API sends it.
