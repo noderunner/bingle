@@ -58,29 +58,8 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	}
 	creatorSeat, reserved, scheduled, seatDef := ng.creatorSeat, ng.reserved, ng.scheduled, ng.seatDef
 
-	if opts.MoveTimeSeconds < 0 || opts.MoveTimeSeconds > MaxMoveTimeSeconds {
-		return CreateGameResult{}, fmt.Errorf("%w: %d seconds (use 0 for none, at most %d)", ErrInvalidTimeLimit, opts.MoveTimeSeconds, MaxMoveTimeSeconds)
-	}
-
-	if opts.CardSet != "" {
-		if !catalog.IsCardSet(opts.CardSet) {
-			return CreateGameResult{}, fmt.Errorf("%w: no set of cards is called %q", ErrInvalidCardSet, opts.CardSet)
-		}
-		if !compiled.Cards.Standard() {
-			return CreateGameResult{}, fmt.Errorf("%w: game %q does not use a standard deck of suits and ranks", ErrInvalidCardSet, opts.GameDefID)
-		}
-	}
-
-	if opts.Rated {
-		if err := checkRatable(ctx, compiled, opts); err != nil {
-			return CreateGameResult{}, err
-		}
-	}
-
-	// A game is played with a clock or with a per-move allowance, not both:
-	// two deadlines on one turn would be a riddle rather than a rule.
-	if len(opts.ClockSeconds) > 0 && opts.MoveTimeSeconds > 0 {
-		return CreateGameResult{}, fmt.Errorf("%w: a game clock and a time per move cannot both be set", ErrInvalidClock)
+	if err := checkSettings(ctx, compiled, opts); err != nil {
+		return CreateGameResult{}, err
 	}
 	var realTime string
 	if opts.RealTime != nil && opts.Tutorial == "" { // a tutorial room is never real-time
@@ -378,5 +357,36 @@ func (m *Manager) keepSeats(ctx context.Context, compiled *catalog.CompiledGame,
 		return fmt.Errorf("%w: game %q has no seat %d", ErrInvalidSeat, opts.GameDefID, opts.Seat)
 	}
 	ng.creatorSeat, ng.reserved, ng.scheduled, ng.seatDef = creatorSeat, reserved, scheduled, seatDef
+	return nil
+}
+
+// checkSettings refuses settings the game cannot be played with: a time per
+// move out of range, a set of cards it cannot wear, a rated game that breaks
+// the rules for one, or a clock together with a time per move.
+func checkSettings(ctx context.Context, compiled *catalog.CompiledGame, opts CreateOptions) error {
+	if opts.MoveTimeSeconds < 0 || opts.MoveTimeSeconds > MaxMoveTimeSeconds {
+		return fmt.Errorf("%w: %d seconds (use 0 for none, at most %d)", ErrInvalidTimeLimit, opts.MoveTimeSeconds, MaxMoveTimeSeconds)
+	}
+
+	if opts.CardSet != "" {
+		if !catalog.IsCardSet(opts.CardSet) {
+			return fmt.Errorf("%w: no set of cards is called %q", ErrInvalidCardSet, opts.CardSet)
+		}
+		if !compiled.Cards.Standard() {
+			return fmt.Errorf("%w: game %q does not use a standard deck of suits and ranks", ErrInvalidCardSet, opts.GameDefID)
+		}
+	}
+
+	if opts.Rated {
+		if err := checkRatable(ctx, compiled, opts); err != nil {
+			return err
+		}
+	}
+
+	// A game is played with a clock or with a per-move allowance, not both:
+	// two deadlines on one turn would be a riddle rather than a rule.
+	if len(opts.ClockSeconds) > 0 && opts.MoveTimeSeconds > 0 {
+		return fmt.Errorf("%w: a game clock and a time per move cannot both be set", ErrInvalidClock)
+	}
 	return nil
 }
