@@ -10,8 +10,9 @@ import { S, api, code, inAnalysis } from "./game-state.js";
 import { helpButton, helpModal, joinList } from "./game-help.js";
 
 // What the section did since game.js last ran. A soft navigation runs game.js
-// again but not this module, so initAutoPlay makes it anew: the saves of the
-// page left are not waited for.
+// again but not this module, so initAutoPlay makes it anew, and a save still on
+// its way keeps the one it began with. Until a save has been answered, a refresh
+// of the setting cannot know of the choice, so its answer is set aside.
 let run = null;
 let optionsWindow = null;
 let isActive = null;
@@ -20,7 +21,10 @@ let formatClock = null;
 export function initAutoPlay(deps) {
 	run = {
 		builtFor: "", // the seat the section was built for
-		saves: Promise.resolve(),
+		epoch: 0, // moves on whenever the player changes the setting
+		saves: 0, // the saves on their way to the server
+		reload: false, // an answer was set aside for a save in flight
+		queue: Promise.resolve(),
 	};
 	({ optionsWindow, isActive, formatClock } = deps);
 }
@@ -52,10 +56,23 @@ export async function loadAutoPlay() {
 		updateAutoPlay();
 		return;
 	}
+	const mine = run;
+	const epoch = mine.epoch;
+	// A choice made while this answer was on its way is newer than it, and so
+	// is one still on its way to the server, which the answer cannot know of.
+	const current = () => epoch === mine.epoch && mine.saves === 0;
+	let answered = false;
 	try {
-		S.autoPlayTimeout = await api.autoplay(code, S.me.name);
+		const res = await api.autoplay(code, S.me.name);
+		answered = current();
+		if (answered) S.autoPlayTimeout = res;
 	} catch (err) {
-		if (err instanceof ApiError && err.status >= 400 && err.status < 500) S.autoPlayTimeout = null;
+		answered = current();
+		if (answered && err instanceof ApiError && err.status >= 400 && err.status < 500) S.autoPlayTimeout = null;
+	}
+	if (!answered) {
+		if (mine.saves > 0) mine.reload = true;
+		else return loadAutoPlay();
 	}
 	updateAutoPlay();
 }
@@ -179,21 +196,38 @@ function buildAutoPlay(host) {
 /** Saves the Auto-Play Timeout; the page shows the choice at once. */
 function saveAutoPlay(patch) {
 	if (!S.autoPlayTimeout) return Promise.resolve();
+	const mine = run;
+	mine.epoch++;
 	S.autoPlayTimeout = { ...S.autoPlayTimeout, ...patch };
 	updateAutoPlay();
-	run.saves = run.saves.then(async () => {
+	mine.saves++;
+	mine.queue = mine.queue.then(async () => {
 		try {
-			S.autoPlayTimeout = await api.setAutoplay(code, S.me.name, patch);
+			const res = await api.setAutoplay(code, S.me.name, patch);
+			mine.epoch++;
+			// Another save is already on the page: its answer decides.
+			if (mine.saves === 1) S.autoPlayTimeout = res;
 		} catch (err) {
+			mine.epoch++;
 			toast((err && err.message) || tr("notify.not_saved"), "error");
-			try {
-				S.autoPlayTimeout = await api.autoplay(code, S.me.name);
-			} catch (_) {
-				/* the next move brings it up to date */
+			if (mine.saves === 1) {
+				// Fall back to what the server holds.
+				try {
+					const epoch = mine.epoch;
+					const res = await api.autoplay(code, S.me.name);
+					if (epoch === mine.epoch) S.autoPlayTimeout = res;
+				} catch (_) {
+					/* the next move brings it up to date */
+				}
 			}
 		} finally {
+			mine.saves--;
 			updateAutoPlay();
+			if (mine.saves === 0 && mine.reload) {
+				mine.reload = false;
+				loadAutoPlay();
+			}
 		}
 	});
-	return run.saves;
+	return mine.queue;
 }
