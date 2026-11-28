@@ -216,9 +216,6 @@ type DisplayDef struct {
 	// Courts and other named choices a ruleset offers are described in
 	// text: key -> one-line description.
 	Terms map[string]string `json:"terms,omitempty"`
-	// NoHands hides the generic reserve ("hand") panels: the ruleset's own
-	// view shows what a seat holds.
-	NoHands bool `json:"no_hands,omitempty"`
 }
 
 // TintOf is the tint d declares under key; d may be nil.
@@ -230,17 +227,10 @@ func (d *DisplayDef) TintOf(key string) (OverlayDef, bool) {
 	return t, ok
 }
 
-// OverlayDef is one entry of a DisplayDef legend. What a client paints it in
-// is the client's (ADR 0154: the web page's web.yaml).
+// OverlayDef is one entry of a DisplayDef legend. How a client draws it (its
+// paint, a badge's mark) is the client's (ADR 0154: the web page's web.yaml).
 type OverlayDef struct {
 	Label string `json:"label"`
-	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
-	// definition to that): what a client paints a tint or badge in is the
-	// client's (ADR 0154: the web page's web.yaml says paint). It leaves with
-	// the API's next major version (ADR 0134).
-	Color string `json:"color,omitempty"`
-	// Glyph is a short text mark (badges).
-	Glyph string `json:"glyph,omitempty"`
 	// Text explains the effect.
 	Text string `json:"text,omitempty"`
 }
@@ -277,10 +267,6 @@ type Board struct {
 	// picture, as in Hive). A hex board is drawn as hexagons, or with "points" as a
 	// grid of intersections joined by lines; either way the player may switch.
 	Style string `json:"style,omitempty"`
-
-	// Borders tints board edges for clients: region name -> seat color
-	// (Hex: top/bottom belong to one player, left/right to the other).
-	Borders map[string]string `json:"borders,omitempty"`
 }
 
 // BoardGenerator configures a built-in board generator: a "grid" of
@@ -412,9 +398,6 @@ type SeatDef struct {
 	Colors []string `json:"colors,omitempty"`
 	// Label is an optional display name for the seat ("White").
 	Label string `json:"label,omitempty"`
-	// Blend names the two colors of a seat that plays with both ("black",
-	// "blue"): its swatch and its label are drawn as a gradient between them.
-	Blend []string `json:"blend,omitempty"`
 	// Forward is the seat's forward direction on a grid ("N", "E", "S" or
 	// "W"; N is towards the top of the screen). Movement directions such as
 	// "forward-left" are relative to it.

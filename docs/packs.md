@@ -66,7 +66,10 @@ An ordinary definition ([dsl.md](dsl.md)) with `engine: ruleset`, but
 - A pack's game is a prototype, so it is not rated.
 
 It may have no callbacks, no `callback` win condition and no setup `options` (use variants), and at
-most 64 variants. Its rules' own end reasons are worded in its `endings` (see [dsl.md](dsl.md), *win_condition*), since a pack has no
+most 64 variants. It says nothing of how the game looks: since Core 0.158.0 a `game.yaml` that names
+`blend`, `borders`, `display.no_hands`, a tint's or badge's `color` or `glyph`, a suit's `color` or
+`cards.back` is refused, with the loader's unknown-field error, and the pack is left out; put them in
+its `web.yaml` ([ADR 0166](decisions/0166-a-definition-cannot-say-how-a-game-looks.md)). Its rules' own end reasons are worded in its `endings` (see [dsl.md](dsl.md), *win_condition*), since a pack has no
 page script to word them.
 
 ### web.yaml

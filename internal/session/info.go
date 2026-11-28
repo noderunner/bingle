@@ -71,7 +71,7 @@ type GameInfo struct {
 	// "seed" when creating a game to play that deal again.
 	Seeded bool `json:"seeded,omitempty"`
 	// Display is the legend for the tints and badges of a ruleset view.
-	Display *dsl.DisplayDef `json:"display,omitempty"`
+	Display *DisplayDef `json:"display,omitempty"`
 	// CountLabels says what a count selection means after an action.
 	CountLabels map[string]string `json:"count_labels,omitempty"`
 	// Params are the definition's tunable numbers (victory points needed).
@@ -127,6 +127,10 @@ type SeatDefDTO struct {
 	Seat  int    `json:"seat"`
 	Color string `json:"color"`
 	Label string `json:"label"`
+
+	// Blend is set by nothing since the definition format dropped it (ADR
+	// 0166): it leaves with the API's next major version (ADR 0134).
+
 	// Blend is the two colors a seat is drawn in, when it has two.
 	Blend []string `json:"blend,omitempty"`
 	// Colors is every color the seat plays, when it plays several (ADR
@@ -165,6 +169,10 @@ type BoardDTO struct {
 	Positions []PositionDTO       `json:"positions"`
 	Edges     [][2]string         `json:"edges,omitempty"`
 	Regions   map[string][]string `json:"regions,omitempty"`
+
+	// Borders is set by nothing since the definition format dropped it (ADR
+	// 0166): it leaves with the API's next major version (ADR 0134).
+
 	// Borders maps region name -> seat color, for tinting board edges.
 	Borders map[string]string `json:"borders,omitempty"`
 	// Boards, for a game played on several boards side by side (Alice
@@ -301,7 +309,7 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 		if label == "" {
 			label = strings.ToUpper(s.Color[:1]) + s.Color[1:]
 		}
-		info.Seats = append(info.Seats, SeatDefDTO{Seat: s.Seat, Color: s.Color, Label: label, Blend: s.Blend, Colors: s.Colors})
+		info.Seats = append(info.Seats, SeatDefDTO{Seat: s.Seat, Color: s.Color, Label: label, Colors: s.Colors})
 	}
 
 	// Board.
@@ -380,9 +388,6 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 			}
 			bd.Regions[name] = out
 		}
-	}
-	if len(def.Board.Borders) > 0 {
-		bd.Borders = def.Board.Borders
 	}
 	info.Board = bd
 	if def.Guide != nil {
@@ -468,7 +473,7 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 	info.SampleView = state.SampleOf(cg)
 	if len(cg.EndOfTurn) > 0 {
 		// A declared game's end_of_turn tints are drawn from its legend.
-		info.Display = def.Display
+		info.Display = displayOf(def.Display)
 	}
 	if cg.Patience != nil {
 		info.View = true
@@ -477,7 +482,7 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 	}
 	if ri, ok := state.DescribeRuleset(cg); ok {
 		info.Engine = "ruleset"
-		info.Display = def.Display
+		info.Display = displayOf(def.Display)
 		info.CountLabels = ri.CountLabels
 		info.Params = def.Params
 		info.NotationDoc = ri.NotationHelp
@@ -725,11 +730,11 @@ func ceilSqrt(n int) int {
 // every card type (the position names cards by id only), what a back looks
 // like and the zones.
 type CardsDTO struct {
-	Suits     map[string]dsl.SuitDef `json:"suits"`
-	SuitOrder []string               `json:"suit_order"`
-	Types     []CardTypeDTO          `json:"types"`
-	Back      dsl.CardBackDef        `json:"back"`
-	Zones     []dsl.ZoneDef          `json:"zones"`
+	Suits     map[string]SuitDef `json:"suits"`
+	SuitOrder []string           `json:"suit_order"`
+	Types     []CardTypeDTO      `json:"types"`
+	Back      CardBackDef        `json:"back"`
+	Zones     []dsl.ZoneDef      `json:"zones"`
 	// Standard says the deck can wear a themed set of cards (see card_set on
 	// creating a game).
 	Standard bool `json:"standard,omitempty"`
@@ -752,9 +757,9 @@ func cardsDTO(cg *catalog.CompiledGame) *CardsDTO {
 	if cc == nil {
 		return nil
 	}
-	out := &CardsDTO{Suits: cc.Def.Suits, SuitOrder: cc.Suits, Back: cc.Def.Back, Zones: cc.Def.Zones, Standard: cc.Standard()}
-	if out.Suits == nil {
-		out.Suits = map[string]dsl.SuitDef{}
+	out := &CardsDTO{Suits: map[string]SuitDef{}, SuitOrder: cc.Suits, Zones: cc.Def.Zones, Standard: cc.Standard()}
+	for id, s := range cc.Def.Suits {
+		out.Suits[id] = SuitDef{Label: s.Label, Symbol: s.Symbol, Text: s.Text}
 	}
 	ids := make([]string, 0, len(cc.Types))
 	for id := range cc.Types {
@@ -765,5 +770,100 @@ func cardsDTO(cg *catalog.CompiledGame) *CardsDTO {
 		t := cc.Types[id]
 		out.Types = append(out.Types, CardTypeDTO{ID: t.ID, Suit: t.Suit, Rank: t.Rank, Label: t.Label, Value: t.Value, Text: t.Text, Symbols: t.Symbols, Tags: t.Tags})
 	}
+	return out
+}
+
+// The API's own copies of the definition's legend and card types: the
+// definition format no longer holds how a game looks (ADR 0166), while the
+// API goes on sending what it sent, these fields unset, until its next major
+// version (ADR 0134).
+
+// DisplayDef is the legend of a ruleset game's overlays: what each tint and
+// badge key in the position's view means and how to draw it.
+type DisplayDef struct {
+	// Tints colors board cells by key (terrain).
+	Tints map[string]OverlayDef `json:"tints,omitempty"`
+	// Badges are small marks drawn on a cell (a unit's condition).
+	Badges map[string]OverlayDef `json:"badges,omitempty"`
+	// Courts and other named choices a ruleset offers are described in
+	// text: key -> one-line description.
+	Terms map[string]string `json:"terms,omitempty"`
+
+	// NoHands is set by nothing since the definition format dropped it (ADR
+	// 0166): a look's no_hands says it (web.yaml). It leaves with the API's
+	// next major version (ADR 0134).
+
+	// NoHands hides the generic reserve ("hand") panels: the ruleset's own
+	// view shows what a seat holds.
+	NoHands bool `json:"no_hands,omitempty"`
+}
+
+// OverlayDef is one entry of a DisplayDef legend. What a client paints it in
+// is the client's (ADR 0154: the web page's web.yaml).
+type OverlayDef struct {
+	Label string `json:"label"`
+	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
+	// definition to that): what a client paints a tint or badge in is the
+	// client's (ADR 0154: the web page's web.yaml says paint). It leaves with
+	// the API's next major version (ADR 0134).
+	Color string `json:"color,omitempty"`
+
+	// Glyph is set by nothing since the definition format dropped it (ADR
+	// 0166): it leaves with the API's next major version (ADR 0134).
+
+	// Glyph is a short text mark (badges).
+	Glyph string `json:"glyph,omitempty"`
+	// Text explains the effect.
+	Text string `json:"text,omitempty"`
+}
+
+// SuitDef is one suit: how it is named and its pip. What a client paints it
+// in is the client's (ADR 0154: the web page's web.yaml), and whether it is
+// red or black, where the rules ask, is its place in suit_order (ADR 0122).
+type SuitDef struct {
+	Label string `json:"label,omitempty"`
+	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
+	// definition to that): what a client paints a suit in is the client's
+	// (ADR 0154: the web page's web.yaml says paint). It leaves with the API's
+	// next major version (ADR 0134).
+	Color string `json:"color,omitempty"`
+	// Symbol is the text drawn as the suit's pip (a glyph or a short word).
+	Symbol string `json:"symbol,omitempty"`
+	// Text is a longer description (shown in the rules and on hover).
+	Text string `json:"text,omitempty"`
+}
+
+// CardBackDef is the back of a card. What a client paints it in is the
+// client's (ADR 0154: the web page's web.yaml).
+type CardBackDef struct {
+	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
+	// definition to that): what a client paints the back in is the client's
+	// (ADR 0154: the web page's web.yaml says paint). It leaves with the API's
+	// next major version (ADR 0134).
+	Color string `json:"color,omitempty"`
+
+	// Text is set by nothing since the definition format dropped it (ADR
+	// 0166): it leaves with the API's next major version (ADR 0134).
+
+	Text string `json:"text,omitempty"`
+}
+
+// displayOf is the API's copy of a definition's legend, or nil.
+func displayOf(d *dsl.DisplayDef) *DisplayDef {
+	if d == nil {
+		return nil
+	}
+	out := &DisplayDef{Terms: d.Terms}
+	marks := func(in map[string]dsl.OverlayDef) map[string]OverlayDef {
+		if in == nil {
+			return nil
+		}
+		m := make(map[string]OverlayDef, len(in))
+		for k, o := range in {
+			m[k] = OverlayDef{Label: o.Label, Text: o.Text}
+		}
+		return m
+	}
+	out.Tints, out.Badges = marks(d.Tints), marks(d.Badges)
 	return out
 }

@@ -25,8 +25,6 @@ type CardsDef struct {
 	SuitOrder []string `json:"suit_order,omitempty"`
 	// Decks are the decks the game uses, by name.
 	Decks map[string]DeckDef `json:"decks"`
-	// Back says how the back of a card looks.
-	Back CardBackDef `json:"back,omitempty"`
 	// Zones are the places cards can be: each seat's hand, the table, piles.
 	Zones []ZoneDef `json:"zones,omitempty"`
 }
@@ -36,11 +34,6 @@ type CardsDef struct {
 // red or black, where the rules ask, is its place in suit_order (ADR 0122).
 type SuitDef struct {
 	Label string `json:"label,omitempty"`
-	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
-	// definition to that): what a client paints a suit in is the client's
-	// (ADR 0154: the web page's web.yaml says paint). It leaves with the API's
-	// next major version (ADR 0134).
-	Color string `json:"color,omitempty"`
 	// Symbol is the text drawn as the suit's pip (a glyph or a short word).
 	Symbol string `json:"symbol,omitempty"`
 	// Text is a longer description (shown in the rules and on hover).
@@ -97,17 +90,6 @@ type CardDef struct {
 	// Moves are the squares a piece may reach with the card, as [right,
 	// forward] offsets read through the moving seat's forward (ADR 0120).
 	Moves [][2]int `json:"moves,omitempty"`
-}
-
-// CardBackDef is the back of a card. What a client paints it in is the
-// client's (ADR 0154: the web page's web.yaml).
-type CardBackDef struct {
-	// Color is filled by nothing (TestNoDefinitionCarriesItsLook holds every
-	// definition to that): what a client paints the back in is the client's
-	// (ADR 0154: the web page's web.yaml says paint). It leaves with the API's
-	// next major version (ADR 0134).
-	Color string `json:"color,omitempty"`
-	Text  string `json:"text,omitempty"`
 }
 
 // ZoneDef is a place cards can be.

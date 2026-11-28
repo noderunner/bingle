@@ -132,7 +132,6 @@ board:
 * Every grid and parallelogram hex board has the regions `left`, `right`,
   `top`, `bottom`.
   Add your own with `"regions": {"home-1": ["a1","b1"]}`.
-* `"borders": {"top": "red", "left": "blue"}` tints those edges in the UI.
 * Instead of a generator you can list `positions` (optionally with `x`/`y`
   layout) and `edges`. Explicit boards draw as node/edge graphs.
 
@@ -142,8 +141,6 @@ board:
 seats:
   - {seat: 1, color: white, label: White}
   - {seat: 2, color: black}
-# A seat that plays two colors can name them, to be drawn as a gradient:
-#   - {seat: 1, color: red, label: Warm, blend: [red, yellow]}
 pieces:
   flat:
     label: Flat stone
@@ -182,17 +179,19 @@ pieces:
   flanks for `custodian` and `flips`, and the win rules count it. A group for
   `captures` is still one color, and a placement never captures a group of the
   mover's other color. Reserves and pools stay under the seat's `color`. A
-  color belongs to one seat at most and is not also in `extra_colors`;
-  `blend` only draws.
+  color belongs to one seat at most and is not also in `extra_colors`.
 * **How a game looks is not in the definition** but in the game's `web.yaml`
   ([ADR 0124](decisions/0124-the-server-says-what-things-are-clients-decide-how-they-look.md), and
-  *A game's look* in [ui.md](ui.md)): `shape`, `blend`, `board.style` and `borders`, card
-  backs, `display.no_hands` and each tint's and badge's `glyph`. The definition still has these
-  keys, and `TestNoDefinitionCarriesItsLook` holds every game to leaving them out. What a tint, a
-  badge, a suit or the cards' back is drawn in is the web file's `paint`
-  ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)). Their `color`
-  here is filled by nothing, held to that by the same test, and leaves with the API's next major
-  version ([ADR 0134](decisions/0134-an-api-version-and-a-schema-of-its-messages.md)).
+  *A game's look* in [ui.md](ui.md)): a seat's blend, a board's borders, the cards' back,
+  `no_hands`, and what a tint, a badge or a suit is painted in (`paint`,
+  [ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)) and a badge's
+  glyph. The definition cannot hold these: a definition that names `blend`, `borders`,
+  `display.no_hands`, a tint's or badge's `color` or `glyph`, a suit's `color` or `cards.back`
+  fails to load with the loader's unknown-field error
+  ([ADR 0166](decisions/0166-a-definition-cannot-say-how-a-game-looks.md)). Two keys stay,
+  for a game with no look of its own (a test fixture, a pack): a piece's `shape` and the board's
+  `style`, which the game info sends; every shipped game leaves them to its look, which
+  `TestNoDefinitionCarriesItsLook` holds it to.
 * `tags` classify pieces for win rules and scores.
 * `pool` names the reserve pool a *placed* piece is drawn from (default: the
   piece type itself). Pieces sharing a pool share a supply — Tak's flat and
@@ -791,8 +790,8 @@ client without the script shows the alt text), `[text](tab:battle#dice)` links).
 game with no `guide` gets one generated *Rules* page (description, rules, how it
 ends, notation). The abstract games ship a single `rules.md` with diagrams
 (`scripts/guide_diagrams.py` draws the SVGs); add a second tab only where it earns
-its place (Fist's pieces, Onitama's cards, drawn by Go from the card table). `display.no_hands: true` hides the generic reserve panels of a
-ruleset that draws its own.
+its place (Fist's pieces, Onitama's cards, drawn by Go from the card table). A look's
+`display.no_hands: true` (`web.yaml`) hides the generic reserve panels of a ruleset that draws its own.
 
 ## cards
 

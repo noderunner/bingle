@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.158.0 - 2026-11-28
+
+### Bingle Core 0.158.0
+- A game definition can no longer say how the game looks: a pack that does is refused until its look moves to its web.yaml
+
 ## 0.157.1 - 2026-11-28
 
 ### Bingle Core 0.157.1
