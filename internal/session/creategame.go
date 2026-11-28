@@ -82,7 +82,7 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	if err := chooseStart(compiled, opts, ng); err != nil {
 		return CreateGameResult{}, err
 	}
-	firstSeat, customStart, seed, startChosen, boardJSON := ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON
+	firstSeat := ng.firstSeat
 
 	if err := m.insertGame(ctx, opts, ng); err != nil {
 		return CreateGameResult{}, err
@@ -93,16 +93,8 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 	}
 	player = ng.player
 
-	if customStart {
-		if err := m.store.SetInitialPosition(ctx, game.ID, string(boardJSON), firstSeat); err != nil {
-			return CreateGameResult{}, fmt.Errorf("session: recording start position: %w", err)
-		}
-	}
-
-	if seed != "" || startChosen {
-		if err := m.store.SetSeed(ctx, game.ID, seed, startChosen); err != nil {
-			return CreateGameResult{}, err
-		}
+	if err := m.saveStart(ctx, ng); err != nil {
+		return CreateGameResult{}, err
 	}
 
 	if opts.MoveTimeSeconds > 0 {
@@ -447,5 +439,23 @@ func (m *Manager) saveAccess(ctx context.Context, opts CreateOptions, ng *gameBe
 		}
 	}
 	ng.player = player
+	return nil
+}
+
+// saveStart records a custom starting position, and the seed of a deal or that
+// the start was chosen.
+func (m *Manager) saveStart(ctx context.Context, ng *gameBeingMade) error {
+	firstSeat, customStart, seed, startChosen, boardJSON, game := ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON, ng.game
+	if customStart {
+		if err := m.store.SetInitialPosition(ctx, game.ID, string(boardJSON), firstSeat); err != nil {
+			return fmt.Errorf("session: recording start position: %w", err)
+		}
+	}
+
+	if seed != "" || startChosen {
+		if err := m.store.SetSeed(ctx, game.ID, seed, startChosen); err != nil {
+			return err
+		}
+	}
 	return nil
 }
