@@ -7,6 +7,7 @@ import (
 
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -24,7 +25,7 @@ func statusForError(err error) int {
 	case errors.Is(err, batch.ErrNotAdmin):
 		return http.StatusForbidden
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrBatchNotFound), errors.Is(err, session.ErrGameDefNotFound), errors.Is(err, session.ErrAssetNotFound), errors.Is(err, session.ErrNotifyOff),
-		errors.Is(err, session.ErrNoSuchPerson), errors.Is(err, session.ErrTutorialNotFound),
+		errors.Is(err, presence.ErrNoSuchPerson), errors.Is(err, session.ErrTutorialNotFound),
 		errors.Is(err, session.ErrNoAccount), errors.Is(err, session.ErrNoRequest), errors.Is(err, session.ErrNoInvite), errors.Is(err, session.ErrNotRatedGame):
 		return http.StatusNotFound
 	case errors.Is(err, store.ErrWrongTournamentState), errors.Is(err, store.ErrTournamentFull), errors.Is(err, session.ErrTooFewEntries), errors.Is(err, session.ErrNotEntered):
@@ -40,10 +41,10 @@ func statusForError(err error) int {
 		errors.Is(err, session.ErrKickNotAllowed), errors.Is(err, session.ErrWasReplaced), errors.Is(err, session.ErrTooManySetups),
 		errors.Is(err, session.ErrStalePly):
 		return http.StatusConflict
-	case errors.Is(err, session.ErrNotYourImpulse), errors.Is(err, session.ErrNotAPlayer), errors.Is(err, session.ErrNotHost), errors.Is(err, session.ErrNotSeated), errors.Is(err, session.ErrVoiceNotJoined), errors.Is(err, session.ErrBadToken), errors.Is(err, session.ErrNotYourSeat), errors.Is(err, session.ErrNoPrincipal),
-		errors.Is(err, session.ErrNotHere), errors.Is(err, session.ErrNotFriend), errors.Is(err, session.ErrInviteNotSeated), errors.Is(err, session.ErrInvitesOff):
+	case errors.Is(err, session.ErrNotYourImpulse), errors.Is(err, session.ErrNotAPlayer), errors.Is(err, session.ErrNotHost), errors.Is(err, session.ErrNotSeated), errors.Is(err, presence.ErrVoiceNotJoined), errors.Is(err, session.ErrBadToken), errors.Is(err, session.ErrNotYourSeat), errors.Is(err, session.ErrNoPrincipal),
+		errors.Is(err, presence.ErrNotHere), errors.Is(err, session.ErrNotFriend), errors.Is(err, session.ErrInviteNotSeated), errors.Is(err, session.ErrInvitesOff):
 		return http.StatusForbidden
-	case errors.Is(err, session.ErrVoicePeerGone), errors.Is(err, session.ErrSuppressed), errors.Is(err, session.ErrNotVerified), errors.Is(err, session.ErrNotInCall), errors.Is(err, session.ErrTooManyHere):
+	case errors.Is(err, presence.ErrVoicePeerGone), errors.Is(err, session.ErrSuppressed), errors.Is(err, session.ErrNotVerified), errors.Is(err, presence.ErrNotInCall), errors.Is(err, presence.ErrTooManyHere):
 		return http.StatusConflict
 	case errors.Is(err, session.ErrNotScheduleCreator), errors.Is(err, session.ErrNotInvited):
 		return http.StatusForbidden
@@ -55,7 +56,7 @@ func statusForError(err error) int {
 		return http.StatusConflict
 	case errors.Is(err, session.ErrFriendLater):
 		return http.StatusTooManyRequests
-	case errors.Is(err, session.ErrChatTooFast), errors.Is(err, session.ErrSignalTooFast), errors.Is(err, session.ErrNotifyLimited):
+	case errors.Is(err, session.ErrChatTooFast), errors.Is(err, presence.ErrSignalTooFast), errors.Is(err, session.ErrNotifyLimited):
 		return http.StatusTooManyRequests
 	case errors.Is(err, session.ErrGameRetired):
 		return http.StatusGone

@@ -11,6 +11,7 @@ import (
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/engine/dsl/schemagen"
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/version"
 	"github.com/noderunner/bingle/internal/wire"
@@ -133,8 +134,8 @@ var schemaEvents = []struct {
 	{"kick_vote", reflect.TypeFor[session.KickVoteEventData]()},
 	{"seat_replaced", reflect.TypeFor[session.SeatReplacedEventData]()},
 	{"slow_turn", reflect.TypeFor[session.SlowTurnEventData]()},
-	{"voice", reflect.TypeFor[session.VoiceEventData]()},
-	{"rtc", reflect.TypeFor[session.RTCSignal]()},
+	{"voice", reflect.TypeFor[presence.VoiceEventData]()},
+	{"rtc", reflect.TypeFor[presence.RTCSignal]()},
 }
 
 // signalMessages are the definitions whose data is a WebRTC message, which
@@ -186,8 +187,8 @@ var schemaDirectEvents = []struct {
 	{"ready", reflect.TypeFor[dmReady]()},
 	{"dm", reflect.TypeFor[session.DirectMessage]()},
 	{"dm-translation", reflect.TypeFor[session.ChatTranslationEventData]()},
-	{"dm-call", reflect.TypeFor[session.DirectCall]()},
-	{"dm-rtc", reflect.TypeFor[session.DirectSignal]()},
+	{"dm-call", reflect.TypeFor[presence.DirectCall]()},
+	{"dm-rtc", reflect.TypeFor[presence.DirectSignal]()},
 	{"badge", reflect.TypeFor[session.BadgeEventData]()},
 	{"friends", reflect.TypeFor[session.FriendsEventData]()},
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 )
 
 // RTCConfig describes the network helpers voice chat uses: STUN servers, which
@@ -66,7 +66,7 @@ type rtcConfigResponse struct {
 // voicePeersResponse is the answer of GET and POST /games/{code}/voice: the
 // seats in the call, by seat.
 type voicePeersResponse struct {
-	Peers []session.VoicePeer `json:"peers"`
+	Peers []presence.VoicePeer `json:"peers"`
 }
 
 // WithRTC sets the STUN/TURN settings voice chat clients are given.
@@ -83,7 +83,7 @@ func (h *handlers) handleRTCConfig(w http.ResponseWriter, r *http.Request) {
 
 // handleGetVoice implements GET /games/{code}/voice: who is in the call.
 func (h *handlers) handleGetVoice(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, voicePeersResponse{Peers: h.mgr.VoicePeers(chi.URLParam(r, "code"))})
+	writeJSON(w, http.StatusOK, voicePeersResponse{Peers: h.mgr.Presence().VoicePeers(chi.URLParam(r, "code"))})
 }
 
 // voiceRequest is POST /games/{code}/voice's body: the seat of PlayerName
@@ -107,7 +107,7 @@ func (h *handlers) handlePostVoice(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	peers, err := h.mgr.SetVoice(r.Context(), chi.URLParam(r, "code"), req.PlayerName, req.Active)
+	peers, err := h.mgr.Presence().SetVoice(r.Context(), chi.URLParam(r, "code"), req.PlayerName, req.Active)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -136,7 +136,7 @@ func (h *handlers) handlePostVoiceSignal(w http.ResponseWriter, r *http.Request)
 		writeError(w, err)
 		return
 	}
-	if err := h.mgr.SignalVoice(r.Context(), chi.URLParam(r, "code"), req.PlayerName, req.To, req.Kind, req.Data); err != nil {
+	if err := h.mgr.Presence().SignalVoice(r.Context(), chi.URLParam(r, "code"), req.PlayerName, req.To, req.Kind, req.Data); err != nil {
 		writeError(w, err)
 		return
 	}

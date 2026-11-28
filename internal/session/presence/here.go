@@ -1,4 +1,4 @@
-package session
+package presence
 
 import (
 	"crypto/sha256"
@@ -30,6 +30,14 @@ const maxHere = 500
 
 // ErrTooManyHere is returned when more browsers than that say they are here.
 var ErrTooManyHere = errors.New("session: too many browsers are here")
+
+var (
+	// ErrNotHere is returned when a browser writes (or calls) without having
+	// said who it is.
+	ErrNotHere = errors.New("session: say that you are here before writing to somebody")
+	// ErrNoSuchPerson is returned when the person written to is not here.
+	ErrNoSuchPerson = errors.New("session: that person is not here")
+)
 
 // AddressOf is the public name of a principal for direct messages and
 // calls: eight bytes of a hash of its ID, which tell nothing about it and do
@@ -73,9 +81,9 @@ type hereTracker struct {
 // Here marks the account at addr as present, under name (its handle), and
 // returns everybody who can be seen to be here now. Calling it again renews
 // the mark; an empty name clears it. hidden keeps the account off every list.
-func (m *Manager) Here(addr, name string, hidden bool) ([]Person, error) {
+func (p *Presence) Here(addr, name string, hidden bool) ([]Person, error) {
 	name = strings.TrimSpace(name)
-	t := &m.here
+	t := &p.here
 	t.mu.Lock()
 	if t.who == nil {
 		t.who = map[string]*hereEntry{}
@@ -86,9 +94,9 @@ func (m *Manager) Here(addr, name string, hidden bool) ([]Person, error) {
 			delete(t.who, addr)
 		}
 		t.mu.Unlock()
-		return m.WhoIsHere(), nil
+		return p.WhoIsHere(), nil
 	}
-	now := m.now().UTC()
+	now := p.host.Now().UTC()
 	e, ok := t.who[addr]
 	if !ok {
 		if len(t.who) >= maxHere {
@@ -101,13 +109,13 @@ func (m *Manager) Here(addr, name string, hidden bool) ([]Person, error) {
 		e.timer.Stop()
 	}
 	e.name, e.seen, e.hidden = name, now, hidden
-	e.timer = time.AfterFunc(hereTTL, func() { m.forgetHere(addr) })
+	e.timer = time.AfterFunc(hereTTL, func() { p.forgetHere(addr) })
 	t.mu.Unlock()
-	return m.WhoIsHere(), nil
+	return p.WhoIsHere(), nil
 }
 
-func (m *Manager) forgetHere(addr string) {
-	t := &m.here
+func (p *Presence) forgetHere(addr string) {
+	t := &p.here
 	t.mu.Lock()
 	if e, ok := t.who[addr]; ok {
 		e.timer.Stop()
@@ -117,12 +125,12 @@ func (m *Manager) forgetHere(addr string) {
 }
 
 // WhoIsHere lists the browsers that are about, the longest-standing first.
-func (m *Manager) WhoIsHere() []Person {
+func (p *Presence) WhoIsHere() []Person {
 	type entry struct {
 		person Person
 		since  time.Time
 	}
-	t := &m.here
+	t := &p.here
 	t.mu.Lock()
 	list := make([]entry, 0, len(t.who))
 	for addr, e := range t.who {
@@ -157,8 +165,8 @@ func (m *Manager) WhoIsHere() []Person {
 
 // NameHere is the name the browser at this address goes by, or "" when it is
 // not here (a direct message needs it to say who wrote).
-func (m *Manager) NameHere(address string) string {
-	t := &m.here
+func (p *Presence) NameHere(address string) string {
+	t := &p.here
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if e, ok := t.who[address]; ok {
@@ -168,8 +176,8 @@ func (m *Manager) NameHere(address string) string {
 }
 
 // SetHereHidden applies a change of mind at once, rather than at the next minute's mark.
-func (m *Manager) SetHereHidden(addr string, hidden bool) {
-	t := &m.here
+func (p *Presence) SetHereHidden(addr string, hidden bool) {
+	t := &p.here
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if e, ok := t.who[addr]; ok {
@@ -177,10 +185,10 @@ func (m *Manager) SetHereHidden(addr string, hidden bool) {
 	}
 }
 
-// seenHere is the name of an account that can be seen to be here, "" for one that has gone or has
+// SeenHere is the name of an account that can be seen to be here, "" for one that has gone or has
 // chosen not to be seen: to anybody else the two must look the same.
-func (m *Manager) seenHere(addr string) string {
-	t := &m.here
+func (p *Presence) SeenHere(addr string) string {
+	t := &p.here
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if e, ok := t.who[addr]; ok && !e.hidden {
@@ -189,17 +197,17 @@ func (m *Manager) seenHere(addr string) string {
 	return ""
 }
 
-// canReach says whether from may write to or ring to: to can be seen, or to is hidden but has itself
+// CanReach says whether from may write to or ring to: to can be seen, or to is hidden but has itself
 // spoken to from, by writing or by ringing. An answer must reach whoever began it.
-func (m *Manager) canReach(from, to string) bool {
-	if m.seenHere(to) != "" {
+func (p *Presence) CanReach(from, to string) bool {
+	if p.SeenHere(to) != "" {
 		return true
 	}
-	if m.NameHere(to) == "" {
+	if p.NameHere(to) == "" {
 		return false
 	}
-	if where, ok := m.calls.in(to); ok && where.Peer == from {
+	if where, ok := p.calls.in(to); ok && where.Peer == from {
 		return true
 	}
-	return m.dms.wrote(to, from)
+	return p.host.Wrote(to, from)
 }

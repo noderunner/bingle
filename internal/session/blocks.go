@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -55,7 +56,7 @@ func (m *Manager) BlockPlayer(ctx context.Context, me store.Account, handle stri
 		}
 		m.tellFriends(other.PrincipalID)
 	}
-	m.LeaveDirectCall(AddressOf(me.PrincipalID), AddressOf(other.PrincipalID))
+	m.presence.LeaveDirectCall(presence.AddressOf(me.PrincipalID), presence.AddressOf(other.PrincipalID))
 	m.tellFriends(me.PrincipalID)
 	return nil
 }

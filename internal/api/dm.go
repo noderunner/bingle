@@ -10,11 +10,12 @@ import (
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/session"
+	"github.com/noderunner/bingle/internal/session/presence"
 )
 
 // Direct messages between two friends who are here, and the voice call they
 // may put up: REST in, WebSocket out (/ws-dm), as a game's voice chat does.
-// The sender is the signed-in account (ADR 0073); see internal/session/dm.go.
+// The sender is the signed-in account (ADR 0073); see internal/session/dm.go and internal/session/presence.
 
 // errNeedsAccount is the answer to a direct message, a direct call or "who
 // is here" from a guest: they are an account's.
@@ -28,7 +29,7 @@ func member(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": errNeedsAccount.Error()})
 		return "", "", false
 	}
-	return session.AddressOf(p.ID), "@" + p.Account.Handle, true
+	return presence.AddressOf(p.ID), "@" + p.Account.Handle, true
 }
 
 // friendsOnly refuses a message or a call to anybody but a friend (ADR 0105). It answers the request
@@ -155,14 +156,14 @@ func (h *handlers) handleDirectCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !req.Join {
-		h.mgr.LeaveDirectCall(from, req.To)
+		h.mgr.Presence().LeaveDirectCall(from, req.To)
 		writeJSON(w, http.StatusOK, okResponse{OK: true})
 		return
 	}
 	if !h.friendsOnly(w, r, req.To) {
 		return
 	}
-	if err := h.mgr.JoinDirectCall(from, req.To); err != nil {
+	if err := h.mgr.Presence().JoinDirectCall(from, req.To); err != nil {
 		writeError(w, err)
 		return
 	}
@@ -180,7 +181,7 @@ func (h *handlers) handleDirectSignal(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	if err := h.mgr.SignalDirect(from, req.To, req.Kind, req.Data); err != nil {
+	if err := h.mgr.Presence().SignalDirect(from, req.To, req.Kind, req.Data); err != nil {
 		writeError(w, err)
 		return
 	}
@@ -217,7 +218,7 @@ func (h *handlers) handleDirectWS(w http.ResponseWriter, r *http.Request) {
 	}
 	// A ring made while no socket was open would be lost: it follows ready.
 	// One made since subscribing may come twice, which a client ignores.
-	for _, ring := range h.mgr.PendingRings(address) {
+	for _, ring := range h.mgr.Presence().PendingRings(address) {
 		if err := wsjson.Write(ctx, conn, session.Event{Type: "dm-call", Data: ring}); err != nil {
 			return
 		}
