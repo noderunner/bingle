@@ -10,13 +10,3 @@ display:
     last: {paint: '#c8dfa8'}
   badges:
     dead: {glyph: ✕, paint: '#c0392b'}
-# A game in play, for the list of games and the setup page.
-preview:
-  - {position: g7, piece: stone, color: white}
-  - {position: i7, piece: stone, color: white}
-  - {position: e5, piece: stone, color: white}
-  - {position: h10, piece: stone, color: white}
-  - {position: d7, piece: stone, color: black}
-  - {position: f4, piece: stone, color: black}
-  - {position: j4, piece: stone, color: black}
-  - {position: e9, piece: stone, color: black}

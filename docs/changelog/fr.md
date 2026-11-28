@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.156.0 - 2026-11-28
+
+### Bingle Core 0.156.0
+- Les jeux qui commencent vides envoient à chaque client une position d'exemple en cours de partie (API 1.31.0)
+
 ## 0.155.2 - 2026-11-28
 
 ### Bingle Core 0.155.2

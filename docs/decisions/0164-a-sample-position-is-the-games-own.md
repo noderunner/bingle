@@ -1,0 +1,32 @@
+# 0164. A sample position is the game's own
+
+Status: accepted (2026-11-28), for #361, by the maintainer's answer there ("Go with option #1"). It amends the
+`preview` row of the audit in [ADR 0124](0124-the-server-says-what-things-are-clients-decide-how-they-look.md).
+
+## Context
+
+ADR 0124 moved a game's sample position, its `preview`, from the definition to the web page's `web.yaml`, as
+appearance. `docs/api.md` and the API's schema kept `preview` in `GET /game-defs/{id}`, so for 25 public games that
+start with an empty board the API promised a sample and sent none, and a client other than the page had nothing to
+draw a picture of the game from (bingle-3d #68).
+
+## Decision
+
+A sample position is pieces on squares in colors: it says what the game looks like in play, and holds no paint
+(ADR 0154). It is meaning, not appearance. It goes back into the game's definition, as `preview`, where the
+catalog checks its pieces and colors and a smaller variant inherits it (a square its board lacks is left out). The API
+sends it as documented, and the web page reads it from the game info like every other client.
+
+The web file no longer carries one for a public game. `look.File` still reads a `preview` there, so that a game whose
+file has not moved it (the private overlay's Yinsh) is drawn as before: the page uses the definition's preview where
+there is one, and the file's only where there is none. `tests/look` refuses it in every public game's file, and the
+fallback goes when the overlay has followed. A pack's game carries a preview the same way, as it is the definition's
+own field, checked by the same loader.
+
+`version.API` moves by a minor version, as the API now sends an optional field it documented.
+
+## Consequences
+
+- Every public game that had a sample in its web file has it in its definition. `TestNoDefinitionCarriesItsLook` no
+  longer lists `preview`, and a new test holds the API's game info to sending it for each.
+- A client draws a sample from the API alone, or its own.

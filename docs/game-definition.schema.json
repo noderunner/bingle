@@ -963,7 +963,7 @@
           "type": "object"
         },
         "preview": {
-          "description": "Preview is a sample of a game in play, drawn in the list of games and on the setup page in place of an empty start (Gomoku, Hex, ...). Like setup, entries on one square stack from the bottom up. A square the board does not have (a smaller variant of the game) is left out.",
+          "description": "Preview is a sample of a game in play, for a picture of a game that starts empty (Gomoku, Hex, ...): the list of games and the setup page draw it, and the API sends it to every client (ADR 0164). It is pieces and colors, never paint. Like setup, entries on one square stack from the bottom up. A square the board does not have (a smaller variant of the game) is left out.",
           "items": {
             "$ref": "#/$defs/SetupEntry"
           },
