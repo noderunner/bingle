@@ -58,6 +58,10 @@ type moveInProgress struct {
 	capturedStr *string
 	capturesStr []string
 	pieSwap     bool
+
+	// chargeClock
+	charged   *GameClock
+	clockJSON *string
 }
 
 // applyAndRecordAs is applyAndRecord; how marks a move the server played on
@@ -89,29 +93,10 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 	}
 	factsJSON, capturedStr, capturesStr, pieSwap := mp.factsJSON, mp.capturedStr, mp.capturesStr, mp.pieSwap
 
-	// The clock of the seat to move has been running since the game row was
-	// last touched (its updated_at, which every turn change bumps): charge it
-	// in the transaction that records the move, so the two cannot disagree.
-	var clockJSON *string
-	charged := parseGameClock(game.Clock)
-	if charged != nil {
-		if started, ok := parseTimestamp(game.UpdatedAt); ok {
-			charged.charge(player.Seat, m.now().Sub(charged.startedAt(m.turnStart(started))))
-		}
-		if earnsIncrement(how, result.GameEnded, pieSwap, player.Seat, result.NextImpulseSeat) {
-			charged.gain(player.Seat)
-		}
-		if pieSwap {
-			// Each player's time moves with them to the other seat.
-			charged.swapSeats()
-		}
-		charged.start(m.now())
-		stored, err := charged.marshal()
-		if err != nil {
-			return MoveOutcome{}, err
-		}
-		clockJSON = &stored
+	if err := m.chargeClock(game, player, how, mp); err != nil {
+		return MoveOutcome{}, err
 	}
+	charged, clockJSON := mp.charged, mp.clockJSON
 
 	recorded, err := m.store.RecordMove(ctx, game.ID, store.MoveInput{
 		Seat:                player.Seat,
@@ -402,5 +387,35 @@ func (m *Manager) moveDetails(compiled *catalog.CompiledGame, mp *moveInProgress
 	// disagree.
 	pieSwap := isPieSwap(compiled, result.Move)
 	mp.factsJSON, mp.capturedStr, mp.capturesStr, mp.pieSwap = factsJSON, capturedStr, capturesStr, pieSwap
+	return nil
+}
+
+// chargeClock charges the mover's game clock for the move, when the game has one.
+func (m *Manager) chargeClock(game store.Game, player store.Player, how moveHow, mp *moveInProgress) error {
+	result, pieSwap := mp.result, mp.pieSwap
+	// The clock of the seat to move has been running since the game row was
+	// last touched (its updated_at, which every turn change bumps): charge it
+	// in the transaction that records the move, so the two cannot disagree.
+	var clockJSON *string
+	charged := parseGameClock(game.Clock)
+	if charged != nil {
+		if started, ok := parseTimestamp(game.UpdatedAt); ok {
+			charged.charge(player.Seat, m.now().Sub(charged.startedAt(m.turnStart(started))))
+		}
+		if earnsIncrement(how, result.GameEnded, pieSwap, player.Seat, result.NextImpulseSeat) {
+			charged.gain(player.Seat)
+		}
+		if pieSwap {
+			// Each player's time moves with them to the other seat.
+			charged.swapSeats()
+		}
+		charged.start(m.now())
+		stored, err := charged.marshal()
+		if err != nil {
+			return err
+		}
+		clockJSON = &stored
+	}
+	mp.charged, mp.clockJSON = charged, clockJSON
 	return nil
 }
