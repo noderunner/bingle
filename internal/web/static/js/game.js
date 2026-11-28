@@ -338,10 +338,10 @@ async function refreshGame() {
 	await loadPosition();
 }
 
-/** Actions that stay a click even when nothing else is left. Done confirms a Move. */
+/** Actions that stay a click even when nothing else is left: those of a panel, and those the game's page script names (Cthulhu Wars' Done, which confirms a Move). */
 function manualActions() {
 	const rv = rulesetView() || {};
-	return [...(rv.panel_actions || []), ...(rv.stage === "moving" ? ["done"] : [])];
+	return [...(rv.panel_actions || []), ...(page().manualActions ? page().manualActions(rv) : [])];
 }
 
 /** Where the builder's gestures were made: the same position loaded again keeps them. */
@@ -654,6 +654,10 @@ const neutralTip = ask("neutralTip", null);
 const heldPrefix = () => page().heldPrefix || "";
 const isHeld = (piece) => !!heldPrefix() && String(piece).startsWith(heldPrefix());
 const heldPiece = (type) => heldPrefix() + type;
+// A game whose impulse gathers units from any areas and sends them into one
+// together (Cthulhu Wars' Move, ADR 0100) says how through its page script's
+// groupMove; on any other map a unit moves alone.
+const groupMove = () => page().groupMove || null;
 const hasEmergence = ask("hasEmergence", false);
 
 function isLive() {
@@ -1123,32 +1127,29 @@ function tokenSteps(b, pos, piece) {
 	return null;
 }
 
-// ---- the queue of a Move ------------------------------------------------------
-// Units of a Move are gathered here, from one area, and sent together when the
-// player clicks their destination: one go or leave for each, which the rules judge
-// as they do any other. Nothing reaches the server until then.
+// ---- the queue of a group move ------------------------------------------------
+// In a game whose page script has a groupMove, units are gathered here, from any
+// areas, and sent together when the player clicks their destination: one
+// selection for each, which the rules judge as they do any other. Nothing
+// reaches the server until then. The page script reads the game's notation and
+// view: which selections move a unit, what each costs, how many units of a kind
+// may go, and what a group pays together.
 
-/** The moves of units on offer: {piece, from, to, notation}. */
+/** The moves of units on offer: {piece, from, to, cost, notation}. */
 function queueMoves() {
-	const stage = (rulesetView() || {}).stage;
-	if (!isMyImpulse() || (stage !== "turn" && stage !== "moving")) return [];
+	const gm = groupMove();
+	const rv = rulesetView() || {};
+	if (!gm || !isMyImpulse() || !gm.gathers(rv)) return [];
 	const out = [];
 	for (const m of activeBuilder().moves) {
-		const found = /^(go|leave):([^@]+)@([^>]+)>(.+)$/.exec(m.notation || "");
-		if (found) out.push({ piece: found[1] === "leave" ? heldPiece(found[2]) : found[2], from: found[3], to: found[4], notation: m.notation });
-		// A unit put on the Gate of the area it stands in goes nowhere, for free.
-		const onto = /^control:([^@]+)@(.+)$/.exec(m.notation || "");
-		if (onto) out.push({ piece: onto[1], from: onto[2], to: onto[2], notation: m.notation, free: true });
+		const st = gm.step(m.notation || "", rv);
+		if (st) out.push({ ...st, notation: m.notation });
 	}
 	return out;
 }
 
-/** The Power one step costs. Nearly every step costs 1, and the server names the rest. */
-function stepCost(mv) {
-	if (mv.free) return 0;
-	const cost = ((rulesetView() || {}).move_costs || {})[`${plainPiece(mv.piece)}|${mv.from}|${mv.to}`];
-	return cost === undefined ? 1 : cost;
-}
+/** What one unit's step costs. */
+const stepCost = (mv) => mv.cost;
 
 /** The key of a queued unit: the area it leaves and its piece. */
 function queueKey(from, piece) {
@@ -1179,15 +1180,23 @@ function queueCost(moves = queueMoves()) {
 	return queuedUnits().reduce((sum, u) => sum + (unitCost(moves, u.piece, u.from) || 0), 0);
 }
 
-function powerOf(seat) {
+/** A seat's counter in the view, by id: {id, label, value}. */
+function counterOf(seat, id) {
 	const counters = ((((rulesetView() || {}).seats || {})[String(seat)] || {}).counters || []);
-	return (counters.find((c) => c.id === "power") || { value: 0 }).value;
+	return counters.find((c) => c.id === id) || { id, label: id, value: 0 };
 }
+
+function powerOf(seat) {
+	return counterOf(seat, "power").value;
+}
+
+/** What the seat on impulse has to pay for a group move with: the counter its page script names. */
+const groupPurse = () => counterOf(S.game.impulse_seat, groupMove().counter);
 
 /**
  * The areas every unit of the queue can reach and the player can pay to send them to.
- * The units may stand in different areas (a Move gathers them from wherever they are);
- * each moves once, into an area next to its own. `extra` is a {from, piece} to try with them.
+ * The units may stand in different areas (a group gathers them from wherever they are);
+ * each moves once. `extra` is a {from, piece} to try with them.
  */
 function queueDestinations(extra = null) {
 	const moves = queueMoves();
@@ -1197,14 +1206,11 @@ function queueDestinations(extra = null) {
 	if (!units.length) return out;
 	const places = new Set(moves.filter((m) => m.from === units[0].from && m.piece === units[0].piece).map((m) => m.to));
 	for (const to of places) {
-		// Stepping off a Gate or onto one where it stands is for one unit alone.
-		if (units.length > 1 && units.some((u) => u.from === to)) continue;
-		// A surcharge (the Ice Age) is paid once in a Move.
-		const costs = units.map((u) => moves.find((m) => m.piece === u.piece && m.from === u.from && m.to === to)).map((m) => (m ? stepCost(m) : null));
-		if (costs.includes(null)) continue;
-		const dear = costs.filter((c) => c > 1).length;
-		const total = costs.reduce((a, c) => a + c, 0) - Math.max(0, dear - 1);
-		if (total <= powerOf(S.game.impulse_seat)) out.add(to);
+		const steps = units.map((u) => moves.find((m) => m.piece === u.piece && m.from === u.from && m.to === to));
+		if (steps.includes(undefined)) continue;
+		// What the units pay together is the game's to say, and whether they may go together at all.
+		const total = groupMove().total(steps);
+		if (total !== null && total <= groupPurse().value) out.add(to);
 	}
 	return out;
 }
@@ -1217,11 +1223,11 @@ function queueTakes(pos, piece) {
 	if (cost === null) return false;
 	const q = S.moveQueue;
 	if (S.tut && !tutorialWantsUnit(pos, piece)) return false;
-	if (!q) return cost <= powerOf(S.game.impulse_seat);
+	if (!q) return cost <= groupPurse().value;
 	// A unit from any area joins, as long as some area is still in reach of them all.
 	const have = q.units.get(queueKey(pos, piece)) || 0;
-	const stack = ((rulesetView() || {}).move_stacks || {})[`${piece}|${pos}`] || 0;
-	if (have >= stack || queueCost(moves) + cost > powerOf(S.game.impulse_seat)) return false;
+	const room = groupMove().room(rulesetView() || {}, piece, pos);
+	if (have >= room || queueCost(moves) + cost > groupPurse().value) return false;
 	return queueDestinations({ from: pos, piece }).size > 0;
 }
 
@@ -1279,7 +1285,8 @@ function moveQueueDisplay() {
 		if (n > 1) icon.append(h("span", { class: "queue-count" }, String(n)));
 		wrap.append(icon);
 	}
-	wrap.append(h("span", { class: "queue-cost", id: "move-queue-cost", title: tr("game.move_cost") }, statIcon("power", tr("game.power"), 16), String(queueCost())));
+	const purse = groupPurse();
+	wrap.append(h("span", { class: "queue-cost", id: "move-queue-cost", title: tr("game.move_cost") }, statIcon(purse.id, purse.label || purse.id, 16), String(queueCost())));
 	return wrap;
 }
 
@@ -3643,7 +3650,6 @@ function seatCardsView() {
 const enhancedUnits = (...args) => (seatCardsView().enhancedUnits ? seatCardsView().enhancedUnits(...args) : null);
 const factionCards = (...args) => (seatCardsView().factionCards ? seatCardsView().factionCards(...args) : null);
 const neutralCard = (...args) => (seatCardsView().neutralCard ? seatCardsView().neutralCard(...args) : null);
-const orderLine = (...args) => (seatCardsView().orderLine ? seatCardsView().orderLine(...args) : null);
 const roundBar = (...args) => (seatCardsView().roundBar ? seatCardsView().roundBar(...args) : null);
 const unitInfoCard = (...args) => (seatCardsView().unitInfoCard ? seatCardsView().unitInfoCard(...args) : null);
 const unitTip = (...args) => (seatCardsView().unitTip ? seatCardsView().unitTip(...args) : null);
@@ -4449,11 +4455,6 @@ function moveBar() {
 			// The cards and the boxes of the board are chosen where they are drawn.
 			if (rv && rv.panel_actions && rv.panel_actions.some((p) => id.startsWith(p))) continue;
 			const def = actionDef(id);
-			// The direction of play is shown as the order it makes.
-			if ((id === "cw" || id === "ccw") && rv && rv.stage === "direction" && rv.order) {
-				group.append(directionButton(id, rv));
-				continue;
-			}
 			let label = def ? def.label : (rv && rv.labels && rv.labels[id]) || id;
 			if (id === "done" && rv && rv.reaction && rv.reaction.seat === acting) {
 				label = tr("move.pass_reaction", { ability: rv.reaction.ability });
@@ -4568,11 +4569,11 @@ function moveBar() {
 function backButton() {
 	if (inAnalysis() || !isLive() || !S.me.seat || !S.me.name || S.busy) return null;
 	if (!S.pending && !canUndo()) return null;
-	// Stepping off a Gate in place is free and needs no confirming: putting the
-	// unit back is the way back, and nothing offers to take it back.
+	// A selection another one undoes (Cthulhu Wars' stepping off a Gate in place,
+	// which putting the unit back undoes) is taken back that way, and the game's
+	// page script names it.
 	const last = S.pending ? { notation: pendingSelections().at(-1), seat: S.me.seat } : S.moves[S.moves.length - 1];
-	const off = last && /^leave:[^@]+@([^>]+)>(.+)$/.exec(last.notation || "");
-	if (off && off[1] === off[2] && last.seat === S.me.seat) return null;
+	if (last && last.seat === S.me.seat && page().noBack && page().noBack(last.notation || "")) return null;
 	if (S.pending) return h("button", { id: "back", class: "ghost", onclick: goBack, title: tr("move.take_back_part") }, tr("move.back"));
 	return h("button", { id: "back", class: "ghost", onclick: goBack, title: tr("move.take_back_step") }, tr("move.back"));
 }
@@ -4611,23 +4612,6 @@ function plainActionButton(id, def, label) {
 	return button;
 }
 const unitButton = (...args) => (actionListView().unitButton ? actionListView().unitButton(...args) : null);
-
-
-/** One of the two directions of play, spelled out as who plays after whom. */
-function directionButton(id, rv) {
-	const cw = id === "cw";
-	return h(
-		"button",
-		{
-			id: `action-${id}`,
-			class: "direction-button",
-			"data-action": id,
-			onclick: () => chooseAction(id),
-		},
-		h("span", { class: "dir-head" }, h("span", { class: "dir-glyph", "aria-hidden": "true" }, cw ? "↻" : "↺"), h("strong", {}, cw ? tr("move.clockwise") : tr("move.counter_clockwise"))),
-		orderLine(cw ? rv.order.cw : rv.order.ccw)
-	);
-}
 
 // carryDisplay draws the picked-up pieces in drop order (bottom of the
 // carried group first), dimming those already dropped.
@@ -6172,13 +6156,14 @@ function tutorialCanUndo() {
 /** The units the step asks the learner to move together next (see scriptedMoveGroup). */
 function tutorialMoveGroup() {
 	const p = tutorialState();
-	if (tutorialLookingBack() || !p.next || p.next.who !== "learner") return [];
-	return scriptedMoveGroup((S.tut.doc.steps || [])[p.step] || {}, p.next.index);
+	const gm = groupMove();
+	if (!gm || tutorialLookingBack() || !p.next || p.next.who !== "learner") return [];
+	return scriptedMoveGroup((S.tut.doc.steps || [])[p.step] || {}, p.next.index, (notation) => gm.step(notation, rulesetView() || {}));
 }
 
 /** Whether the step wants one more of this unit from this area, among those gathered already. */
 function tutorialWantsUnit(pos, piece) {
-	const wanted = tutorialMoveGroup().filter((m) => m.from === pos && (m.leaving ? heldPiece(m.piece) : m.piece) === piece);
+	const wanted = tutorialMoveGroup().filter((m) => m.from === pos && m.piece === piece);
 	return wanted.length > ((S.moveQueue && S.moveQueue.units.get(queueKey(pos, piece))) || 0);
 }
 

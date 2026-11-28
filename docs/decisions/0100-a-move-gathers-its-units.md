@@ -44,3 +44,10 @@ one step at a time.
 - A step can still be refused in one case the page doesn't count: several Cultists on one Shantak's free seat, with too little
   Power for the rest.
 - A tutorial's step is a single move, so it takes one unit at a time.
+
+## Addendum (2026-11-28): the queue is the page's, its rules the game's
+
+The queue stays in the shared page as a group move any game may use, and what it knows of Cthulhu Wars' rules (the
+notation of a unit's step, `move_costs` and `move_stacks`, the Ice Age paid once, a group of one onto or off a Gate where
+it stands, Done waiting for a click) is the game's page script's `groupMove`, `noBack` and `manualActions`, in the private
+overlay (ADR 0124, ADR 0127; `docs/ui.md`). So are the buttons of the direction of play, which its `actionList` draws.

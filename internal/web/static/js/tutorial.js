@@ -121,23 +121,18 @@ export function pagePart(part, learner) {
 	return { selector: where.seat ? where.seat(n) : where.selector, pane: where.pane || null, openSeat: where.open ? n : null };
 }
 
-/** The unit a move of the map sends where: {piece, from, to, leaving}, or null for any other move. */
-function unitMove(notation) {
-	const found = /^(go|leave):([^@]+)@([^>]+)>(.+)$/.exec(notation || "");
-	return found ? { piece: found[2], from: found[3], to: found[4], leaving: found[1] === "leave" } : null;
-}
-
 /**
  * The units the script moves together from here: the moves of the step from
  * `index` on that send a unit into the same area, from wherever it stands, up to
  * the first that does something else or goes elsewhere. The learner gathers them
  * on the map and clicks their destination, as in any game, so they count as one
- * thing to do.
+ * thing to do. `unitStep(notation)` is the unit a selection moves, {piece, from,
+ * to}, or null: the game's page script reads its notation (groupMove).
  */
-export function scriptedMoveGroup(step, index) {
+export function scriptedMoveGroup(step, index, unitStep) {
 	const group = [];
 	for (const notation of (step.play || []).slice(index)) {
-		const mv = unitMove(notation);
+		const mv = unitStep(notation);
 		if (!mv || (group.length && mv.to !== group[0].to)) break;
 		group.push({ ...mv, notation });
 	}

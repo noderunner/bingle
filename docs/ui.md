@@ -985,10 +985,12 @@ and its `cw-*.js`; Hive's tiles, Onitama's Move cards and Nyet!'s pictures) have
 | `battles(ctx)`, `seatCards(ctx)`, `actionList(ctx)` | `game.js`: factories given the page's parts (`viewContext`) that draw the battles and awakenings, the seats' cards, and the action buttons with their costs |
 | `heldPrefix`, `tokenActions`, `unitAction(id)` | `game.js`, the units on a map: the prefix of the piece value of a unit that holds a place (Cthulhu Wars' `gate:`); the actions a click on a token stands for, `{through: [action], inArea: {action: unit type}}`; the unit an action brings on, `{kind, type}` or `null`, whose button `actionList`'s `unitButton` draws |
 | `reactionHelp()`, `endReasons`, `drawnMessage(reason, detail)`, `actionLabel(id, label, rv, seat)`, `battleOption` | `game.js`: the reaction help, the game-over line, a button's label, an option's name, in the game's words |
+| `groupMove` | `game.js`, a group move: units gathered from any areas on a map and sent into one together, a selection each (Cthulhu Wars' Move, ADR 0100). `counter` is the id of the seat's counter they are paid from; `gathers(view)` whether the seat on impulse gathers units now; `step(notation, view)` the unit a selection moves, `{piece, from, to, cost}` (`from` is `to` for one that stays in its area), or `null`; `room(view, piece, from)` how many units of that piece there may go; `total(steps)` what the steps into one area cost together, or `null` when they cannot go together. Without it a unit moves alone |
+| `noBack(notation)`, `manualActions(view)` | `game.js`: a selection Back is not offered for, because another selection undoes it (stepping off a Gate in place); the actions that stay a click even when they are all that is left (Done, which confirms a Move) |
 
 No shared file imports a game's script, tests a game's id or uses its words: a game without a script is drawn
-without these parts, with a plain button for each action. One mechanism still reads Cthulhu Wars' rules: the queue of
-units that move together, which reads its notation (`go:`, `leave:`, `control:`) and the view's Power, costs and stacks.
+without these parts, with a plain button for each action, and `tests/look` keeps the words of Cthulhu Wars' units,
+Move and direction of play out of the shared scripts.
 
 The schema is `internal/web/look`: a game's module loads the file with `look.MustLoad`, which
 refuses an unknown key, and `tests/look` holds every shipped file to its games with `look.Check`.

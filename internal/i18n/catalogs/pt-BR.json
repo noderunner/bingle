@@ -1073,7 +1073,6 @@
 	"game.unit_from": "{unit} de {area}",
 	"game.take_out": "Tirar {what} desta jogada",
 	"game.move_cost": "Quanto custa esta jogada",
-	"game.power": "Poder",
 	"game.holding_place": "{unit} (guardando o lugar)",
 	"game.nothing_to_analyze": "Não há nada para analisar a partir desta posição.",
 	"game.no_moves_found": "Nenhuma jogada encontrada nesse texto.",
@@ -1360,8 +1359,6 @@
 	"move.submit": "Enviar",
 	"move.take_back_part": "Desfazer a última parte desta jogada (Backspace)",
 	"move.take_back_step": "Desfazer o último passo desta vez (Backspace)",
-	"move.clockwise": "Sentido horário",
-	"move.counter_clockwise": "Sentido anti-horário",
 	"move.carrying": "carregando {n}, faltam {left} para soltar",
 	"move.carry_left": "{n} para soltar",
 
