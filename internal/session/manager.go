@@ -30,6 +30,7 @@ import (
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/metrics"
 	"github.com/noderunner/bingle/internal/repro"
+	"github.com/noderunner/bingle/internal/session/roomcode"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/trace"
 )
@@ -263,8 +264,7 @@ func (m *Manager) lockRoom(ctx context.Context, roomCode string) (unlock func())
 	return roomMu.Unlock
 }
 
-// canonRoom normalizes a user-typed room code: codes are generated in upper
-// case, so lookups ignore case and surrounding whitespace.
+// canonRoom normalizes a user-typed room code (see roomcode.Canon).
 func canonRoom(code string) string {
-	return strings.ToUpper(strings.TrimSpace(code))
+	return roomcode.Canon(code)
 }
