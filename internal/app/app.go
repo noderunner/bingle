@@ -4,7 +4,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,10 +17,8 @@ import (
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/botladder"
-	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/config"
-	"github.com/noderunner/bingle/internal/cpu"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/engine/wasmrules"
 	"github.com/noderunner/bingle/internal/envs"
@@ -33,7 +30,6 @@ import (
 	"github.com/noderunner/bingle/internal/mcpserver"
 	"github.com/noderunner/bingle/internal/metrics"
 	"github.com/noderunner/bingle/internal/pack"
-	"github.com/noderunner/bingle/internal/repro"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/translate"
@@ -153,6 +149,7 @@ func WithJournal(db *journal.DB, slower time.Duration) Option {
 // and registers every built-in game module into it, and mounts all routes.
 // If any module fails to register, New returns that error instead of a
 // usable *App — the server refuses to start rather than serve a broken game.
+// Each step is in start.go; a step that fails closes the store here.
 func New(cfg config.Config, opts ...Option) (*App, error) {
 	// The options come first, so the store is recording and logging from its
 	// very first statement: the schema migration and the game versions
@@ -162,35 +159,19 @@ func New(cfg config.Config, opts ...Option) (*App, error) {
 		opt(a)
 	}
 
-	st, err := store.Open(cfg.DBPath)
+	st, err := a.openStore(cfg)
 	if err != nil {
 		return nil, err
 	}
-	// Every statement in internal/store is recorded, and the registry asks
-	// the store about the file, its pages and its tables when it is gathered.
-	st.SetMetrics(a.metrics)
-	a.metrics.SetDBSource(func() metrics.DBSnapshot { return st.Snapshot(context.Background()) })
-
-	cat := catalog.NewCatalog()
-	for _, mod := range BuiltinModules() {
-		if err := cat.RegisterModule(mod); err != nil {
-			_ = st.Close()
-			return nil, fmt.Errorf("app: registering %q: %w", mod.ID, err)
-		}
-	}
-	if err := a.loadPacks(cfg.Packs, cat); err != nil {
+	cat, err := a.loadGames(cfg)
+	if err != nil {
 		_ = st.Close()
 		return nil, err
 	}
-	if cfg.ClientBuilds != "" {
-		if a.clientBuilds, err = clientbuilds.Load(cfg.ClientBuilds, version.API, a.log); err != nil {
-			a.closeWasm()
-			_ = st.Close()
-			return nil, fmt.Errorf("app: BINGLE_CLIENT_BUILDS: %w", err)
-		}
-		for _, b := range a.clientBuilds.Builds() {
-			a.log.Info("client build on offer", "platform", b.Platform, "version", b.Version, "file", b.File)
-		}
+	if err := a.loadClientBuilds(cfg); err != nil {
+		a.closeWasm()
+		_ = st.Close()
+		return nil, err
 	}
 	// The packs' rules go with the store on any error from here on.
 	started := false
@@ -200,51 +181,9 @@ func New(cfg config.Config, opts ...Option) (*App, error) {
 		}
 	}()
 
-	// What was stored under a game's former id moves to its id now, before
-	// anything reads it (catalog.Module.Formerly).
-	if err := renameGames(st, cat, a.log); err != nil {
+	if err := prepareStore(st, cat, a.log); err != nil {
 		_ = st.Close()
 		return nil, err
-	}
-
-	if err := recordGameVersions(st, cat); err != nil {
-		_ = st.Close()
-		return nil, err
-	}
-
-	// A game whose rules changed form converts its stored positions once.
-	if ups := cat.Upgrades(); len(ups) > 0 {
-		ids := make([]string, 0, len(ups))
-		for id := range ups {
-			ids = append(ids, id)
-		}
-		slices.Sort(ids)
-		n, err := st.UpgradeStates(context.Background(), ids, func(def string, doc []byte) ([]byte, bool) {
-			base, _, _ := strings.Cut(def, catalog.DerivedSep)
-			if up, ok := ups[base]; ok {
-				return up(doc)
-			}
-			return doc, false
-		})
-		if err != nil {
-			_ = st.Close()
-			return nil, err
-		}
-		if n > 0 {
-			a.log.Info("converted stored positions to their games' current rules", "positions", n)
-		}
-	}
-
-	// Retired games stay readable; any still being played end now, with no
-	// result (docs/history/game-plugins-plan.md, ADR 0076).
-	for _, r := range RetiredGames {
-		cat.Retire(r.ID, r.Name)
-	}
-	if n, err := st.EndRetiredGames(context.Background(), cat.RetiredIDs()); err != nil {
-		_ = st.Close()
-		return nil, err
-	} else if n > 0 {
-		a.log.Info("ended the unfinished games of retired games", "games", n, "retired", cat.RetiredIDs())
 	}
 	// A pack that is gone leaves its games as records, after the retired
 	// games have been ended: its unfinished games wait for it rather than
@@ -254,112 +193,30 @@ func New(cfg config.Config, opts ...Option) (*App, error) {
 		return nil, err
 	}
 
-	manager := session.NewManager(st, cat)
-	manager.SetBrand(cfg.Brand.DisplayName())
-	manager.SetLogger(a.log)
-	manager.SetMetrics(a.metrics)
-	manager.SetConnectionTimes(session.ConnectionTimes(cfg.Connection))
-	if w := repro.NewWriter(cfg.Debug.Dir, version.Engine, a.log); w != nil {
-		// A bundle carries the full position, so it goes to a directory of
-		// its own and never to the log stream (ADR 0063). The move funnel
-		// writes them, and so does a batch, which plays hundreds of games
-		// with nobody watching.
-		manager.SetRepro(w)
-		batch.SetRepro(w)
-		a.log.Info("repro bundles are on", "dir", w.Dir())
-	}
-	manager.SetDebug(session.DebugOptions{
-		Games:    cfg.Debug.Games,
-		Room:     cfg.Debug.Room,
-		Secrets:  cfg.Debug.Secrets,
-		Paranoid: cfg.Debug.Paranoid,
-	})
-	// Moves stored before impulses were counted get their plies (ADR 0114).
-	if err := manager.RegroupMoves(context.Background()); err != nil {
-		_ = st.Close()
-		return nil, err
-	}
-	a.metrics.SetBotNodeSource(bots.NodeCounts)
-	batch.SetMetrics(a.metrics)
-	// What background work leaves for live play (ADR 0162), set before the
-	// batches and the ladder take their default workers from it.
-	live := cfg.LiveCPUs
-	if live <= 0 {
-		live = cpu.DefaultReserve(cpu.Shared().Size())
-	}
-	cpu.Shared().SetReserve(live)
-	cpu.Shared().SetMetrics(a.metrics)
-
-	a.store = st
-	a.catalog = cat
-	a.manager = manager
-	a.envs = envs.NewManager(cat)
-	a.batches = batch.NewManager(st, cat, batch.WithLimits(batch.Limits{
-		Ceilings: batch.Ceilings{
-			Workers: cfg.Batch.Workers, MCTSIterations: cfg.Batch.MCTSIterations, MinimaxNodes: cfg.Batch.MinimaxNodes,
-			MaxPlies: cfg.Batch.MaxPlies, Games: cfg.Batch.Games, EventGames: cfg.Batch.EventGames, Minutes: int(cfg.Batch.Time / time.Minute),
-		},
-		Queue: cfg.Batch.Queue, QueuedPerPlayer: cfg.Batch.QueuedPerPlayer, StoredPerPlayer: cfg.Batch.StoredPerPlayer, GamesPerDay: cfg.Batch.GamesPerDay,
-	}))
-	a.publicURL = cfg.PublicURL
-	a.brand = cfg.Brand
-	a.changelog = cfg.Changelog
-	a.apiDocs = cfg.APIDocs
-	a.apiSchema = cfg.APISchema
-	a.changelogs = map[string]string{}
-	for code, text := range cfg.Changelogs {
-		a.changelogs[code] = text
-	}
-	if name := cfg.Brand.DisplayName(); name != config.DefaultBrandName {
-		a.changelog = strings.ReplaceAll(a.changelog, config.DefaultBrandName, name)
-		for code, text := range a.changelogs {
-			a.changelogs[code] = strings.ReplaceAll(text, config.DefaultBrandName, name)
-		}
-	}
-	a.rtc = api.RTCConfig{Stun: cfg.RTCStun, TurnURLs: cfg.RTCTurnURLs, TurnSecret: cfg.RTCTurnSecret}
-	caps, err := auth.NewCaps(context.Background(), st, cfg.AuthMode, cfg.CapsFile)
+	manager, err := a.newManager(cfg, st, cat)
 	if err != nil {
 		_ = st.Close()
 		return nil, err
 	}
-	a.caps = caps
-	manager.SetMayEnterTournament(caps.MayEnterTournament)
-	manager.SetMayModerate(caps.MayModerate)
-	a.accounts = auth.NewAccounts(st, auth.AccountOptions{Brand: cfg.Brand.DisplayName(), Mailer: manager, Log: a.log, Signup: cfg.Signup, SessionIdle: cfg.SessionIdle, SessionMax: cfg.SessionMax, Argon2: a.argon2,
-		LoginsPerMinute: caps.Limit(auth.ClassGuest, auth.LimitLogin)})
-	if a.translator, err = enableTranslate(cfg.Translate, a.metrics, a.log); err != nil {
+	a.setUpBackgroundWork(cfg)
+	a.setUpServices(cfg, st, cat, manager)
+	a.setUpPresentation(cfg)
+	if err := a.setUpAccounts(cfg, st, manager); err != nil {
 		_ = st.Close()
 		return nil, err
 	}
-	if a.translator != nil {
-		manager.EnableTranslate(a.translator, caps.MayTranslate, caps.AllowTranslation)
+	if err := a.setUpTranslation(cfg, manager); err != nil {
+		_ = st.Close()
+		return nil, err
 	}
-	a.guests = auth.NewResolver(st, auth.Options{Transport: a.transport, Idle: cfg.GuestIdle, Log: a.log, Accounts: a.accounts,
-		OIDC: auth.NewOIDC(cfg.PublicURL, cfg.OIDC), Caps: caps, Translation: a.translator != nil, Certificate: a.certificate})
-
+	a.setUpGuests(cfg, st)
 	if err := enableNotify(manager, cfg, a.log); err != nil {
 		_ = st.Close()
 		return nil, err
 	}
-	// An empty server gets its first administrator (ADR 0068).
-	seeded, err := a.accounts.SeedAdmin(context.Background(), auth.SeedOptions{
-		Handle: cfg.AdminHandle, Email: cfg.SeedAdminEmail(), Password: cfg.AdminPassword.Reveal(), Deterministic: cfg.SeedPasswordDeterministic()})
-	if err != nil {
+	if err := a.seedAdmin(cfg); err != nil {
 		_ = st.Close()
 		return nil, err
-	}
-	a.seeded = seeded
-	// BINGLE_DEV (loopback only) gives the first administrator a known API
-	// token, so CI can drive a closed server.
-	if cfg.Dev {
-		handle := cfg.AdminHandle
-		if handle == "" {
-			handle = "admin"
-		}
-		if err := a.accounts.SeedDevToken(context.Background(), handle); err != nil && !errors.Is(err, store.ErrNotFound) {
-			_ = st.Close()
-			return nil, err
-		}
 	}
 
 	a.router = a.newRouter()
