@@ -19,8 +19,8 @@ On the page, a translated line is marked *Translated from …* with **Show origi
 - A reader who arrives later has the **latest 20 lines** without one asked for when their socket opens (and when their
   page reads the history).
 - **Direct messages** between friends are put into the language of the one they are written to, while their socket
-  is open, and arrive as `dm-translation` events. Their translations live **in memory only**, with the messages, and
-  are forgotten with them (ADR 0105): they are never stored.
+  is open, and arrive as `dm-translation` events. Their translations are kept with the message
+  (`direct_message_translations`) and deleted with it (ADR 0168).
 - **The writer's limit**: a writer's lines sent to the service, per minute, by class (`translate` in the capabilities
   file: 10 for guests, 30 for accounts). A line over it is shown as written.
 
