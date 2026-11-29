@@ -29,6 +29,9 @@ import (
 
 // Format renders mv.
 func (rs *Ruleset) Format(game *catalog.CompiledGame, mv state.Selection) string {
+	if variantOf(game) == vHarvest {
+		return harvestFormat(mv)
+	}
 	switch mv.Action {
 	case actCastle:
 		if len(mv.To) > 0 && fold(mv.To[0]) == 'c' {
@@ -69,6 +72,9 @@ var (
 
 // Parse reads a move in long or short algebraic notation, or UCI.
 func (rs *Ruleset) Parse(game *catalog.CompiledGame, text string) (state.Selection, error) {
+	if variantOf(game) == vHarvest {
+		return harvestParse(text)
+	}
 	t := strings.TrimSpace(text)
 	t = strings.TrimSpace(strings.TrimSuffix(t, "e.p."))
 	t = strings.TrimRight(t, "+#!?")
@@ -118,6 +124,9 @@ func (rs *Ruleset) Parse(game *catalog.CompiledGame, text string) (state.Selecti
 // its square, or in Chess960, where the king may not move at all, the king
 // and the rook. A drop is the piece in hand and its square.
 func (rs *Ruleset) Gestures(game *catalog.CompiledGame, mv state.Selection) []state.Gesture {
+	if variantOf(game) == vHarvest {
+		return harvestGestures(mv)
+	}
 	pos := func(id board.PositionID) state.Gesture {
 		return state.Gesture{Kind: state.GesturePos, Value: string(id)}
 	}
@@ -137,6 +146,15 @@ func (rs *Ruleset) Gestures(game *catalog.CompiledGame, mv state.Selection) []st
 // Describe labels the decisions for clients.
 func (rs *Ruleset) Describe(game *catalog.CompiledGame) state.RulesetInfo {
 	v := variantOf(game)
+	if v == vHarvest {
+		info := harvestDescribe(game)
+		if st, err := rs.Start(game, 1); err == nil {
+			if moves := rs.Legal(game, st, hBlack); len(moves) > 0 {
+				info.NotationHelp = append(info.NotationHelp, "Example of a legal first move: '"+rs.Format(game, moves[0])+"'.")
+			}
+		}
+		return info
+	}
 	info := state.RulesetInfo{
 		WinRules: []string{
 			"Checkmate the other king to win.",

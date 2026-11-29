@@ -17,3 +17,9 @@ variants:
   chess-crazyhouse:
     display:
       no_hands: false
+  chess-harvest:
+    pieces:
+      reaper: {shape: queen}
+      gravestone: {shape: wall}
+    display:
+      tints: null

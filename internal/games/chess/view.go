@@ -26,6 +26,9 @@ type View struct {
 
 // Redact attaches the derived view: chess has nothing to hide.
 func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, viewer int) *state.BoardState {
+	if variantOf(game) == vHarvest {
+		return harvestRedact(game, st)
+	}
 	d, err := dataOf(st)
 	if err != nil {
 		return st
@@ -79,6 +82,9 @@ var value = [...]float64{0, 1, 3, 3, 5, 9, 0}
 // side (in hand too, in Crazyhouse), with a little for pawns that have come
 // forward. In Antichess, where you win by losing everything, less is more.
 func (rs *Ruleset) Heuristic(game *catalog.CompiledGame, st *state.BoardState, seat int) float64 {
+	if variantOf(game) == vHarvest {
+		return harvestHeuristic(st, seat)
+	}
 	d, err := dataOf(st)
 	if err != nil {
 		return 0

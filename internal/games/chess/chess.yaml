@@ -2,7 +2,7 @@
 id: chess
 name: Chess
 description: 'Checkmate the other king. The classic game of two armies on an 8×8 board, with castling, en passant and promotion.'
-version: 0.3.0
+version: 0.4.0
 engine: ruleset
 rules:
   - 'Chess is played on an 8×8 board. White moves first, then the players take turns. You win by checkmating the other king: attacking it so that no move can save it.'
@@ -106,3 +106,42 @@ variants:
         tabs:
           - {id: rules, title: Rules, file: guide/rules.md}
           - {id: alice, title: Alice, file: guide/alice.md}
+  - id: chess-harvest
+    name: The Final Harvest
+    patch:
+      description: 'Two Reapers in a graveyard. Each moves as a queen and a knight together, and only by capturing: take gravestones to keep moving, and take the other Reaper, or leave it nothing to take, to win.'
+      designers: [Vadrya Pokshtya]
+      params: {variant: harvest}
+      pie_rule: optional
+      seats:
+        - {seat: 1, color: black, label: Black}
+        - {seat: 2, color: blue, label: Blue}
+      extra_colors: [grey]
+      pieces:
+        king: null
+        queen: null
+        rook: null
+        bishop: null
+        knight: null
+        pawn: null
+        reaper:
+          label: Reaper
+          code: R
+          rules: 'Captures like a queen and a knight together, and never moves without capturing.'
+        gravestone:
+          label: Gravestone
+          code: G
+          rules: 'Belongs to nobody, never moves and blocks lines. A Reaper may capture it.'
+      display: null
+      endings:
+        reaper: by taking the other Reaper
+      rules:
+        - 'The Final Harvest, by Vadrya Pokshtya, is played on an 8×8 board with 32 gravestones on squares drawn at random. Each player has one Reaper, which starts off the board.'
+        - 'Black places their Reaper on any empty square, then Blue does the same. Black then makes the first capture, and after that the players take turns.'
+        - 'A Reaper moves only by capturing: a gravestone or the other Reaper, along a rank, file or diagonal as a queen does, or with a knight''s jump. Along a line it takes the first piece in its way and cannot pass it; a knight''s jump goes over anything.'
+        - 'A captured gravestone is removed from the board. Gravestones belong to nobody and never move.'
+        - 'You win at once by capturing the other Reaper, or when the other player has no capture to make on their turn.'
+        - 'With the pie rule, Blue may, instead of placing their Reaper, swap and take Black, with the black Reaper where it stands.'
+      guide:
+        tabs:
+          - {id: harvest, title: The Final Harvest, file: guide/harvest.md}

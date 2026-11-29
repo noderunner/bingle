@@ -76,3 +76,58 @@ func TestWebChessVariants_ClicksOfTheirOwn(t *testing.T) {
 		t.Errorf("uncaught JS exceptions: %v", jsErrors)
 	}
 }
+
+func graves(squares ...string) map[string]any {
+	out := map[string]any{}
+	for _, sq := range squares {
+		out[sq] = piece("grey", "gravestone")
+	}
+	return out
+}
+
+// The Final Harvest is chosen among chess's variants, where its setup names
+// its designer and offers the pie rule unticked; a Reaper is placed by
+// clicking its square and captures by clicking itself and then what it takes.
+func TestWebChessVariants_FinalHarvest(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	ctx, cancel := newChromedpContext(t, 120*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	var jsErrors []string
+	collectJSErrors(ctx, &mu, &jsErrors)
+
+	if err := runSteps(ctx, stepNavigate(baseURL+"/")); err != nil {
+		t.Fatal(err)
+	}
+	card := `.game-card[data-family="chess"]`
+	waitJS(t, ctx, "the card", `document.querySelector('`+card+`')`, 15*time.Second)
+	clickSel(t, ctx, card)
+	waitJS(t, ctx, "the list of variants", `document.querySelector('#setup-variant option[value="chess-harvest"]') !== null`, 10*time.Second)
+	if n := evalInt(t, ctx, `document.querySelectorAll('#setup-designer').length`); n != 0 {
+		t.Errorf("chess credits a designer")
+	}
+	chooseVariant(t, ctx, "chess-harvest")
+	waitJS(t, ctx, "the designer", `(document.getElementById('setup-designer') || {}).textContent === 'Designer: Vadrya Pokshtya'`, 10*time.Second)
+	waitJS(t, ctx, "the pie rule, unticked", `(function () { var b = document.getElementById('option-pie-rule'); return b !== null && !b.checked; })()`, 10*time.Second)
+
+	pieceOn := func(sq, kind string) string {
+		return `(function () { var p = document.querySelector('#board .cell[data-position="` + sq + `"] .piece'); return p && /` + kind + `/.test(p.getAttribute('class') + ' ' + (p.getAttribute('data-piece') || '')); })()`
+	}
+	// Black's Reaper is placed on d4, Blue's goes anywhere, and Black then
+	// takes the gravestone on d5, which nothing can have taken first.
+	chessFrom(t, ctx, baseURL, "chess-harvest", map[string]any{"v": 2,
+		"cells": graves("d5", "a8", "h1", "b7", "g2"),
+		"ext":   map[string]any{"turn": 1},
+	})
+	waitJS(t, ctx, "5 gravestones", `document.querySelectorAll('#board .piece').length === 5`, 15*time.Second)
+	clickCellUntil(t, ctx, "d4", pieceOn("d4", "reaper"), 10*time.Second)
+	waitJS(t, ctx, "both Reapers", `document.querySelectorAll('#board .piece').length === 7`, 15*time.Second)
+	clickCellUntil(t, ctx, "d4", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	clickCellUntil(t, ctx, "d5", pieceOn("d5", "reaper"), 10*time.Second)
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(jsErrors) > 0 {
+		t.Errorf("uncaught JS exceptions: %v", jsErrors)
+	}
+}
