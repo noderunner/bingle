@@ -55,7 +55,6 @@ export async function mountTournaments(host) {
 	mounted = true;
 	clear(host);
 	const body = h("div", { id: "tournament-list" }, h("p", { class: "muted small" }, tr("common.loading")));
-	host.append(h("p", { class: "muted small" }, tr("tourney.about")));
 	const me = await whoAmI();
 	if ((me.caps || []).includes("create_tournament")) {
 		const button = h("button", { type: "button", class: "primary", id: "tournament-new" }, tr("tourney.new"));

@@ -220,7 +220,7 @@ func TestT_PutsValuesInAndFallsBackToEnglish(t *testing.T) {
 }
 
 func TestHTML_EscapesTextAndTheValuesPutIntoMarkup(t *testing.T) {
-	if got := string(HTML("en", "settings.email_note", "brand", "<b>")); !strings.Contains(got, "&lt;b&gt; mails a link") {
+	if got := string(HTML("en", "account.email_note", "brand", "<b>")); !strings.Contains(got, "&lt;b&gt; mails a link") {
 		t.Errorf("text: %s", got)
 	}
 	got := string(HTML("en", "settings.accounts_only_html", "brand", "A&B"))

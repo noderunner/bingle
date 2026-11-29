@@ -32,7 +32,6 @@
 
 			<div role="tabpanel" id="panel-games" aria-labelledby="tab-games">
 				<div id="gallery-view">
-					<p class="muted small">{{t .Lang "home.pick_game"}}</p>
 					<div class="gallery" id="game-gallery"><p class="muted small">{{t .Lang "home.loading_games"}}</p></div>
 				</div>
 
@@ -55,7 +54,6 @@
 					</div>
 					<div role="tabpanel" id="setup-practice" aria-labelledby="setup-tab-practice" hidden>
 		<section class="hidden" id="practice-card">
-						<p class="muted small">{{t .Lang "setup.practice_note"}}</p>
 			<div class="row"><button type="button" class="primary" id="practice-toggle">{{t .Lang "setup.practice_set_up"}}</button></div>
 			<div id="practice-wizard" class="hidden"><div id="practice-body"></div></div>
 			<div id="practice-recent"></div>
@@ -68,7 +66,6 @@
 							<tbody id="setup-deals-list"></tbody>
 						</table>
 						<p class="muted" id="setup-deals-empty" hidden>{{t .Lang "setup.no_deals"}}</p>
-						<p class="muted small">{{t .Lang "setup.deals_note"}}</p>
 					</div>
 					<div role="tabpanel" id="setup-active" aria-labelledby="setup-tab-active" hidden>
 						<ul class="my-games" id="setup-active-list"></ul>
@@ -77,7 +74,6 @@
 					<div class="setup-layout" id="setup-layout" role="tabpanel" aria-labelledby="setup-tab-new">
 						<div class="setup-side">
 							<div class="setup-preview" id="setup-preview"></div>
-							<p class="game-blurb small" id="game-blurb"></p>
 							<div class="variants" id="setup-variants"></div>
 						</div>
 
@@ -115,7 +111,6 @@
 										</select>
 									</label>
 								</div>
-								<span class="small muted">{{t .Lang "setup.bots_note"}}</span>
 							</div>
 
 							<div class="section-head new-only" id="other-options-head"><h3>{{t .Lang "setup.other_options"}}</h3></div>
@@ -134,7 +129,6 @@
 									<option value="86400">{{t .Lang "setup.t_1d"}}</option>
 									<option value="259200">{{t .Lang "setup.t_3d"}}</option>
 								</select>
-								<span class="small muted">{{t .Lang "setup.timeout_note"}}</span>
 							</div>
 
 							<div class="field new-only human-only" id="clock-field" hidden>
@@ -181,37 +175,31 @@
 										<option value="86400">{{t .Lang "setup.t_1d"}}</option>
 									</select>
 								</label>
-								<span class="small muted">{{t .Lang "setup.clock_note"}}</span>
 							</div>
 
 							<div class="field new-only human-only" id="real-time-field">
 								<label class="check"><input type="checkbox" id="real-time" name="real_time"> <span>{{t .Lang "setup.real_time"}}</span></label>
-								<span class="small muted">{{t .Lang "setup.real_time_note"}}</span>
 								<div class="row" id="real-time-warnings" hidden>
 									<label class="inline" for="real-time-first">{{t .Lang "setup.warn_after_html" "input" (realTimeInput "real-time-first" 2 (t .Lang "setup.warn_label"))}}
 									</label>
 									<label class="inline" for="real-time-second">{{t .Lang "setup.offer_bot_after_html" "input" (realTimeInput "real-time-second" 5 (t .Lang "setup.offer_label"))}}
 									</label>
-									<span class="small muted">{{t .Lang "setup.no_clock_note"}}</span>
 								</div>
 							</div>
 
 							<div class="field new-only human-only" id="rated-field" hidden>
 								<label class="check"><input type="checkbox" id="rated" name="rated"> <span>{{t .Lang "setup.rated"}}</span></label>
-								<span class="small muted">{{t .Lang "setup.rated_note"}}</span>
 							</div>
 
 							<div class="field new-only" id="card-set-field" hidden>
 								<label for="card-set">{{t .Lang "setup.cards"}}</label>
 								<select id="card-set" name="card_set"><option value="">{{t .Lang "setup.own_cards"}}</option></select>
-								<span class="small muted">{{t .Lang "setup.cards_note"}}</span>
 								<div id="card-set-preview"></div>
 							</div>
 
 							<div class="field new-only" id="seed-field" hidden>
 								<label for="seed">{{t .Lang "setup.deal"}}</label>
 								<input id="seed" name="seed" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" autocomplete="off" placeholder="{{t .Lang "setup.new_deal"}}">
-								<span class="small muted">{{t .Lang "setup.seed_note"}}</span>
 							</div>
 
 							<div class="field new-only human-only" id="schedule-field" hidden>
@@ -226,23 +214,19 @@
 									<div id="schedule-slots-row" hidden>
 										<div class="stack" id="schedule-slots"></div>
 										<button type="button" id="schedule-add-slot" class="ghost small">{{t .Lang "setup.add_time"}}</button>
-										<span class="small muted">{{t .Lang "setup.slots_note"}}</span>
 									</div>
 									<span class="small muted" id="schedule-tz"></span>
 									<div class="stack" id="schedule-friends"></div>
 									<label for="schedule-handles">{{t .Lang "setup.invite_handle"}} <input type="text" id="schedule-handles" placeholder="ana, bob" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
-									<span class="small muted">{{t .Lang "setup.handles_note"}}</span>
 								</div>
 							</div>
 
 							<div class="field new-only human-only" id="invite-only-field">
 								<label class="check"><input type="checkbox" id="invite-only" name="invite_only"> <span>{{t .Lang "setup.invite_only"}}</span></label>
-								<span class="small muted">{{t .Lang "setup.invite_only_note"}}</span>
 							</div>
 
 							<div class="field new-only human-only" id="lobby-field">
 								<label class="check"><input type="checkbox" id="lobby" name="lobby"> <span>{{t .Lang "setup.lobby"}}</span></label>
-								<span class="small muted">{{t .Lang "setup.lobby_note"}}</span>
 							</div>
 
 							<div class="field new-only human-only">
@@ -256,7 +240,6 @@
 							</div>
 
 							<div class="field import-only" id="import-fields">
-								<p class="muted small">{{t .Lang "setup.import_html"}}</p>
 								<label for="import-file">{{t .Lang "setup.upload"}}</label>
 								<input id="import-file" type="file" accept=".ptn,.txt,text/plain">
 								<label for="import-text">{{t .Lang "setup.paste"}}</label>
@@ -271,7 +254,6 @@
 			</div>
 
 			<div role="tabpanel" id="panel-puzzles" aria-labelledby="tab-puzzles" hidden>
-				<p class="muted small">{{t .Lang "home.puzzles_note"}}</p>
 				<div class="chips" id="puzzle-games"></div>
 				<div class="puzzle-grid" id="puzzle-list"><p class="muted small">{{t .Lang "home.loading_puzzles"}}</p></div>
 			</div>

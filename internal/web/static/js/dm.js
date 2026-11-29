@@ -314,7 +314,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 	const waiting = h("div", { id: "friend-outgoing" });
 	const list = h("div", { class: "dm-people-pane" }, addForm, requests, invites, h("h3", {}, t("bar.friends")), people, waiting);
 	const log = h("ol", { class: "chat-log", id: "dm-log", "aria-live": "polite", "aria-label": t("dm.conversation") });
-	const title = h("h3", { class: "dm-title", id: "dm-title" }, t("dm.your_friends"));
+	const title = h("h3", { class: "dm-title", id: "dm-title", hidden: true });
 	const input = h("input", { type: "text", id: "dm-input", maxlength: "500", placeholder: t("dm.write"), "aria-label": t("dm.your_message"), autocomplete: "off" });
 	const sendBtn = h("button", { type: "button", id: "dm-send", class: "primary" }, t("dm.send"));
 	const callBtn = h("button", { type: "button", id: "dm-call" }, t("dm.call"));
@@ -336,8 +336,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		inviteRow,
 		log,
 		offline,
-		h("div", { class: "row dm-send-row" }, input, sendBtn),
-		h("p", { class: "small muted" }, t("dm.kept"))
+		h("div", { class: "row dm-send-row" }, input, sendBtn)
 	);
 	host.append(h("div", { class: "dm-panes" }, list, thread));
 
@@ -429,13 +428,13 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 				)
 			);
 		}
-		if (!F.friends.length) people.append(h("li", { class: "muted small" }, t("dm.add_somebody")));
 	};
 
 	const drawThread = () => {
 		const call = callState();
 		const friend = friendAt(D.open);
-		title.textContent = D.open ? t("dm.with", { name: D.openName }) : t("dm.your_friends");
+		title.textContent = D.open ? t("dm.with", { name: D.openName }) : "";
+		title.hidden = !D.open;
 		thread.classList.toggle("empty", !D.open);
 		const online = !!friend && friend.can_write;
 		input.disabled = !online;
@@ -465,10 +464,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 						? t("dm.is_calling_now", { name: call.name || t("dm.somebody") })
 						: t("dm.in_call");
 		clear(log);
-		if (!D.open) {
-			log.append(h("li", { class: "chat-empty muted small" }, t("dm.pick")));
-			return;
-		}
+		if (!D.open) return;
 		if (!D.messages.length) log.append(h("li", { class: "chat-empty muted small" }, t("dm.nothing_yet")));
 		for (const m of D.messages) {
 			const mine = m.from === D.address;
@@ -561,7 +557,10 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 	paintWindow();
 	return {
 		/** The window was opened: read the list again. */
-		refresh: () => Promise.all([loadThreads(), loadFriends()]),
+		refresh: async () => {
+			await Promise.all([loadThreads(), loadFriends()]);
+			if (!D.open && D.threads.length) await openThread(D.threads[0].with, D.threads[0].name);
+		},
 		/** Opens the correspondence with one person. */
 		open: openThread,
 	};
