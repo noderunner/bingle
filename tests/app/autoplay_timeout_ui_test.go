@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"context"
-	"database/sql"
 	"net/http/httptest"
 	"strings"
 	"sync"
@@ -203,7 +202,7 @@ func TestWebCouncil_TheAutoPlayTimeoutPlaysAliceTurnAndTheOptionsKeepWorking(t *
 	clickSel(t, ctx, "#autoplay-save")
 	waitJS(t, ctx, "saved", `document.getElementById("autoplay-save").disabled`, 10*time.Second)
 
-	db, err := sql.Open("sqlite", cfg.DBPath)
+	db, err := openServerDB(cfg.DBPath)
 	if err != nil {
 		t.Fatal(err)
 	}
