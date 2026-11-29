@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../../docs/game-definition.schema.json
+id: tumbleweed
+name: Tumbleweed
+description: Stacks that see their friends grow tall. Place where your stacks can see, as tall as the stacks of yours that see it, take the shorter stacks you land on, and hold more of the board when neither of you will play on.
+version: 0.1.0
+designers: [Mike Zapawa]
+engine: ruleset
+pie_rule: standard
+rules:
+  - 'The board is a hexagon of hexes, eight to a side. A neutral stack two high stands on the middle hex.'
+  - 'Red opens by placing one Red stack and one White stack, each one high, on any two empty hexes. White then plays on as White, or swaps and takes Red (the pie rule).'
+  - "After that, a turn places a stack of your colour on a hex that at least one of your stacks sees: along one of the six straight lines, with no stack in between. The new stack is as high as the number of your stacks that see the hex."
+  - 'A stack may go on an empty hex, or replace a lower stack of any colour: an opponent''s is captured, your own is reinforced, and the neutral stack can be taken by a stack of three or more.'
+  - 'You may pass instead of placing. Two passes in a row end the game.'
+  - 'Each player scores the hexes they occupy, and the empty hexes that more of their stacks see than the opponent''s. The higher score wins; an equal score is a draw.'
+  - 'The move limit (1000 plies) ends an unfinished game, scored as it stands.'
+guide:
+  tabs:
+    - {id: rules, title: Rules, file: rules.md}
+params: {max_plies: 1000}
+board:
+  generator: {type: hexhex, size: 8}
+seats:
+  - {seat: 1, color: red, label: Red}
+  - {seat: 2, color: white, label: White}
+extra_colors: [grey]
+pieces:
+  token:
+    label: Token
+    code: T
+    rules: 'A stack of tokens is as high as the stacks of its colour that saw its hex when it was placed.'
+preview:
+  - {position: h8, piece: token, color: grey}
+  - {position: h8, piece: token, color: grey}
+  - {position: e7, piece: token, color: red}
+  - {position: k9, piece: token, color: white}
+  - {position: e10, piece: token, color: red}
+  - {position: e10, piece: token, color: red}
+  - {position: k6, piece: token, color: white}
+  - {position: k6, piece: token, color: white}
+turn_order:
+  type: round-robin
+  seats: [1, 2]
+win_condition: {type: ruleset}
+endings:
+  score: on points
+  ply-limit: on points at the move limit
+display:
+  tints:
+    last: {label: Last stack, text: Where the last stack was placed.}
+    red-sees: {label: Red's hex, text: 'An empty hex more Red stacks see than White ones: it scores for Red.'}
+    white-sees: {label: White's hex, text: 'An empty hex more White stacks see than Red ones: it scores for White.'}
+variants:
+  - id: tumbleweed-6
+    name: Tumbleweed (6 to a side)
+    patch:
+      board:
+        generator: {size: 6}
+  - id: tumbleweed-11
+    name: Tumbleweed (11 to a side)
+    patch:
+      board:
+        generator: {size: 11}

@@ -15,7 +15,7 @@ import (
 	"github.com/noderunner/bingle/internal/pack"
 )
 
-var shipped = []string{"blooms", "chess", "classics", "courtfall", "fendo", "fist", "meridians", "mycelium", "solitaire", "tak"}
+var shipped = []string{"blooms", "chess", "classics", "courtfall", "fendo", "fist", "meridians", "mycelium", "solitaire", "tak", "tumbleweed"}
 
 // The default build has every family the repository ships (a private build,
 // ADR 0127, adds its own), and the server's modules are theirs.
@@ -27,8 +27,8 @@ func TestEveryFamilyIsRegistered(t *testing.T) {
 		}
 	}
 	mods := app.BuiltinModules()
-	if len(got) == len(shipped) && len(mods) != 22 {
-		t.Errorf("%d modules, want 22 (12 classics, Solitaire and Bowling, and one for every other family)", len(mods))
+	if len(got) == len(shipped) && len(mods) != 23 {
+		t.Errorf("%d modules, want 23 (12 classics, Solitaire and Bowling, and one for every other family)", len(mods))
 	}
 	seen := map[string]bool{}
 	for _, m := range mods {

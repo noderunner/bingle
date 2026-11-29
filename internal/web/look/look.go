@@ -133,6 +133,10 @@ type Board struct {
 	// it counted. A row the move being made can start from is a button, and
 	// pressing it is a click on its region's cell (Zèrtz's pool).
 	Supply []SupplyRow `json:"supply,omitempty"`
+	// Stacks says how a stack of pieces is drawn: as a pile (left out), or
+	// "count", as its top piece with its height printed on it (Tumbleweed's
+	// stacks, which are as high as the stacks that see them).
+	Stacks string `json:"stacks,omitempty"`
 }
 
 // SupplyRow is one row of the supply card: a region, and the piece and
@@ -462,6 +466,9 @@ func mergeBoard(base, variant *Board) *Board {
 	if variant.Supply != nil {
 		out.Supply = variant.Supply
 	}
+	if variant.Stacks != "" {
+		out.Stacks = variant.Stacks
+	}
 	return &out
 }
 
@@ -601,6 +608,9 @@ func (f File) check(cg *catalog.CompiledGame) error {
 					return fmt.Errorf("area %q has a polygon with fewer than three corners", a.ID)
 				}
 			}
+		}
+		if st := f.Board.Stacks; st != "" && st != "count" {
+			return fmt.Errorf("board stacks %q: a stack is drawn as a pile (leave it out) or as its count", st)
 		}
 		if art := f.Board.Art; art != "" {
 			if !fs.ValidPath(art) || !pictureFile.MatchString(art) {

@@ -29,6 +29,7 @@ A server also offers the games of the install packs it is given (`BINGLE_PACKS`,
 | **Pente** (`pente`) | 0.3.2 | 13×13 points | 2 | place | end/draw, line, pool |  |
 | **Solitaire** (`solitaire`) | 0.4.1 | 1×1 squares | 1 | patience |  | `freecell` `solitaire` `solitaire-draw-3` `spider` `spider-1` `spider-2` |
 | **Tak** (`tak-5x5`) | 0.1.2 | 5×5 squares | 2 | move-stack, place | connect, end/most | `tak-3x3` `tak-4x4` `tak-5x5` `tak-6x6` `tak-7x7` `tak-8x8` |
+| **Tumbleweed** (`tumbleweed`) | 0.1.0 | hexagon, 8 per side | 2 | ruleset (Go) | victory points | `tumbleweed` `tumbleweed-11` `tumbleweed-6` |
 | **Yavalath** (`yavalath`) | 0.3.2 | hexagon, 5 per side | 2 | place | end/draw, line, line (lose) |  |
 
 Variants are separate games derived from the base document by a JSON merge patch.

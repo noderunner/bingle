@@ -253,6 +253,16 @@ function layout(info, flipped) {
 }
 
 /** Whether a stack is one piece held in another (the look's `holds`) rather than a pile. */
+/** Whether the look draws a stack as its top piece with its height on it (board.stacks: count). */
+function countedStacks(info) {
+	return !!(info && info.board && info.board.stacks === "count");
+}
+
+/** The height of a counted stack, printed on its top piece. */
+function stackCount(x, y, n, pieceSize) {
+	return s("text", { class: "stack-count", x, y: y + pieceSize * 0.02, "font-size": pieceSize * 0.5 }, String(n));
+}
+
 export function isNested(info, stack) {
 	if (!stack || stack.length !== 2) return false;
 	const under = info.pieces.find((p) => p.type === stack[0].piece);
@@ -644,8 +654,10 @@ function drawBoard(host, info, view, handlers = {}) {
 		// The pile.
 		if (n > 0) {
 			const nested = isNested(info, stack);
-			const lift = nested ? 0 : Math.min(7, 30 / n);
-			stack.forEach((pc, i) => {
+			const counted = countedStacks(info);
+			const lift = nested || counted ? 0 : Math.min(7, 30 / n);
+			(counted ? stack.slice(-1) : stack).forEach((pc, k) => {
+				const i = counted ? n - 1 : k;
 				const def = pieceDefs.get(pc.piece);
 				const y = pt.y + ((n - 1) / 2 - i) * lift;
 				const piece = s("g", {
@@ -661,7 +673,9 @@ function drawBoard(host, info, view, handlers = {}) {
 				for (const mark of stoneMarks(def ? def.shape : "disc", paintWord(pc.color, info), pieceSize)) piece.append(mark);
 				g.append(piece);
 			});
-			if (n > 1 && !nested) {
+			if (counted) {
+				g.append(stackCount(pt.x, pt.y, n, pieceSize));
+			} else if (n > 1 && !nested) {
 				const bx = pt.x + half * 0.62;
 				const by = pt.y - half * 0.62;
 				g.append(s("circle", { class: "height-badge", cx: bx, cy: by, r: 11 }));
@@ -1038,9 +1052,11 @@ function renderHexBoard(host, info, view, handlers) {
 			g.append(gp);
 		}
 		const nested = isNested(info, stack);
-		stack.forEach((pc, i) => {
+		const counted = countedStacks(info);
+		(counted ? stack.slice(-1) : stack).forEach((pc, k) => {
+			const i = counted ? n - 1 : k;
 			const def = pieceDefs.get(pc.piece);
-			const lift = free ? (n - 1 - i) * 7 : -((n - 1) / 2 - i) * 4;
+			const lift = counted ? 0 : free ? (n - 1 - i) * 7 : -((n - 1) / 2 - i) * 4;
 			const piece = s("g", {
 				class: `piece ${colorClass(pc.color, info)} shape-${shapeWord(def ? def.shape : "disc")}`,
 				// A tile on top of others sits higher, the ones it covers peeking out below.
@@ -1055,7 +1071,9 @@ function renderHexBoard(host, info, view, handlers) {
 			for (const mark of stoneMarks(def ? def.shape : "disc", paintWord(pc.color, info), pieceSize)) piece.append(mark);
 			g.append(piece);
 		});
-		if (free && n > 1 && !nested) {
+		if (counted && n > 0) {
+			g.append(stackCount(pt.x, pt.y, n, pieceSize));
+		} else if (free && n > 1 && !nested) {
 			g.append(
 				s("circle", { class: "height-badge", cx: pt.x + CELL * 0.36, cy: pt.y - CELL * 0.34, r: 10 }),
 				s("text", { class: "height-badge-text", x: pt.x + CELL * 0.36, y: pt.y - CELL * 0.34 }, String(n))

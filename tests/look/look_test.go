@@ -123,7 +123,10 @@ func TestCheckCatchesAMistake(t *testing.T) {
 		`{"display":{"tints":{"hot":{"color":"url(x)"}}}}`:                      "not a value to draw with",
 		`{"display":{"tints":{"hot":{"color":"#f00","paint":"#f00"}}}}`:         "both paint and color",
 		`{"board":{"borders":{"top":"red"}}}`:                                   "",
-		`{"board":{"borders":{"moat":"red"}}}`:                                  `border "moat"`,
+		// A stack drawn as its count, or as a pile.
+		`{"board":{"stacks":"count"}}`:         "",
+		`{"board":{"stacks":"tower"}}`:         "board stacks",
+		`{"board":{"borders":{"moat":"red"}}}`: `border "moat"`,
 		// Regions drawn off the board: left out, or counted in the supply card.
 		`{"board":{"hidden":["top"],"supply":[{"region":"bottom","piece":"stone","color":"red"}]}}`:    "",
 		`{"variants":{"g-big":{"board":{"supply":[{"region":"top","piece":"hoop","color":"blue"}]}}}}`: "",
