@@ -163,13 +163,6 @@ export function pieceIcon(shape, color, px = 28, info) {
 }
 
 /**
- * A name as a word of a class (paint.js's classWord). Kept for the private
- * overlay's page scripts, which still build color-<name> and --piece-<name>-fill
- * from it; it can go once they ask paint.js (colorClass, colorPaint).
- */
-export const cssColor = classWord;
-
-/**
  * The columns of each board of a grid, as drawn (flipped or not), left to right: [[lo, hi], …].
  * One board of every column unless the API lists several boards (Alice chess) whose columns
  * are bands side by side.

@@ -74,9 +74,6 @@ func TestOneModulePaintsAColor(t *testing.T) {
 			t.Fatal(err)
 		}
 		src := string(b)
-		if strings.Contains(src, "cssColor(") {
-			t.Errorf("%s calls cssColor: ask paint.js (colorClass, colorPaint, classWord)", name)
-		}
 		// The board themes paint the words; every other script asks paint.js.
 		if name == "themes.js" {
 			continue

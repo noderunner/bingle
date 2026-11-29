@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.167.1 - 2026-11-29
+
+### Bingle Core 0.167.1
+- Für Spielautoren: Ein Paket, dessen Aussehen für eine Tönung, ein Abzeichen, eine Farbe oder einen Kartenrücken noch color sagt, wird abgelehnt; sagt paint
+
 ## 0.167.0 - 2026-11-29
 
 ### Bingle Core 0.167.0
