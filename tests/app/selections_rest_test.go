@@ -32,7 +32,7 @@ func TestREST_SelectionsAndWholeImpulses(t *testing.T) {
 	base := newRESTTestServer(t)
 	key := newGuestKey(t, base)
 	var created createGameResponse
-	if code := doJSONAs(t, key, "POST", base+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Ana", "opponent": "random"}, &created); code != 200 || created.Seat != 1 {
+	if code := doJSONAs(t, key, "POST", base+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Ana", "opponent": "random"}, &created); code != 200 || created.Seat != 1 {
 		t.Fatalf("create: %d %+v", code, created)
 	}
 	game := base + "/api/games/" + created.RoomCode

@@ -93,17 +93,23 @@ func TestOneStoneThenOneOrTwo(t *testing.T) {
 	}
 }
 
-// With the pie rule Cool may take the opening stone instead of answering it.
+// With the pie rule, which Blooms is played with unless the table leaves it
+// out, Cool may take the opening stone instead of answering it.
 func TestThePieRule(t *testing.T) {
 	cat := catalogOf(t)
-	id, err := cat.Derive("blooms", map[string]any{catalog.PieOption: true})
-	if err != nil || id != "blooms~pie" {
+	id, err := cat.Derive("blooms", map[string]any{catalog.PieOption: false})
+	if err != nil || id != "blooms~nopie" {
 		t.Fatalf("derive: %q %v", id, err)
 	}
 	plain, _ := cat.Get("blooms")
-	pie, _ := cat.Get(id)
+	nopie, _ := cat.Get(id)
+	// A game made with the rule before Blooms was played with it by default.
+	old, ok := cat.Get("blooms~pie")
+	if !ok {
+		t.Fatal("blooms~pie no longer resolves")
+	}
 	cell := string(plain.Board.Positions()[30])
-	for g, offered := range map[*catalog.CompiledGame]bool{plain: false, pie: true} {
+	for g, offered := range map[*catalog.CompiledGame]bool{plain: true, old: true, nopie: false} {
 		res := play(t, g, state.InitialState(g), 1, "red@"+cell)
 		if got := slices.Contains(legal(g, res.NewState, 2), "swap"); got != offered {
 			t.Errorf("%s offers the swap: %v", g.Definition.ID, got)

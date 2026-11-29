@@ -16,7 +16,7 @@ func TestWebBlooms_IllustratedBoardThemesAreSelectableAndDrawn(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	// A stone on the board, so that the marks can be seen.

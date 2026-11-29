@@ -79,11 +79,11 @@ func TestRenamedGame_ReversiBecomesOthello(t *testing.T) {
 	if !ok || cg.Definition.ID != "othello" {
 		t.Fatalf("reversi finds %v, %v", cg, ok)
 	}
-	made, err := a.Manager().CreateGameWithOptions(ctx, session.CreateOptions{GameDefID: "reversi", CreatorName: "Bob", Options: map[string]any{catalog.PieOption: true}})
+	made, err := a.Manager().CreateGameWithOptions(ctx, session.CreateOptions{GameDefID: "reversi", CreatorName: "Bob", Options: map[string]any{catalog.PieOption: false}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRow(`SELECT game_def_id FROM games WHERE room_code = ?`, made.RoomCode).Scan(&def); err != nil || def != "othello~pie" {
-		t.Errorf("a game made as reversi with the pie rule is stored under %q (%v)", def, err)
+	if err := db.QueryRow(`SELECT game_def_id FROM games WHERE room_code = ?`, made.RoomCode).Scan(&def); err != nil || def != "othello~nopie" {
+		t.Errorf("a game made as reversi without the pie rule is stored under %q (%v)", def, err)
 	}
 }

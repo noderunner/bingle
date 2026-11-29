@@ -135,6 +135,12 @@ func playOut(c *client, def gameDef, options map[string]any, rng *rand.Rand, lim
 		c.must(http.MethodPost, "/games/"+created.Code+"/join", map[string]any{"player_name": seatName(seat), "seat": seat}, nil)
 	}
 
+	// Who sits where: the pie rule's swap exchanges the two players' seats.
+	sits := map[int]string{}
+	for seat := 1; seat <= def.Seats; seat++ {
+		sits[seat] = seatName(seat)
+	}
+
 	game := "/games/" + created.Code
 	var pos position
 	for played := 0; ; played++ {
@@ -161,9 +167,9 @@ func playOut(c *client, def gameDef, options map[string]any, rng *rand.Rand, lim
 		if notation == "" {
 			c.t.Fatalf("move %d: a legal move has no notation: %v", played, mv)
 		}
-		body := map[string]any{"player_name": seatName(legal.Seat), "notation": notation}
+		body := map[string]any{"player_name": sits[legal.Seat], "notation": notation}
 		if played%2 == 1 { // the same move by its fields, as the list gives them
-			body = map[string]any{"player_name": seatName(legal.Seat)}
+			body = map[string]any{"player_name": sits[legal.Seat]}
 			for k, v := range mv {
 				if k != "notation" {
 					body[k] = v
@@ -172,6 +178,9 @@ func playOut(c *client, def gameDef, options map[string]any, rng *rand.Rand, lim
 		}
 		if code, raw := c.call(http.MethodPost, game+"/moves", body, nil); code != http.StatusOK {
 			c.t.Fatalf("move %d: seat %d played a listed move %v: %d: %s", played, legal.Seat, body, code, raw)
+		}
+		if notation == "swap" {
+			sits[1], sits[2] = sits[2], sits[1]
 		}
 	}
 }

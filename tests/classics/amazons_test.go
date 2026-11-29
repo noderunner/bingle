@@ -81,7 +81,7 @@ func TestAmazonsMoveSlidesAndShoots(t *testing.T) {
 // Enumeration and validation must agree: every enumerated move applies, and
 // brute force over every from/to/aim triple accepts exactly the listed ones.
 func TestAmazonsEnumerationMatchesValidation(t *testing.T) {
-	g := load(t, "amazons-6")
+	g := load(t, "amazons-6~nopie") // the moves alone: the pie rule adds the swap
 	rng := rand.New(rand.NewSource(9))
 	st, seat := state.InitialState(g), 1
 	for ply := 0; ply < 14; ply++ {

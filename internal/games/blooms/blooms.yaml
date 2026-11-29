@@ -2,9 +2,9 @@
 id: blooms
 name: Blooms
 description: "Nick Bentley's colorful Go-like game on a hexagonal board: place one or two stones of different colors, and capture every enemy bloom you fence in."
-version: 0.6.3
+version: 0.7.0
 designers: [Nick Bentley]
-pie_rule: optional
+pie_rule: standard
 default_clock_minutes: 10
 rules:
   - Blooms is played on a hexagonal board (5 cells per side here; 4, 6, 8 and 10 are variants). Warm (player 1) owns red and yellow stones, Cool (player 2) blue and black.
@@ -12,7 +12,7 @@ rules:
   - Player 1 starts by placing one stone of either of their colors. After that, on your turn you place one or two stones on empty cells; two stones must be of different colors. You may place just one.
   - When your turn ends, you capture every fenced enemy bloom (removing it and counting its stones). Your own fenced blooms are not captured on your turn; they stay until the end of your opponent's turn, so a fenced bloom of yours can still be freed — or captured.
   - 'The first player to capture the target number of enemy stones wins: 20 on this board (15 on base 4, 25 on base 6, 40 on base 8, 50 on base 10). Sacrificing stones to set up a bigger capture is the heart of the game.'
-  - 'Optional (chosen when the game is made): with the pie rule, the second player may swap sides instead of answering the opening stone — the players change seats and the first player answers their own opening from the second seat.'
+  - 'Because the first player has an advantage, the second player may instead swap sides rather than answer the opening stone (the pie rule): the players change seats and the first player answers their own opening from the second seat. A table may leave the pie rule out when the game is made.'
   - 'Interpretation: after 250 turns (500 on base 8, 750 on base 10) the player with more captures wins, and equal captures are a draw.'
 guide:
   tabs:

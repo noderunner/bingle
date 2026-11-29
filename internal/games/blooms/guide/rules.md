@@ -22,8 +22,8 @@ A **bloom** is a connected group of stones of one color (a single stone is a blo
 
 ### The pie rule
 
-The player who moves first has an advantage, so a table may play with the **pie rule** (tick
-*Pie rule* when the game is made). Instead of answering the opening stone, the second player
+The player who moves first has an advantage, so the game is played here with the **pie rule**,
+unless the table unticks *Pie rule* when the game is made. Instead of answering the opening stone, the second player
 may **swap sides**: the players change seats — the stone stays exactly where and what it is —
 and the first player moves again, answering their own opening from the other side. It is
 then in the first player's interest to open with a stone that is neither too strong nor too weak.

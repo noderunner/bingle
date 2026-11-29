@@ -111,7 +111,7 @@ func TestWebFitScreen_TheTurnBringsTheActionsIntoView(t *testing.T) {
 
 	// Alice's turn: the card is there, quietly, and scrolls away with the others.
 	waitJS(t, ctx, "the idle card", `document.getElementById("impulse-title") !== null && document.getElementById("impulse-title").textContent === "Alice"`, 15*time.Second)
-	if got := evalString(t, ctx, `document.getElementById("impulse-text").textContent`); got != "Place or done." {
+	if got := evalString(t, ctx, `document.getElementById("impulse-text").textContent`); got != "Place, swap sides, or done." { // Blooms is played with the pie rule
 		t.Errorf("the other player's impulse says %q", got)
 	}
 	if evalBool(t, ctx, `document.getElementById("impulse-card").classList.contains("acting")`) {
@@ -292,7 +292,7 @@ func TestWebFitScreen_TheCardsSayWhatTheBarSaid(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": "blooms-4", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": "blooms-4~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	if err := runSteps(ctx, stepViewport(1280, 720)); err != nil {

@@ -2,6 +2,14 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.163.1 - 2026-11-29
+
+### Bingle Core 0.163.1
+- Das Feld für die Kuchenregel ist in sechs weiteren Spielen vorab angekreuzt
+
+### Amazons 0.4.0, Ataxx 0.4.0, Blooms 0.7.0, Havannah 0.4.0, Othello 0.5.0, Pente 0.4.0
+- Mit der Kuchenregel gespielt, außer der Tisch schaltet sie ab
+
 ## 0.163.0 - 2026-11-28
 
 ### Bingle Core 0.163.0
