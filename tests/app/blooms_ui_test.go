@@ -31,7 +31,7 @@ func TestWebBlooms_PlayTurnsThroughTheUI(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
@@ -78,7 +78,7 @@ func TestWebBlooms_PreviewIsTheChosenColor(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	ctx, cancel := newChromedpContext(t, 60*time.Second)
@@ -271,7 +271,7 @@ func TestWebBlooms_TheLastTurnIsMarkedWhole(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	if code := doJSON(t, "POST", baseURL+"/api/games/"+created.RoomCode+"/moves", map[string]any{"player_name": "Alice", "notation": "red@e5"}, nil); code != 200 {
@@ -315,7 +315,7 @@ func TestWebBlooms_DrawnFromItsLook(t *testing.T) {
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "blooms~nopie", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
 	ctx, cancel := newChromedpContext(t, 60*time.Second)
