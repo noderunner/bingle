@@ -732,8 +732,9 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
 * generates and validates every decision (`Legal`, `Apply`) — a turn is a
   sequence of decisions, and `ImpulseSeat` says whose the position waits for;
 * keeps its data in the position's `ext` payload and publishes a derived
-  `ext.view` (`tints`, `badges`, `seats[].counters`, `prompt`, `contest`…)
-  that the generic UI draws using the `display` legend. A counter is
+  `ext.view` (`tints`, `badges`, `seats[].counters`, `prompt`, `contest`, `dice`…)
+  that the generic UI draws using the `display` legend. `dice` is the dice of the
+  turn, `[{value, piece, used}]`, each with the kind of piece it moves (Grand Dice Chess). A counter is
   `{id, label, value}`, with a `max` (`show_max` prints it, as `2/4`) and a
   `note`; one that names a `color` is drawn as that color's piece and its
   count, and named by the color, in place of its label (Zèrtz's marbles taken);

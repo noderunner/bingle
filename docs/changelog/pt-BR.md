@@ -2,6 +2,14 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.168.0 - 2026-11-29
+
+### Bingle Core 0.168.0
+- Um jogo pode mostrar os dados da vez ao lado do tabuleiro
+
+### Grand Dice Chess 0.1.0
+- Novo jogo: Grand Dice Chess, de Vadrya Pokshtya
+
 ## 0.167.1 - 2026-11-29
 
 ### Bingle Core 0.167.1
