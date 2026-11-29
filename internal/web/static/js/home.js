@@ -342,7 +342,7 @@ function rulesVersionPicker(d, family) {
 	];
 }
 
-/** The title, the rules version and the variants of the family of the chosen game. */
+/** The title, the rules version and the variants of the family of the chosen game, and the designers of a variant not by the family's. */
 function renderSetupHead(d) {
 	const title = document.getElementById("setup-title");
 	const host = document.getElementById("setup-variants");
@@ -358,6 +358,12 @@ function renderSetupHead(d) {
 	for (const v of sortedFamily(list)) picker.append(h("option", { value: v.id, selected: v.id === d.id }, v.name));
 	picker.value = d.id;
 	host.append(h("label", { class: "setup-variant-label", for: "setup-variant" }, t("setup.variant")), picker);
+	// A variant by someone other than the family's designers credits them (The Final Harvest among chess's).
+	const own = d.designers || [];
+	const base = family.find((x) => x.id === (d.family || d.id));
+	if (own.length && own.join("\n") !== ((base && base.designers) || []).join("\n")) {
+		host.append(h("p", { class: "muted small setup-designer", id: "setup-designer" }, (own.length > 1 ? t("home.designers") : t("home.designer")) + " " + own.join(", ")));
+	}
 }
 
 // The tutorials offered with each game, fetched once.

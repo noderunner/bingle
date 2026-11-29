@@ -266,7 +266,7 @@ selects one).
 
 * *Games*: the gallery (`.game-card`). Picking a game replaces the gallery by
   its **setup** (`#game-setup`, with tabs: `#setup-tab-new` *Create Game*, `#setup-tab-tutorials`, `#setup-tab-practice`, `#setup-tab-active`;
-  a preview, the description, the variants as the list `#setup-variant` in `#setup-variants`, then `#create-game-form`, whose name is the profile's); *All games*
+  a preview, the description, the variants as the list `#setup-variant` in `#setup-variants` (under it `#setup-designer`, the designers of a variant whose designers are not its family's), then `#create-game-form`, whose name is the profile's); *All games*
   goes back, and `/?game=ID` opens the setup of a game directly. For a game of
   two seats the *Opponent* list also has **Two bots** (`@bots`: nobody plays;
   `#botmatch-a|b|speed` choose the bots and the pace, and you watch the match

@@ -2,6 +2,14 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.164.0 - 2026-11-29
+
+### Bingle Core 0.164.0
+- La configuración nombra al diseñador de una variante creada por otra persona
+
+### Chess 0.4.0
+- Nueva variante: The Final Harvest, de Vadrya Pokshtya
+
 ## 0.163.1 - 2026-11-29
 
 ### Bingle Core 0.163.1

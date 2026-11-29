@@ -1836,6 +1836,7 @@ dialog.bar-dialog .field input { width: 100%; }
 .setup-preview svg { width: 100%; height: auto; display: block; }
 .setup-side .variants { margin-top: 0.6rem; display: grid; gap: 0.2rem; }
 .setup-variant-label { font-weight: 600; }
+.setup-designer { margin: 0; }
 .setup-layout[hidden] { display: none; }
 #setup-variant, #setup-rules-version { width: 100%; }
 .setup-prototype-note { margin: 0.25rem 0 0.5rem; }

@@ -32,10 +32,11 @@ const (
 	vAntichess
 	vAtomic
 	vAlice
+	vHarvest
 )
 
 var variantByName = map[string]variant{
-	"standard": vStandard, "960": v960, "crazyhouse": vCrazyhouse, "antichess": vAntichess, "atomic": vAtomic, "alice": vAlice,
+	"standard": vStandard, "960": v960, "crazyhouse": vCrazyhouse, "antichess": vAntichess, "atomic": vAtomic, "alice": vAlice, "harvest": vHarvest,
 }
 
 func variantOf(game *catalog.CompiledGame) variant {
@@ -863,6 +864,9 @@ func backRank(v variant, seed uint64) [8]uint8 {
 // Start returns the opening position: White moves first.
 func (rs *Ruleset) Start(game *catalog.CompiledGame, seed uint64) (*state.BoardState, error) {
 	v := variantOf(game)
+	if v == vHarvest {
+		return harvestStart(seed), nil
+	}
 	p := &pos{v: v, side: seatWhite, ep: -1, rook: noRights()}
 	for f, k := range backRank(v, seed) {
 		p.b[f] = pc{k, seatWhite}
@@ -881,6 +885,9 @@ func (rs *Ruleset) Start(game *catalog.CompiledGame, seed uint64) (*state.BoardS
 
 // ImpulseSeat is the seat to move, or 0 once the game is over.
 func (rs *Ruleset) ImpulseSeat(game *catalog.CompiledGame, st *state.BoardState) int {
+	if variantOf(game) == vHarvest {
+		return harvestImpulseSeat(st)
+	}
 	d, err := dataOf(st)
 	if err != nil {
 		return 0
@@ -890,6 +897,9 @@ func (rs *Ruleset) ImpulseSeat(game *catalog.CompiledGame, st *state.BoardState)
 
 // Outcome reports a finished game.
 func (rs *Ruleset) Outcome(game *catalog.CompiledGame, st *state.BoardState) state.Outcome {
+	if variantOf(game) == vHarvest {
+		return harvestOutcome(st)
+	}
 	d, err := dataOf(st)
 	if err != nil || d.Turn != 0 {
 		return state.Outcome{}
@@ -929,6 +939,9 @@ func reasonText(reason string) string {
 // rank, castling rights that name rooks, a sensible en passant square and
 // hand, and the side that just moved not left in check.
 func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) error {
+	if variantOf(game) == vHarvest {
+		return harvestValidate(game, st)
+	}
 	d, err := dataOf(st)
 	if err != nil {
 		return err
@@ -994,6 +1007,9 @@ func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) er
 
 // Legal lists the moves of seat.
 func (rs *Ruleset) Legal(game *catalog.CompiledGame, st *state.BoardState, seat int) []state.Selection {
+	if variantOf(game) == vHarvest {
+		return harvestLegal(game, st, seat)
+	}
 	d, err := dataOf(st)
 	if err != nil || d.Turn == 0 || seat != d.Turn {
 		return nil
@@ -1008,6 +1024,9 @@ func (rs *Ruleset) Legal(game *catalog.CompiledGame, st *state.BoardState, seat 
 
 // Apply plays one move.
 func (rs *Ruleset) Apply(game *catalog.CompiledGame, st *state.BoardState, seat int, mv state.Selection) (*state.MoveResult, error) {
+	if variantOf(game) == vHarvest {
+		return harvestApply(game, st, seat, mv)
+	}
 	d, err := dataOf(st)
 	if err != nil {
 		return nil, err
