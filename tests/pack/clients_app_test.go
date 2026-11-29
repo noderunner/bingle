@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/noderunner/bingle/internal/clientfiles"
+	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/tests/testdata"
 )
 
@@ -230,4 +232,52 @@ func TestALargeClientFileIsNotHeldInMemory(t *testing.T) {
 		t.Errorf("sending %d bytes allocated %d", size, allocated)
 	}
 	t.Logf("sending %d bytes allocated %d, in the server and the test together", size, allocated)
+}
+
+// A module that carries its client's files embedded, as a private game's
+// does, offers them as a pack's game does: listed, sent, a range of one, and
+// nothing again for the hash a client keeps.
+func TestAModulesEmbeddedClientFilesAreServed(t *testing.T) {
+	s := start(t, filepath.Join(t.TempDir(), "module.db"), "")
+	files, err := clientfiles.FromFS(testdata.DraughtsClientFS(), "made-up")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mod := testdata.Draughts()
+	mod.Clients = map[string]*catalog.ClientFiles{madeUp: files}
+	if err := s.app.Catalog().RegisterModule(mod); err != nil {
+		t.Fatal(err)
+	}
+	game := mod.ID
+	var info struct {
+		Clients []string `json:"clients"`
+	}
+	s.must(http.MethodGet, "/game-defs/"+game, nil, &info)
+	if !slices.Equal(info.Clients, []string{madeUp}) {
+		t.Fatalf("%s's info names the clients %v", game, info.Clients)
+	}
+	var index clientIndex
+	s.must(http.MethodGet, "/game-defs/"+game+"/clients/"+madeUp, nil, &index)
+	if len(index.Files) != len(madeUpFiles) {
+		t.Fatalf("the index: %+v", index)
+	}
+	for i, f := range index.Files {
+		if f.Path != madeUpFiles[i].path || f.ContentType != madeUpFiles[i].contentType {
+			t.Errorf("listed %+v, want %s", f, madeUpFiles[i].path)
+		}
+		url := "/game-defs/" + game + "/clients/" + madeUp + "/files/" + f.Path
+		resp, body := s.get(url)
+		sum := sha256.Sum256(body)
+		if resp.StatusCode != http.StatusOK || hex.EncodeToString(sum[:]) != f.SHA256 || int64(len(body)) != f.Size {
+			t.Errorf("GET %s = %d, %d bytes, not the file listed", url, resp.StatusCode, len(body))
+		}
+		if resp, _ := s.get(url, "If-None-Match", `"`+f.SHA256+`"`); resp.StatusCode != http.StatusNotModified {
+			t.Errorf("GET %s with its ETag = %d, want 304", url, resp.StatusCode)
+		}
+	}
+	look := "/game-defs/" + game + "/clients/" + madeUp + "/files/look.toml"
+	_, whole := s.get(look)
+	if resp, body := s.get(look, "Range", "bytes=4-11"); resp.StatusCode != http.StatusPartialContent || string(body) != string(whole[4:12]) {
+		t.Errorf("a range: %d %q, want 206 %q", resp.StatusCode, body, whole[4:12])
+	}
 }

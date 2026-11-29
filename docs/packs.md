@@ -137,6 +137,12 @@ ranges, for a download that is resumed. Files are sent from the disk as they are
 the pack loaded is not sent (500) until the server is restarted, so a file never goes out under
 another's hash. A client checks what it downloads against its hash and treats it as hostile.
 
+A game built into the binary can offer a client's files too, from a folder it embeds: its module
+sets `Clients` from `clientfiles.FromFS` (`internal/clientfiles`), which holds the folder to the same
+checks as a pack's client folder, in the same words, and the routes above serve them the same way.
+The private overlay's games carry bingle-3d's looks so (#345); anyone who can reach the server may
+fetch them, as question 6 of ADR 0147 settled.
+
 ## Checks
 
 A pack is meant to be handed from one server to another, so the server checks it as though it came

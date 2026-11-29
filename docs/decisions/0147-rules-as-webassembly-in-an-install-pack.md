@@ -584,3 +584,7 @@ folder. To drop both removes the pack loader and `BINGLE_PACKS` too, and marks t
   - **Client files: keep and extend.** The overlay's games offer theirs next (#345). The report's two findings are
     #346 (a ring with a marble on it) and noderunner/bingle-3d#96 (`endings`). Question 6's answer, that anyone who
     can reach the server may fetch them, is to be said again before the overlay's art is served (#345).
+- 2026-11-28, **the overlay's games' client files** (#345): the maintainer said it again: anyone who can reach a
+  server running a private build may fetch the art of its games, signed in or not. The checks of a client's folder
+  moved out of `internal/pack` into `internal/clientfiles`, unchanged, so a module can offer an embedded folder
+  (`clientfiles.FromFS`) held to the same limits, kinds and names as a pack's. The overlay's games embed theirs.

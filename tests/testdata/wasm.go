@@ -114,6 +114,16 @@ const (
 //go:embed draughts/pack
 var draughtsPackFS embed.FS
 
+// DraughtsClientFS is the Draughts pack's folder for its made-up client, as
+// embedded: what a module offers when its client files are built in.
+func DraughtsClientFS() fs.FS {
+	sub, err := fs.Sub(draughtsPackFS, "draughts/pack/clients/made-up")
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
+
 // DraughtsPack writes the Draughts fixture as an install pack into a new
 // directory of packs, with its rules built as a module, and returns that
 // directory (what BINGLE_PACKS names) and the pack's own.
