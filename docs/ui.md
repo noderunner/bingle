@@ -938,6 +938,9 @@ pieces:
 board: {style: points, borders: {top: white}}   # stacks: count draws a stack as its top piece with its height
                                # on it (Tumbleweed), not as a pile; art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
+# A board of squares as a plain grid, not a chequered one, with the squares of its marked
+# regions in the board's other paint (where a printed board marks the pieces' start).
+#   board: {plain: true, marked: [start]}
 # Regions drawn off the board: hidden ones are left out, and the supply's are rows of a card.
 #   board:
 #     hidden: [captured-1-white]
@@ -993,6 +996,23 @@ the board. A variant's lists replace the family's. A seat's counter in a ruleset
 a `color` (or in the view an install pack's rules publish, whose seats' part alone the page reads,
 since it draws a pack's game as a declared one) is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
 "2/4" with `show_max`), and named by the color.
+
+**A supply that is not on the board.** A ruleset whose pieces come out of a bag keeps no cell for
+them: its view says what the bag holds, `supply: [{piece, color, count}]`, and each entry is a row
+of the same Supply card (`.supply-row`, `data-piece`), after any the look's regions give: the piece
+in its color and the count, with nothing to press. What a seat has drawn is its reserve, the hand
+it places from.
+
+**A plain board.** A look's `board.plain` draws a board of squares as a plain grid: every square in
+the board's light paint (`.cell-bg.light`), ruled apart (`.ruled`, a line in the board's line paint), where a
+chequered board alternates. `board.marked` names regions whose squares are in the other paint
+(`.cell-bg.dark`), as a printed board marks the squares its pieces start on. Both are the board
+theme's paints, so the marks follow the theme the player chooses. `look.Check` takes marked
+regions only on a plain board, and only regions of the game.
+
+**A piece of its own color in the hand.** A piece type with a `color` of its own (a stone that is
+nobody's, or one of a seat's several) is drawn in that color in the hand, as it is where it is
+about to be placed, not in its seat's.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color
 keyword), and a `color` is a color's name, one the rules give a set of pieces: a preview entry's and a

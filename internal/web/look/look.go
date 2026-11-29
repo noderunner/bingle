@@ -137,6 +137,13 @@ type Board struct {
 	// "count", as its top piece with its height printed on it (Tumbleweed's
 	// stacks, which are as high as the stacks that see them).
 	Stacks string `json:"stacks,omitempty"`
+	// Plain says a board of squares is a plain grid and not a chequered one:
+	// every square in the board's light paint, ruled apart.
+	Plain bool `json:"plain,omitempty"`
+	// Marked names regions whose squares a plain board draws in its other
+	// paint, the dark squares' of a chequered one: the squares a printed
+	// board marks, such as where the pieces start.
+	Marked []string `json:"marked,omitempty"`
 }
 
 // SupplyRow is one row of the supply card: a region, and the piece and
@@ -469,6 +476,12 @@ func mergeBoard(base, variant *Board) *Board {
 	if variant.Stacks != "" {
 		out.Stacks = variant.Stacks
 	}
+	if variant.Plain {
+		out.Plain = true
+	}
+	if variant.Marked != nil {
+		out.Marked = variant.Marked
+	}
 	return &out
 }
 
@@ -587,6 +600,14 @@ func (f File) check(cg *catalog.CompiledGame) error {
 		}
 		if err := f.Board.checkApart(cg, colors); err != nil {
 			return err
+		}
+		for _, region := range f.Board.Marked {
+			if _, ok := cg.Board.Region(region); !ok && def.Board.Regions[region] == nil {
+				return fmt.Errorf("marked: %q is not a region of the board", region)
+			}
+		}
+		if len(f.Board.Marked) > 0 && !f.Board.Plain {
+			return fmt.Errorf("marked squares are a plain board's: a chequered one has both paints already")
 		}
 		if c := f.Board.Canvas; c != nil && (c.Width <= 0 || c.Height <= 0) {
 			return fmt.Errorf("the canvas needs a positive width and height")

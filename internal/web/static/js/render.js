@@ -561,6 +561,10 @@ function drawBoard(host, info, view, handlers = {}) {
 	for (const [region, color] of Object.entries(b.borders || {})) {
 		for (const id of (b.regions || {})[region] || []) tinted.set(id, color);
 	}
+	// A plain board (the look's plain) is a grid of squares in one paint, ruled
+	// apart, with the squares of its marked regions in the other.
+	const plain = showSquares && !!b.plain;
+	const marked = new Set((b.marked || []).flatMap((region) => (b.regions || {})[region] || []));
 
 	for (const p of b.positions) {
 		const pt = L.place(p);
@@ -580,14 +584,14 @@ function drawBoard(host, info, view, handlers = {}) {
 
 		const half = CELL / 2;
 		if (showSquares) {
-			const light = (p.x + p.y) % 2 === 0;
+			const light = plain ? !marked.has(p.id) : (p.x + p.y) % 2 === 0;
 			const tint = tinted.get(p.id);
 			// A Go ruleset may tint squares too (Fist's Keep and last move).
 			const gameTint = (view.tints || {})[p.id];
 			const gameTintDef = gameTint && view.legend && view.legend.tints ? view.legend.tints[gameTint] : null;
 			g.append(
 				s("rect", {
-					class: "cell-bg " + (light ? "light" : "dark") + (tint ? ` edge-${paintWord(tint, info)}` : "") + (gameTint ? ` tint tint-${classWord(gameTint)}` : ""),
+					class: "cell-bg " + (light ? "light" : "dark") + (plain ? " ruled" : "") + (tint ? ` edge-${paintWord(tint, info)}` : "") + (gameTint ? ` tint tint-${classWord(gameTint)}` : ""),
 					x: pt.x - half,
 					y: pt.y - half,
 					width: CELL,

@@ -127,6 +127,12 @@ func TestCheckCatchesAMistake(t *testing.T) {
 		`{"board":{"stacks":"count"}}`:         "",
 		`{"board":{"stacks":"tower"}}`:         "board stacks",
 		`{"board":{"borders":{"moat":"red"}}}`: `border "moat"`,
+		// A plain grid, and the squares it marks in its other paint.
+		`{"board":{"plain":true}}`:                                            "",
+		`{"board":{"plain":true,"marked":["top"]}}`:                           "",
+		`{"variants":{"g-big":{"board":{"plain":true,"marked":["bottom"]}}}}`: "",
+		`{"board":{"plain":true,"marked":["moat"]}}`:                          `marked: "moat" is not a region`,
+		`{"board":{"marked":["top"]}}`:                                        "marked squares are a plain board's",
 		// Regions drawn off the board: left out, or counted in the supply card.
 		`{"board":{"hidden":["top"],"supply":[{"region":"bottom","piece":"stone","color":"red"}]}}`:    "",
 		`{"variants":{"g-big":{"board":{"supply":[{"region":"top","piece":"hoop","color":"blue"}]}}}}`: "",

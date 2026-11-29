@@ -485,6 +485,7 @@ dialog ul { padding-inline-start: 1.2rem; }
 
 .cell-bg.light { fill: var(--board-light); }
 .cell-bg.dark { fill: var(--board-dark); }
+.cell-bg.ruled { stroke: var(--board-line); stroke-width: 1; stroke-opacity: 0.55; }
 .cell-bg.mid { fill: color-mix(in srgb, var(--board-light) 50%, var(--board-dark)); }
 .cell-bg.edge-red { fill: color-mix(in srgb, var(--piece-red-fill) 55%, var(--board-light)); }
 .cell-bg.edge-blue { fill: color-mix(in srgb, var(--piece-blue-fill) 55%, var(--board-light)); }

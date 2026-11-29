@@ -2,6 +2,12 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.165.0 - 2026-11-29
+
+### Bingle Core 0.165.0
+- Das Brett eines Spiels kann ein schlichtes Raster mit markierten Feldern sein
+- Ein Spiel kann in der Vorratskarte zeigen, was sein Beutel enthält
+
 ## 0.164.0 - 2026-11-29
 
 ### Bingle Core 0.164.0

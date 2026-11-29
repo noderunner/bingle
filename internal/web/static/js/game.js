@@ -2397,14 +2397,16 @@ function renderFitted(seats, bottomSeat, seatStack) {
  * on that region's cell.
  */
 function supplyPanel() {
-	if (!supplyRows(S.info).length) return null;
+	// What a ruleset's view says its supply holds (a bag) is rows of the card too.
+	const held = (rulesetView() || {}).supply || [];
+	if (!supplyRows(S.info).length) return supplyCard(S.info, currentCells(), { held });
 	const acting = actingSeat();
-	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells());
+	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells(), { held });
 	const b = activeBuilder();
 	let offered = b.nextPositions();
 	if (S.tut) offered = new Set([...offered].filter((pos) => tutorialAllows("pos", pos)));
 	const chosen = new Set(b.gestures.filter((st) => st.kind === "pos").map((st) => st.value));
-	return supplyCard(S.info, currentCells(), { offered, chosen, choose: (pos) => onCell(pos) });
+	return supplyCard(S.info, currentCells(), { offered, chosen, held, choose: (pos) => onCell(pos) });
 }
 
 /** The tabs of the column of cards, and their panes: all stay on the page, so a message typed there is kept. */
@@ -3545,7 +3547,8 @@ function handPanel(seat) {
 		}
 
 		for (const pc of types) {
-			const drawColor = opening ? placementColor() : color;
+			// A piece of a color of its own (a stone that is nobody's) is drawn in it.
+			const drawColor = pc.color || (opening ? placementColor() : color);
 			const choosable = nextPieces.has(pc.type);
 			const isChosen = !!chosen && chosen.value === pc.type && mine;
 			const classes = ["hand-piece"];
