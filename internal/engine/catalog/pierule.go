@@ -86,7 +86,6 @@ func applyPieRule(id string, def *dsl.GameDefinition) error {
 			ID:    PieOption,
 			Label: "Pie rule (the second player may swap sides)",
 			Kind:  "bool",
-			Text:  "Instead of answering the first move, the second player may take the first player's side. It evens out the advantage of moving first.",
 			// A game played with the rule offers to leave it out, and the
 			// other way round, so the box starts at the game's own practice.
 			Default: def.PieRule == PieStandard,

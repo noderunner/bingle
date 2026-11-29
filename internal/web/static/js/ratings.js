@@ -4,7 +4,7 @@
 
 import { h, clear } from "./util.js";
 import { api } from "./api.js";
-import { t, tParts } from "./i18n.js";
+import { t } from "./i18n.js";
 import { botLadder } from "./botladder.js";
 
 let mounted = false;
@@ -53,10 +53,6 @@ export async function mountRatings(host) {
 	if (mounted) return;
 	mounted = true;
 	clear(host);
-	host.append(
-		h("p", { class: "muted small" }, ...tParts("rating.about", { rated: h("em", {}, t("setup.rated")) })),
-		h("p", { class: "muted small" }, FAIR_PLAY)
-	);
 	const pick = h("select", { id: "leaderboard-game", "aria-label": t("rating.game") });
 	const body = h("div", {});
 	// The bots have a ladder of their own, below the people's (ADR 0160).

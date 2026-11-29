@@ -252,8 +252,6 @@ button.badge.seed:hover { border-color: var(--accent); color: var(--accent); }
 .lobby-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 @media (min-width: 860px) { .lobby-grid { grid-template-columns: 3fr 2fr; } }
 
-.game-blurb { color: var(--muted); min-height: 3em; }
-
 /* The seats nobody holds, in a list of games. */
 .badge.open-seats { color: var(--accent); border-color: var(--accent); }
 /* A button that is only its icon (the rule book on the setup's Rules button). */
@@ -465,6 +463,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 dialog h2 { margin-top: 0; }
 dialog label { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.7rem 0; font-weight: 600; }
 dialog label select, dialog label input { width: 100%; font-weight: 400; }
+dialog label.check { flex-direction: row; font-weight: 500; }
+dialog label.check input, dialog.bar-dialog .field label.check input { width: auto; }
 dialog .error:empty { display: none; }
 dialog .error { color: var(--danger, #b3261e); margin: 0.4rem 0; }
 dialog .row { display: flex; gap: 0.5rem; margin-top: 1rem; }
@@ -1840,8 +1840,6 @@ dialog.bar-dialog .field input { width: 100%; }
 .setup-designer { margin: 0; }
 .setup-layout[hidden] { display: none; }
 #setup-variant, #setup-rules-version { width: 100%; }
-.setup-prototype-note { margin: 0.25rem 0 0.5rem; }
-.setup-side .game-blurb { min-height: 0; margin: 0.6rem 0 0; }
 .import-only { display: none; }
 form[data-mode="import"] .import-only { display: flex; }
 form[data-mode="import"] .new-only { display: none; }
@@ -2057,8 +2055,7 @@ code.wrap { overflow-wrap: anywhere; word-break: break-all; }
 
 /* The tutorials stand beside the preview: the tabs and tiles get the height. */
 .setup-layout.with-picker .setup-side { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 0.5rem 1.2rem; }
-.setup-layout.with-picker .setup-preview { grid-row: 1 / span 3; }
-.setup-layout.with-picker .game-blurb { margin: 0; }
+.setup-layout.with-picker .setup-preview { grid-row: 1; }
 .setup-layout.with-picker .setup-tutorials .setup-tutorials-title { margin-top: 0; }
 @media (max-width: 560px) { .setup-layout.with-picker .setup-side { grid-template-columns: minmax(0, 1fr); } .setup-layout.with-picker .setup-preview { grid-row: auto; } }
 

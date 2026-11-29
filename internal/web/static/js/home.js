@@ -144,11 +144,9 @@ async function syncPractice(id) {
 
 async function updateBlurb() {
 	const select = document.getElementById("game_def_id");
-	const blurb = document.getElementById("game-blurb");
-	if (!select || !blurb) return;
+	if (!select) return;
 	const id = select.value;
 	const d = defs.find((x) => x.id === id);
-	blurb.textContent = d ? d.description || "" : "";
 	syncPractice(setupOpen ? id : "");
 
 	markGallerySelection();
@@ -330,7 +328,7 @@ function inVersion(d, version, family) {
 	return (games.find((x) => x.id === same) || games.find(isBaseGame) || games[0]).id;
 }
 
-/** The choice of a prototype's rules: which version, and a word on what that means. */
+/** The choice of a prototype's rules: which version. */
 function rulesVersionPicker(d, family) {
 	const picker = h("select", { id: "setup-rules-version", onchange: (ev) => chooseGame(inVersion(d, ev.target.value, family)) });
 	rulesVersions(family).forEach((v, i) => picker.append(h("option", { value: v, selected: v === d.version }, i === 0 ? t("setup.newest", { version: v }) : v)));
@@ -338,7 +336,6 @@ function rulesVersionPicker(d, family) {
 	return [
 		h("label", { class: "setup-variant-label", for: "setup-rules-version" }, t("setup.rules_version")),
 		picker,
-		h("p", { class: "muted small setup-prototype-note" }, t("setup.prototype_note")),
 	];
 }
 
@@ -1332,27 +1329,27 @@ async function setupBots() {
 		setupFriends = [];
 	}
 	if (left) return;
-	const add = (value, label, desc, checked) => {
+	const add = (value, label, checked) => {
 		host.append(
 			h(
 				"label",
 				{ class: "opponent-choice" },
 				h("input", { type: "radio", name: "opponent", value, checked }),
-				h("span", {}, h("strong", {}, label), h("br"), h("span", { class: "small muted" }, desc))
+				h("span", {}, h("strong", {}, label))
 			)
 		);
 	};
 	botList = bots;
 	clear(host);
-	add("", t("setup.a_friend"), t("setup.friend_desc"), true);
+	add("", t("setup.a_friend"), true);
 	if (setupFriends.length) {
 		const pick = h("select", { id: "reserve-friend", "aria-label": t("setup.keep_for") }, h("option", { value: "" }, t("setup.anybody")));
 		for (const f of setupFriends) pick.append(h("option", { value: f.handle }, t("setup.reserve_for", { name: f.name })));
 		host.lastElementChild.querySelector("span").append(h("br"), pick);
 	}
-	add(SELF, t("setup.myself"), t("setup.myself_desc"), false);
-	for (const b of bots) add(b.id, t("setup.bot", { name: b.label }), b.description, false);
-	add(BOTS_ONLY, t("setup.two_bots"), t("setup.two_bots_desc"), false);
+	add(SELF, t("setup.myself"), false);
+	for (const b of bots) add(b.id, t("setup.bot", { name: b.label }), false);
+	add(BOTS_ONLY, t("setup.two_bots"), false);
 	host.lastElementChild.id = "opponent-bots";
 	host.lastElementChild.hidden = true;
 	for (const sel of ["botmatch-a", "botmatch-b"]) {

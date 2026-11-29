@@ -440,9 +440,6 @@ func TestWebSolitaire_SettingUp(t *testing.T) {
 	if got := evalString(t, ctx, `document.getElementById("setup-variant").value`); got != "solitaire" {
 		t.Errorf("the setup starts on %q", got)
 	}
-	if blurb := evalString(t, ctx, `document.getElementById("game-blurb").textContent`); strings.Contains(blurb, "Sackson") || !strings.Contains(blurb, "Solitaire") {
-		t.Errorf("the description is %q", blurb)
-	}
 	got := evalString(t, ctx, `[...document.querySelectorAll('#setup-variant option')].map(o => o.textContent).join("|")`)
 	if want := "Solitaire|FreeCell|Solitaire (draw three)|Spider|Spider (one suit)|Spider (two suits)"; got != want {
 		t.Errorf("the list says %q, want %q", got, want)
@@ -453,7 +450,7 @@ func TestWebSolitaire_SettingUp(t *testing.T) {
 	waitJS(t, ctx, "no opponent to choose", `document.getElementById('opponent-choices').closest('.field').hidden`, 10*time.Second)
 	waitJS(t, ctx, "the sets of cards", `!document.getElementById('card-set-field').hidden`, 10*time.Second)
 	chooseVariant(t, ctx, "freecell")
-	waitJS(t, ctx, "the description of the variant", `document.getElementById("game-blurb").textContent.includes("free cells")`, 10*time.Second)
+	waitJS(t, ctx, "the variant chosen", `document.getElementById("setup-variant").value === "freecell"`, 10*time.Second)
 	if err := runSteps(ctx, stepEval(`localStorage.setItem("bingle.name", JSON.stringify("Ana"))`)); err != nil {
 		t.Fatal(err)
 	}
@@ -479,7 +476,6 @@ func TestWebBowlingSolitaire_IsAGameOfItsOwn(t *testing.T) {
 		t.Errorf("%d tutorial marks on the card", n)
 	}
 	clickSel(t, ctx, card)
-	waitJS(t, ctx, "the description", `document.getElementById("game-blurb").textContent.includes("Sackson")`, 10*time.Second)
 	waitJS(t, ctx, "the tutorial", `document.querySelector('#setup-tutorials button[data-tutorial="bowling-basics"]') && !document.getElementById("setup-tutorials").hidden`, 10*time.Second)
 	if err := runSteps(ctx, stepEval(`localStorage.setItem("bingle.name", JSON.stringify("Ana"))`)); err != nil {
 		t.Fatal(err)

@@ -165,7 +165,6 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 		}
 	});
 	host.append(
-		h("p", { class: "muted small" }, t("chat.about")),
 		log,
 		picker.panel,
 		row,

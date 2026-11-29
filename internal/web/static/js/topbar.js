@@ -474,8 +474,7 @@ function profileWindow() {
 		"section",
 		{ class: "here-section", id: "profile-here", hidden: true },
 		h("h3", {}, t("profile.here_now"), " ", count),
-		list,
-		h("p", { class: "small muted" }, t("profile.here_note"))
+		list
 	);
 	const dlg = dialog(
 		"profile-dialog",

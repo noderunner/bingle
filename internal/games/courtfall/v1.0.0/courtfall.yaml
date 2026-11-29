@@ -30,7 +30,6 @@ options:
   - id: standard-arena
     label: Standard arena (no terrain draft)
     kind: bool
-    text: 'Lay a fixed, symmetric arena instead of drafting one: ten decisions fewer before the first move, and the same ground every game, which is what a batch of bot games needs.'
     default: false
 params: {vp_to_win: 5, momentum_cap: 5, max_plies: 2000}
 board:

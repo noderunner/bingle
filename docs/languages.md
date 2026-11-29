@@ -39,7 +39,7 @@ h("p", {}, ...tParts("settings.guest", { signin: link }));      // an element ke
 t("games.count", { n: rows.length });                            // {"one": "{n} game", "other": "{n} games"}
 ```
 
-In a template, `{{t .Lang "key"}}`, with values after the key: `{{t .Lang "settings.email_note" "brand" brandName}}`.
+In a template, `{{t .Lang "key"}}`, with values after the key: `{{t .Lang "account.email_note" "brand" brandName}}`.
 A key ending in `_html` may hold markup (a link, `<em>`), and only a template may use it; the values put into it are
 escaped.
 

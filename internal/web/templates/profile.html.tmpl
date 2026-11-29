@@ -71,11 +71,9 @@
 				<div class="field" id="profile-email-field">
 					<label for="profile_email">{{t .Lang "settings.email"}}</label>
 					<input id="profile_email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
-					<span class="small muted">{{t .Lang "settings.email_note" "brand" brandName}}</span>
 				</div>
 				<div class="field" id="profile-notify-field">
 					<label class="check"><input type="checkbox" id="profile_notify"> <span>{{t .Lang "settings.notify"}}</span></label>
-					<span class="small muted">{{t .Lang "settings.notify_note"}}</span>
 				</div>
 				<div id="notify-box" class="notify-box" hidden>
 					<p class="small" id="notify-status" role="status" aria-live="polite"></p>
@@ -104,7 +102,6 @@
 			<label class="check"><input type="checkbox" id="friend-mail"> <span>{{t .Lang "settings.friend_mail"}}</span></label>
 			<label class="check"><input type="checkbox" id="friend-invites"> <span>{{t .Lang "settings.friend_invites"}}</span></label>
 			<label class="check"><input type="checkbox" id="friend-presence"> <span>{{t .Lang "settings.friend_presence"}}</span></label>
-			<p class="small muted">{{t .Lang "settings.presence_note_html"}}</p>
 			<p class="small" id="friend-settings-status" role="status"></p>
 			<div id="blocked-box" hidden>
 				<h3>{{t .Lang "settings.blocked"}}</h3>
