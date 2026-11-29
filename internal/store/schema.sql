@@ -576,6 +576,38 @@ CREATE TABLE IF NOT EXISTS blocks (
     PRIMARY KEY (blocker, blocked)
 );
 
+-- Direct messages between two accounts (ADR 0168), by the pair ordered low
+-- then high as friendships are, kept as plain text for the days server_settings'
+-- dm_days says (60 without it) and at most 5,000 a pair.
+CREATE TABLE IF NOT EXISTS direct_messages (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    low_account  INTEGER NOT NULL REFERENCES accounts(id),
+    high_account INTEGER NOT NULL REFERENCES accounts(id),
+    sender       INTEGER NOT NULL REFERENCES accounts(id),
+    body         TEXT NOT NULL,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_pair ON direct_messages(low_account, high_account, id);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_high ON direct_messages(high_account);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_created ON direct_messages(created_at);
+
+-- A direct message in its reader's language (ADR 0143), as a chat line's: it goes with its message.
+CREATE TABLE IF NOT EXISTS direct_message_translations (
+    message_id    INTEGER NOT NULL REFERENCES direct_messages(id) ON DELETE CASCADE,
+    lang          TEXT NOT NULL,
+    source        TEXT NOT NULL DEFAULT '',
+    body          TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (message_id, lang)
+);
+
+-- The server's own settings, one value by key, read and changed by the admin group. An absent key
+-- has its default.
+CREATE TABLE IF NOT EXISTS server_settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Invitations to a game, sent from the friends list: kept, as the friend may be away.
 CREATE TABLE IF NOT EXISTS game_invites (
     game_id      INTEGER NOT NULL REFERENCES games(id),
