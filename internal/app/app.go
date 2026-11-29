@@ -444,6 +444,13 @@ func (a *App) RunRetention(ctx context.Context, days int) {
 	}
 }
 
+// RunDirectRetention deletes the direct messages older than the number of
+// days the admin page sets, now and then hourly until ctx ends (ADR 0168). It
+// cannot be turned off.
+func (a *App) RunDirectRetention(ctx context.Context) {
+	a.manager.RunDirectSweep(ctx)
+}
+
 // RunBotLadder plays the bot ladder's runs on their schedule until ctx ends
 // (ADR 0160), each in the batches' turn, and does nothing when they are off.
 func (a *App) RunBotLadder(ctx context.Context, cfg config.BotLadder) {

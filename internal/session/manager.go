@@ -74,7 +74,6 @@ type Manager struct {
 	rtWarned    realTimeWarned         // the real-time warnings already given (see realtime.go)
 	kicks       kickVotes              // the votes to replace a player (see takeover.go)
 	presence    *presence.Presence     // who is here, their calls and each game's voice chat
-	dms         dmBox                  // the direct messages, in memory (see dm.go)
 	notify      *notifier              // email notifications (nil when not set up; see EnableNotify)
 	translation *chatTranslation       // chat in each reader's language (nil when not set up; see EnableTranslate)
 	botsBusy    map[string]bool        // rooms with a background bot run, guarded by mu

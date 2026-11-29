@@ -32,7 +32,7 @@ func (h presenceHost) HumanSeat(ctx context.Context, roomCode, name string) (int
 	return h.m.humanSeat(ctx, roomCode, name)
 }
 
-func (h presenceHost) Wrote(from, to string) bool { return h.m.dms.wrote(from, to) }
+func (h presenceHost) Wrote(from, to string) bool { return h.m.wroteLately(from, to) }
 
 // humanSeat finds the seat of the person called name in the game.
 func (m *Manager) humanSeat(ctx context.Context, roomCode, name string) (int, string, error) {

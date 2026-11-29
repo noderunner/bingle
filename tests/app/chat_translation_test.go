@@ -207,8 +207,8 @@ func dmReader(t *testing.T, base string, b *browser, lang string) *reader {
 }
 
 // A direct message reaches the one it is written to in their language, the
-// writer has it as written, and its translation is never stored (ADR 0105).
-func TestChatTranslation_ADirectMessageIsTranslatedAndNeverStored(t *testing.T) {
+// writer has it as written, and its translation is kept with it (ADR 0168).
+func TestChatTranslation_ADirectMessageIsTranslatedAndKept(t *testing.T) {
 	f := newFakeTranslator(t)
 	a, base, dbPath := translatingAppDB(t, f.URL, "")
 	anaB, beaB := member(t, a, base, "ana"), member(t, a, base, "bea")
@@ -254,15 +254,15 @@ func TestChatTranslation_ADirectMessageIsTranslatedAndNeverStored(t *testing.T) 
 		t.Errorf("asked %d times", n)
 	}
 
-	// Nothing of it is in the database.
+	// It is kept with the message, and with no chat's lines.
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = db.Close() }()
-	var rows int
-	if err := db.QueryRow(`SELECT (SELECT COUNT(*) FROM chat_translations) + (SELECT COUNT(*) FROM global_chat_translations)`).Scan(&rows); err != nil || rows != 0 {
-		t.Errorf("stored translations: %d, %v", rows, err)
+	var chats, direct int
+	if err := db.QueryRow(`SELECT (SELECT COUNT(*) FROM chat_translations) + (SELECT COUNT(*) FROM global_chat_translations), (SELECT COUNT(*) FROM direct_message_translations WHERE message_id = ?)`, sent.ID).Scan(&chats, &direct); err != nil || chats != 0 || direct != 1 {
+		t.Errorf("stored translations: %d with chats, %d with the message, %v", chats, direct, err)
 	}
 }
 

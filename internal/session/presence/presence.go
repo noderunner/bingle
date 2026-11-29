@@ -23,7 +23,8 @@ type Host interface {
 	// HumanSeat finds the seat of the person called name in the game, if the
 	// request may act for it (ADR 0071).
 	HumanSeat(ctx context.Context, roomCode, name string) (seat int, who string, err error)
-	// Wrote says whether from has written to the address to in what is kept.
+	// Wrote says whether from has written to the address to lately (within the
+	// two hours an answer to somebody hidden may take; ADR 0168).
 	Wrote(from, to string) bool
 }
 
