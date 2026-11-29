@@ -642,7 +642,7 @@ details.debug pre {
 .game-card:hover { border-color: var(--muted); transform: translateY(-1px); }
 .game-card.selected { border-color: var(--accent); background: var(--accent-soft); }
 .game-card-preview { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
-.game-card-preview svg { width: 100%; height: auto; max-height: 100%; }
+.game-card-preview svg, .game-card-preview img { width: 100%; height: auto; max-height: 100%; object-fit: contain; }
 .game-card-title { font-weight: 800; }
 .game-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.35rem; margin-top: auto; }
 .badge.prototype { color: var(--focus); border-color: var(--focus); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.7rem; }
@@ -708,6 +708,7 @@ details.disclosure[open] > summary { margin-bottom: 0.6rem; }
 .cell-bg.tint { transition: fill 0.15s; }
 .tint-glyph { font-size: 17px; fill: var(--ink, #333); opacity: 0.7; pointer-events: none; }
 .fence { stroke: #4a3418; stroke-width: 7; stroke-linecap: round; }
+.piece-mark { pointer-events: none; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Noto Sans Symbols 2", sans-serif; }
 .piece-glyph { pointer-events: none; font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", "DejaVu Sans", sans-serif; }
 .piece.color-white .piece-glyph, .ghost-piece.color-white .piece-glyph { fill: #2b2926; }
 .piece.color-black .piece-glyph, .ghost-piece.color-black .piece-glyph { fill: #f3eee1; }

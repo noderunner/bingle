@@ -3,6 +3,7 @@
 // under a fun fact. Joining a game and the games already going live in the
 // icons of the top bar (topbar.js).
 
+import { listPicture } from "./look.js";
 import { CARD_SETS, cardSetById, setPreview, useCardSet } from "./card-sets.js";
 import { h, clear, store, rememberGame, rememberedGames, lastName, toast } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
@@ -1271,7 +1272,7 @@ async function renderGallery() {
 				const slot = card.querySelector(".game-card-preview");
 				const info = await gameInfo(lead.id);
 				// A game whose board makes a poor picture draws its own, in its page script (ADR 0124).
-				const icon = info.page && info.page.listIcon ? info.page.listIcon() : null;
+				const icon = info.page && info.page.listIcon ? info.page.listIcon() : listPicture(info);
 				if (icon) {
 					slot.append(icon);
 					return;

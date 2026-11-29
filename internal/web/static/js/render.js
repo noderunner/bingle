@@ -8,7 +8,7 @@ import { frameDecor, stoneMarks, installThemes, currentTheme } from "./themes.js
 import { onNavigate } from "./nav.js";
 import { t as tr, lang } from "./i18n.js";
 import { classWord, colorClass, colorName, paintWord } from "./paint.js";
-import { offBoard } from "./look.js";
+import { markedShape, offBoard } from "./look.js";
 
 export const CELL = 80;
 
@@ -50,7 +50,18 @@ function unitIconParts(shape, size) {
 export function pieceShape(shape, size) {
 	const S = size;
 	if (extraShapes.has(shape)) return unitIconParts(shape, size);
+	const mark = markedShape(shape);
+	if (mark) return markedParts(mark, size);
 	switch (shape) {
+		case "hex": {
+			// A pointy-topped hexagon, wide enough to touch its neighbours on a hex board (Hive's tiles).
+			const pts = [];
+			for (let k = 0; k < 6; k++) {
+				const a = (Math.PI / 180) * (60 * k - 30);
+				pts.push(`${(0.5 * S * Math.cos(a)).toFixed(2)},${(0.5 * S * Math.sin(a)).toFixed(2)}`);
+			}
+			return [s("polygon", { class: "piece-body", points: pts.join(" "), "stroke-linejoin": "round" })];
+		}
 		case "wall":
 			return [
 				s("rect", { class: "piece-body", x: -0.17 * S, y: -0.46 * S, width: 0.34 * S, height: 0.92 * S, rx: 0.08 * S }),
@@ -119,6 +130,29 @@ export function pieceShape(shape, size) {
 		default:
 			return [s("circle", { class: "piece-body", r: 0.44 * S })];
 	}
+}
+
+/** The shape a piece's class names: the one a marked shape is drawn as (shape-hex, not shape-marked-1). */
+function shapeWord(shape) {
+	const mark = markedShape(shape);
+	return mark ? mark.shape : shape;
+}
+
+/** A shape the look marks (look.js's markPiece): its outline in the edge paint, and the glyph printed on it. */
+function markedParts(mark, size) {
+	const parts = pieceShape(mark.shape, size);
+	if (mark.edge) {
+		for (const body of parts.filter((el) => el.classList.contains("piece-body"))) {
+			body.style.setProperty("stroke", mark.edge);
+			body.style.setProperty("stroke-width", "3.5");
+		}
+	}
+	if (mark.glyph) {
+		parts.push(
+			s("text", { class: "piece-mark", x: 0, y: 0.03 * size, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 0.56 * size }, mark.glyph)
+		);
+	}
+	return parts;
 }
 
 /** A standalone piece icon (for legends and hand panels), painted as paint.js says for the game in view or info. */
@@ -599,7 +633,7 @@ function drawBoard(host, info, view, handlers = {}) {
 		// A preview of what a click on this empty square would place.
 		if (n === 0 && view.ghost && isTarget && view.interactive) {
 			const gp = s("g", {
-				class: `ghost-piece ${colorClass(view.ghost.color, info)} shape-${view.ghost.shape}`,
+				class: `ghost-piece ${colorClass(view.ghost.color, info)} shape-${shapeWord(view.ghost.shape)}`,
 				transform: `translate(${pt.x} ${pt.y})`,
 			});
 			for (const part of pieceShape(view.ghost.shape, pieceSize)) gp.append(part);
@@ -615,7 +649,7 @@ function drawBoard(host, info, view, handlers = {}) {
 				const def = pieceDefs.get(pc.piece);
 				const y = pt.y + ((n - 1) / 2 - i) * lift;
 				const piece = s("g", {
-					class: `piece ${colorClass(pc.color, info)} shape-${def ? def.shape : "disc"}`,
+					class: `piece ${colorClass(pc.color, info)} shape-${shapeWord(def ? def.shape : "disc")}`,
 					transform: `translate(${pt.x} ${y})`,
 					"data-piece": pc.piece,
 					"data-color": pc.color,
@@ -996,7 +1030,7 @@ function renderHexBoard(host, info, view, handlers) {
 		const n = stack.length;
 		if (n === 0 && view.ghost && isTarget && view.interactive) {
 			const gp = s("g", {
-				class: `ghost-piece ${colorClass(view.ghost.color, info)} shape-${view.ghost.shape}`,
+				class: `ghost-piece ${colorClass(view.ghost.color, info)} shape-${shapeWord(view.ghost.shape)}`,
 				transform: `translate(${pt.x} ${pt.y})`,
 			});
 			for (const part of pieceShape(view.ghost.shape, pieceSize)) gp.append(part);
@@ -1008,7 +1042,7 @@ function renderHexBoard(host, info, view, handlers) {
 			const def = pieceDefs.get(pc.piece);
 			const lift = free ? (n - 1 - i) * 7 : -((n - 1) / 2 - i) * 4;
 			const piece = s("g", {
-				class: `piece ${colorClass(pc.color, info)} shape-${def ? def.shape : "disc"}`,
+				class: `piece ${colorClass(pc.color, info)} shape-${shapeWord(def ? def.shape : "disc")}`,
 				// A tile on top of others sits higher, the ones it covers peeking out below.
 				transform: `translate(${pt.x} ${pt.y + (nested ? 0 : lift)})`,
 				"data-piece": pc.piece,

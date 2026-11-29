@@ -932,8 +932,9 @@ shape:
 seats:                         # by seat number
   1: {blend: [red, yellow]}    # a seat of two colors, drawn as a gradient
 pieces:
-  red: {shape: disc}           # disc, square, flat, wall, cap, ring, diamond, triangle, cross
+  red: {shape: disc}           # disc, square, flat, wall, cap, ring, diamond, triangle, cross, hex
   hoop: {shape: ring, holds: [red]}  # a red on a hoop is drawn in it, not as a pile
+  queen: {shape: hex, glyph: 🐝, edge_paint: '#e0a800'}  # a mark printed on it, and its outline's paint
 board: {style: points, borders: {top: white}}   # art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
 # Regions drawn off the board: hidden ones are left out, and the supply's are rows of a card.
@@ -960,11 +961,19 @@ display:                       # the definition's display keeps each tint's and 
   badges: {fatigued: {paint: '#f4f1e8', glyph: z}}
 data:                          # the game's page script's own, in a shape of its own; nothing
   fill: {asia: '#bc4420'}      # else reads or checks it (Cthulhu Wars' area colors)
+picture: list.webp             # the family's picture in the list of games, among its own files:
+                               # for a game with no page script to draw one (a pack's)
 badges:                        # each of the game's own badges' icon (ADR 0130), by its id in the game:
   deep-call: {icon: guide/glyphs/gc.svg}   # a picture among the module's files; the family's only
 variants:                      # a merge patch per game of the family, by id
   blooms-8: {board: {style: points}}
 ```
+
+**A marked piece.** A piece's `glyph` (at most four characters, no space: an emoji or a letter or
+two) is printed on its shape, and its `edge_paint` draws its outline, thicker than another piece's.
+Both work on any shape, so a game with no page script can tell its pieces apart: a pack's insects on
+`hex` tiles. `look.js` gives each marked shape a name of its own (`marked-1`) that the page draws
+as the shape with its mark, so the board, the hand and the rules page all draw it.
 
 **A piece that holds another.** A stack is drawn as a pile, its pieces offset (with a height badge on
 a free board, and on a square or point one). A piece's `holds` names the pieces it holds instead: a stack

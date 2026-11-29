@@ -18,6 +18,8 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/noderunner/bingle/internal/engine/board"
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -62,6 +64,11 @@ type File struct {
 	// badge without one, and every platform badge, is drawn with the page's
 	// own trophy. The family's alone: a variant has no badges of its own.
 	Badges map[string]BadgeIcon `json:"badges,omitempty"`
+	// Picture is the family's picture in the list of games, a PNG, JPEG,
+	// WebP or SVG among the game's own files, for a game whose board makes
+	// a poor one and that has no page script to draw its own (an install
+	// pack's). The family's alone, as its badges are.
+	Picture string `json:"picture,omitempty"`
 	// Variants patches the file for one game of the family, by its id, as
 	// a JSON merge patch (the definition's variants work the same way).
 	Variants map[string]File `json:"variants,omitempty"`
@@ -85,10 +92,16 @@ type Seat struct {
 // so it stays in the definition.
 type Piece struct {
 	// Shape names what the page draws: disc, square, flat, wall, cap, ring,
-	// diamond, triangle, cross, a chess piece (pawn, knight, bishop, rook,
-	// queen, king), donut and chip, or a shape the game's page script adds
-	// (Hive's bug-* tiles).
+	// diamond, triangle, cross, hex, a chess piece (pawn, knight, bishop,
+	// rook, queen, king), donut and chip, or a shape the game's page script
+	// adds.
 	Shape string `json:"shape,omitempty"`
+	// Glyph is a short text mark the page prints on the piece, an emoji or a
+	// letter or two: Hive's insects on their hex tiles.
+	Glyph string `json:"glyph,omitempty"`
+	// EdgePaint is what the piece's outline is drawn in, thicker than
+	// another piece's: each insect's tile edged in its own color.
+	EdgePaint string `json:"edge_paint,omitempty"`
 	// Holds names the pieces this one holds: a stack of two, with one of them
 	// on top of this one, is drawn as one piece inside the other, not as a
 	// pile (a marble in its ring).
@@ -176,6 +189,25 @@ type Zone struct {
 }
 
 // layouts are the zone layouts the page draws.
+// maxGlyph is the most characters a piece's glyph has: an emoji with its
+// variation selector or a joined pair, or a few letters.
+const maxGlyph = 4
+
+// glyphForm reports whether a piece's glyph is empty or a short mark: a few
+// characters, each one drawn (or one that joins or varies an emoji), and no
+// space or control among them.
+func glyphForm(g string) bool {
+	if !utf8.ValidString(g) || utf8.RuneCountInString(g) > maxGlyph {
+		return false
+	}
+	for _, r := range g {
+		if (!unicode.IsGraphic(r) || unicode.IsSpace(r)) && r != '\u200d' {
+			return false
+		}
+	}
+	return true
+}
+
 // pictureFile is what board art may be.
 var pictureFile = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|svg)$`)
 
@@ -336,6 +368,17 @@ func Check(data []byte, family string, games map[string]*catalog.CompiledGame) e
 	if err := f.checkBadges(base); err != nil {
 		return fmt.Errorf("look: %s: %w", family, err)
 	}
+	if pic := f.Picture; pic != "" {
+		if !fs.ValidPath(pic) || !pictureFile.MatchString(pic) {
+			return fmt.Errorf("look: %s: picture %q has to be a PNG, JPEG, WebP or SVG among the game's files", family, pic)
+		}
+		if base.Assets == nil {
+			return fmt.Errorf("look: %s: picture %q, but the game brings no files", family, pic)
+		}
+		if _, err := fs.Stat(base.Assets, pic); err != nil {
+			return fmt.Errorf("look: %s: picture %q: %w", family, pic, err)
+		}
+	}
 	for id, v := range f.Variants {
 		def, ok := games[id]
 		if !ok {
@@ -343,6 +386,9 @@ func Check(data []byte, family string, games map[string]*catalog.CompiledGame) e
 		}
 		if len(v.Badges) > 0 {
 			return fmt.Errorf("look: %s: variant %q draws badges: a badge's icon is the family's", family, id)
+		}
+		if v.Picture != "" {
+			return fmt.Errorf("look: %s: variant %q has a picture: the picture in the list of games is the family's", family, id)
 		}
 		if len(v.Variants) > 0 {
 			return fmt.Errorf("look: %s: variant %q has variants of its own", family, id)
@@ -505,6 +551,12 @@ func (f File) check(cg *catalog.CompiledGame) error {
 	for name, p := range f.Pieces {
 		if _, ok := def.Pieces[name]; !ok {
 			return fmt.Errorf("piece %q is not one of the game's", name)
+		}
+		if !glyphForm(p.Glyph) {
+			return fmt.Errorf("piece %q: glyph %q is not a short text mark: at most %d characters, none of them a space or a control", name, p.Glyph, maxGlyph)
+		}
+		if p.EdgePaint != "" && !paintForm.MatchString(p.EdgePaint) {
+			return fmt.Errorf("piece %q: edge paint %q is not a value to draw with", name, p.EdgePaint)
 		}
 		if p.Holds != nil && len(p.Holds) == 0 {
 			return fmt.Errorf("piece %q holds an empty list: leave holds out", name)
