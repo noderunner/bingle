@@ -1,13 +1,13 @@
 // Package tumbleweed ships Tumbleweed (Mike Zapawa, 2020), with the designer's
 // leave: a placement game on a hexagon of hexes where a new stack is as high
-// as the stacks of its colour that see its hex, and takes any lower stack it
+// as the stacks of its color that see its hex, and takes any lower stack it
 // lands on. The player who holds more of the board when neither will play on
 // wins.
 //
 // The rules are a Go state.Ruleset (line of sight, heights that depend on it,
 // and the score are none of them expressible in the JSON DSL), as Little
 // Golem plays them; tumbleweed.yaml describes the board, the two seats, the
-// neutral colour and the one kind of token. There are no secrets and no
+// neutral color and the one kind of token. There are no secrets and no
 // chance.
 package tumbleweed
 

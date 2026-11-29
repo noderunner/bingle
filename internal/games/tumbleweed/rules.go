@@ -209,7 +209,7 @@ func (rs *Ruleset) Outcome(game *catalog.CompiledGame, st *state.BoardState) sta
 
 func scoreDetail(s [2]int) string { return fmt.Sprintf("%d–%d", s[0], s[1]) }
 
-// Validate checks a position document: stacks of one colour each, on the
+// Validate checks a position document: stacks of one color each, on the
 // board, the game's data in range.
 func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) error {
 	d, err := dataOf(st)
@@ -227,7 +227,7 @@ func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) er
 		stack := st.Stack(id)
 		for _, o := range stack {
 			if o.Piece != token || ownerOf(o.Color) == 0 || o.Color != stack[0].Color {
-				return fmt.Errorf("tumbleweed: the stack on %s is not tokens of one colour", id)
+				return fmt.Errorf("tumbleweed: the stack on %s is not tokens of one color", id)
 			}
 		}
 	}
@@ -309,7 +309,7 @@ func (e *eng) play(mv state.Selection, seat int) {
 	case mv.Action == actSwap:
 		// The players exchange seats; the position and the turn stay.
 		d.Turns[seat-1]++
-		e.say("White swaps: the players exchange colours, and the opener plays on as White.")
+		e.say("White swaps: the players exchange colors, and the opener plays on as White.")
 		return
 	case mv.Action == actPass:
 		d.Passes++

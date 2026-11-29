@@ -9,8 +9,8 @@ pie_rule: standard
 rules:
   - 'The board is a hexagon of hexes, eight to a side. A neutral stack two high stands on the middle hex.'
   - 'Red opens by placing one Red stack and one White stack, each one high, on any two empty hexes. White then plays on as White, or swaps and takes Red (the pie rule).'
-  - "After that, a turn places a stack of your colour on a hex that at least one of your stacks sees: along one of the six straight lines, with no stack in between. The new stack is as high as the number of your stacks that see the hex."
-  - 'A stack may go on an empty hex, or replace a lower stack of any colour: an opponent''s is captured, your own is reinforced, and the neutral stack can be taken by a stack of three or more.'
+  - "After that, a turn places a stack of your color on a hex that at least one of your stacks sees: along one of the six straight lines, with no stack in between. The new stack is as high as the number of your stacks that see the hex."
+  - 'A stack may go on an empty hex, or replace a lower stack of any color: an opponent''s is captured, your own is reinforced, and the neutral stack can be taken by a stack of three or more.'
   - 'You may pass instead of placing. Two passes in a row end the game.'
   - 'Each player scores the hexes they occupy, and the empty hexes that more of their stacks see than the opponent''s. The higher score wins; an equal score is a draw.'
   - 'The move limit (1000 plies) ends an unfinished game, scored as it stands.'
@@ -28,7 +28,7 @@ pieces:
   token:
     label: Token
     code: T
-    rules: 'A stack of tokens is as high as the stacks of its colour that saw its hex when it was placed.'
+    rules: 'A stack of tokens is as high as the stacks of its color that saw its hex when it was placed.'
 preview:
   - {position: h8, piece: token, color: grey}
   - {position: h8, piece: token, color: grey}

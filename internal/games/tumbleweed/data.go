@@ -8,12 +8,12 @@ import (
 )
 
 // Data is the game's own part of a position. The stacks are on the board, a
-// stack of height n as n tokens of its colour.
+// stack of height n as n tokens of its color.
 type Data struct {
 	// Turn is the seat to move, 0 once the game is over.
 	Turn int `json:"turn"`
 	// Opening counts the opening stacks placed (0, 1 or 2): Red's first
-	// impulse places one stack of each colour, Red's first.
+	// impulse places one stack of each color, Red's first.
 	Opening int `json:"opening"`
 	// Turns counts the turns each seat has taken (index seat-1): White's
 	// first may be the pie rule's swap.
@@ -78,7 +78,7 @@ const (
 	neutral = 3
 )
 
-// colorOf is the colour of an owner's tokens, and ownerOf the other way.
+// colorOf is the color of an owner's tokens, and ownerOf the other way.
 var colorOf = [4]string{"", "red", "white", "grey"}
 
 func ownerOf(color string) int {
