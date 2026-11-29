@@ -111,7 +111,7 @@ func TestWebFitScreen_TheTurnBringsTheActionsIntoView(t *testing.T) {
 
 	// Alice's turn: the card is there, quietly, and scrolls away with the others.
 	waitJS(t, ctx, "the idle card", `document.getElementById("impulse-title") !== null && document.getElementById("impulse-title").textContent === "Alice"`, 15*time.Second)
-	if got := evalString(t, ctx, `document.getElementById("impulse-text").textContent`); got != "Place or done." {
+	if got := evalString(t, ctx, `document.getElementById("impulse-text").textContent`); got != "Place, swap sides, or done." { // Blooms is played with the pie rule
 		t.Errorf("the other player's impulse says %q", got)
 	}
 	if evalBool(t, ctx, `document.getElementById("impulse-card").classList.contains("acting")`) {
