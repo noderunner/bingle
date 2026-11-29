@@ -341,6 +341,11 @@ var columnMigrations = []struct{ table, column, ddl string }{
 	// translate_chat: the account reads chat in its own language (ADR 0143), on
 	// unless it turned that off.
 	{"accounts", "translate_chat", "INTEGER NOT NULL DEFAULT 1"},
+	// time_zone: the time zone the account chose (ADR 0171), '' for its
+	// browser's own; browser_time_zone: its browser's, as the page last sent
+	// it. '' until known, as on every account made before: its mail is in UTC.
+	{"accounts", "time_zone", "TEXT NOT NULL DEFAULT ''"},
+	{"accounts", "browser_time_zone", "TEXT NOT NULL DEFAULT ''"},
 	// owner: the principal that started a batch, "-" for a request nobody
 	// was behind, and '' for the batches made before they had one, which
 	// belong to nobody's allowance (ADR 0161). limit_hit: the limit that

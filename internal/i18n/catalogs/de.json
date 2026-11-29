@@ -14,6 +14,8 @@
 
 	"language.label": "Sprache",
 	"language.browser": "Browser ({language})",
+	"time_zone.label": "Zeitzone",
+	"time_zone.automatic": "Automatisch ({zone})",
 	"translate.label": "Chat in meine Sprache übersetzen",
 
 	"profile.button": "Dein Profil",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "Wenn du das nicht warst, ignoriere diese Nachricht: Dein Passwort bleibt, wie es ist.",
 	"mail.event_summary": "{game} auf {brand}",
 	"mail.event_open": "Partie öffnen: {link}",
-	"mail.date": "{weekday}, {day}. {month} {year}, {time} UTC",
-	"mail.date_short": "{day}. {month}, {time} UTC",
+	"mail.date": "{weekday}, {day}. {month} {year}, {time} {zone}",
+	"mail.date_short": "{day}. {month}, {time} {zone}",
 	"mail.weekday_monday": "Montag",
 	"mail.weekday_tuesday": "Dienstag",
 	"mail.weekday_wednesday": "Mittwoch",

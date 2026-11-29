@@ -313,17 +313,63 @@ func TestScheduleMail_SaysTheTimeInTheReadersLanguage(t *testing.T) {
 		{"ru", "Hex: назначено на 23 ноября, 18:30 UTC", "понедельник, 23 ноября 2026 г., 18:30 UTC"},
 		{"xx", "Hex is set for 23 November, 18:30 UTC", "Monday 23 November 2026, 18:30 UTC"},
 	} {
-		msg := mail.GameScheduled(tc.lang, "a@example.com", "Hex", "ABC123", "https://bingle.example", ev, at)
+		msg := mail.GameScheduled(tc.lang, nil, "a@example.com", "Hex", "ABC123", "https://bingle.example", ev, at)
 		if msg.Subject != tc.subject || !strings.Contains(msg.Body, tc.when) {
 			t.Errorf("%s: %q\n%s", tc.lang, msg.Subject, msg.Body)
 		}
 	}
 	ics := ev.ICS(at)
+	if !strings.Contains(ics, "DTSTART:20261123T183000Z") {
+		t.Errorf("the calendar is not in UTC:\n%s", ics)
+	}
 	if !strings.Contains(ics, "SUMMARY:Hex auf Bingle") || !strings.Contains(ics, "DESCRIPTION:Partie öffnen: https://bingle.example/game/ABC123") {
 		t.Errorf("the calendar in German:\n%s", ics)
 	}
 	// A reason for closing a game is a key, said in the reader's language.
 	if msg := mail.GameCancelled("fr", "a@example.com", "Hex", "ABC123", "mail.closed_cancelled", "https://bingle.example", nil, at); !strings.Contains(msg.Body, "a été fermée : la personne qui l’avait programmée l’a annulée.") {
 		t.Errorf("the closing in French:\n%s", msg.Body)
+	}
+}
+
+// A game's time is told in the reader's time zone, saying which (ADR 0171): its short name where it
+// has one, else its offset; in UTC when no zone is known. The calendar stays in UTC.
+func TestScheduleMail_SaysTheTimeInTheReadersZone(t *testing.T) {
+	at := time.Date(2026, time.November, 23, 18, 30, 0, 0, time.UTC)
+	ev := mail.Event{UID: "game-ABC123@bingle", Start: at, End: at.Add(time.Hour), Summary: "Hex", URL: "https://bingle.example/game/ABC123",
+		Method: "REQUEST", Organizer: "games@bingle.example", Attendee: "a@example.com", Lang: "en"}
+	zone := func(name string) *time.Location {
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return loc
+	}
+	for _, tc := range []struct {
+		lang          string
+		loc           *time.Location
+		subject, when string
+	}{
+		{"en", zone("Europe/Paris"), "Hex is set for 23 November, 19:30 CET", "Monday 23 November 2026, 19:30 CET"},
+		{"en", zone("Australia/Sydney"), "Hex is set for 24 November, 05:30 AEDT", "Tuesday 24 November 2026, 05:30 AEDT"},
+		{"en", zone("Asia/Kolkata"), "Hex is set for 24 November, 00:00 IST", "Tuesday 24 November 2026, 00:00 IST"},
+		{"en", zone("America/Sao_Paulo"), "Hex is set for 23 November, 15:30 UTC-3", "Monday 23 November 2026, 15:30 UTC-3"},
+		{"ja", zone("Asia/Tokyo"), "Hex は 11月24日 03:30 JST に決まりました", "2026年11月24日（火曜日）03:30 JST"},
+		{"ar", zone("Asia/Riyadh"), "موعد Hex: 23 نوفمبر، 21:30 UTC+3", "21:30 UTC+3"},
+		{"en", nil, "Hex is set for 23 November, 18:30 UTC", "Monday 23 November 2026, 18:30 UTC"},
+	} {
+		msg := mail.GameScheduled(tc.lang, tc.loc, "a@example.com", "Hex", "ABC123", "https://bingle.example", ev, at)
+		if msg.Subject != tc.subject || !strings.Contains(msg.Body, tc.when) {
+			t.Errorf("%s in %v: %q\n%s", tc.lang, tc.loc, msg.Subject, msg.Body)
+		}
+		if !strings.Contains(msg.Calendar.Body, "DTSTART:20261123T183000Z") {
+			t.Errorf("%v: the calendar is not in UTC:\n%s", tc.loc, msg.Calendar.Body)
+		}
+	}
+	paris := zone("Europe/Paris")
+	if msg := mail.GameInvitation("fr", paris, "a@example.com", "ana", "Hex", "ABC123", "https://bingle.example", at, false); !strings.Contains(msg.Body, "lundi 23 novembre 2026, 19:30 CET") {
+		t.Errorf("the invitation in Paris:\n%s", msg.Body)
+	}
+	if msg := mail.NoCommonTime("de", paris, "a@example.com", "Hex", "ABC123", "https://bingle.example", at); !strings.Contains(msg.Body, "Montag, 23. November 2026, 19:30 CET") {
+		t.Errorf("no common time in Paris:\n%s", msg.Body)
 	}
 }

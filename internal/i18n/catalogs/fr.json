@@ -14,6 +14,8 @@
 
 	"language.label": "Langue",
 	"language.browser": "Navigateur ({language})",
+	"time_zone.label": "Fuseau horaire",
+	"time_zone.automatic": "Automatique ({zone})",
 	"translate.label": "Traduire le chat dans ma langue",
 
 	"profile.button": "Votre profil",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "Si ce n’était pas vous, ignorez ce message : votre mot de passe reste le même.",
 	"mail.event_summary": "{game} sur {brand}",
 	"mail.event_open": "Ouvrir la partie : {link}",
-	"mail.date": "{weekday} {day} {month} {year}, {time} UTC",
-	"mail.date_short": "{day} {month}, {time} UTC",
+	"mail.date": "{weekday} {day} {month} {year}, {time} {zone}",
+	"mail.date_short": "{day} {month}, {time} {zone}",
 	"mail.weekday_monday": "lundi",
 	"mail.weekday_tuesday": "mardi",
 	"mail.weekday_wednesday": "mercredi",

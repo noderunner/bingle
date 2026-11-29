@@ -14,6 +14,8 @@
 
 	"language.label": "Idioma",
 	"language.browser": "Navegador ({language})",
+	"time_zone.label": "Fuso horário",
+	"time_zone.automatic": "Automático ({zone})",
 	"translate.label": "Traduzir o chat para o meu idioma",
 
 	"profile.button": "Seu perfil",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "Se não foi você, ignore esta mensagem: sua senha continua a mesma.",
 	"mail.event_summary": "{game} em {brand}",
 	"mail.event_open": "Abrir a partida: {link}",
-	"mail.date": "{weekday}, {day} de {month} de {year}, {time} UTC",
-	"mail.date_short": "{day} de {month}, {time} UTC",
+	"mail.date": "{weekday}, {day} de {month} de {year}, {time} {zone}",
+	"mail.date_short": "{day} de {month}, {time} {zone}",
 	"mail.weekday_monday": "segunda-feira",
 	"mail.weekday_tuesday": "terça-feira",
 	"mail.weekday_wednesday": "quarta-feira",

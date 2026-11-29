@@ -15,6 +15,7 @@ import (
 	"github.com/noderunner/bingle/internal/session/roomcode"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/tournament"
+	"github.com/noderunner/bingle/internal/zone"
 )
 
 // A tournament (the tournaments plan, ADR 0082) is run from here: who may do what,
@@ -73,8 +74,12 @@ type TournamentSettings struct {
 
 	// RealTime makes it a real-time tournament (ADR 0090), with a start time and a
 	// check-in before it. The rest belong to it.
-	RealTime          bool   `json:"real_time,omitempty"`
-	StartsAt          string `json:"starts_at,omitempty"`           // RFC 3339
+	RealTime bool   `json:"real_time,omitempty"`
+	StartsAt string `json:"starts_at,omitempty"` // RFC 3339
+	// Zone, with LocalStartsAt in place of StartsAt, gives the start as a wall time with no zone of
+	// its own ("2026-03-29T14:30"), read in that IANA zone (ADR 0171).
+	Zone              string `json:"zone,omitempty"`
+	LocalStartsAt     string `json:"local_starts_at,omitempty"`
 	CheckInSeconds    int    `json:"check_in_seconds,omitempty"`    // 0: a quarter of an hour
 	RoundBreakSeconds *int   `json:"round_break_seconds,omitempty"` // default a minute
 	FirstMoveSeconds  int    `json:"first_move_seconds,omitempty"`  // 0: two minutes, or half the clock if that is shorter
@@ -147,6 +152,16 @@ func (m *Manager) settled(s TournamentSettings) (store.Tournament, error) {
 		return out, nil
 	}
 	starts, err := time.Parse(time.RFC3339, s.StartsAt)
+	if s.Zone != "" || s.LocalStartsAt != "" {
+		if s.StartsAt != "" {
+			return bad("give the start with a zone or without one, not both")
+		}
+		loc, zerr := zone.Load(s.Zone)
+		if zerr != nil {
+			return bad("that is not a time zone")
+		}
+		starts, err = zone.Wall(s.LocalStartsAt, loc)
+	}
 	if err != nil {
 		return bad("a real-time tournament needs a start time")
 	}

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/noderunner/bingle/internal/zone"
 )
 
 // Account statuses.
@@ -37,6 +39,10 @@ type Account struct {
 	// for the browser's own; BrowserLanguage is its browser's, as the account
 	// last saw the site.
 	Language, BrowserLanguage string
+	// TimeZone is the time zone the account chose (ADR 0171), an IANA name, ""
+	// for its browser's own; BrowserTimeZone is its browser's, as the page last
+	// sent it.
+	TimeZone, BrowserTimeZone string
 	// TranslateChat: chat is shown to the account in its language (ADR
 	// 0143). On unless it turned that off.
 	TranslateChat bool
@@ -54,13 +60,28 @@ func (a Account) MailLanguage() string {
 	return "en"
 }
 
+// ZoneName is the time zone the account's times are told in: the one it chose,
+// else its browser's, else "" (ADR 0171).
+func (a Account) ZoneName() string {
+	if a.TimeZone != "" {
+		return a.TimeZone
+	}
+	return a.BrowserTimeZone
+}
+
+// MailZone is the time zone to write the account's times in: ZoneName, else
+// UTC (ADR 0171).
+func (a Account) MailZone() *time.Location {
+	return zone.Or(a.ZoneName())
+}
+
 // ErrTaken is returned when a handle or an address is already an account's.
 var ErrTaken = errors.New("store: already taken")
 
 // accountCols are an account's columns, the accounts table being called t.
 func accountCols(t string) string {
 	return t + `.id, ` + t + `.handle, ` + t + `.display_name, ` + t + `.email, ` + t + `.email_verified_at IS NOT NULL, ` + t + `.status, ` +
-		t + `.must_change_password, ` + t + `.principal_id, ` + t + `.created_at, ` + t + `.language, ` + t + `.browser_language, ` + t + `.translate_chat, ` +
+		t + `.must_change_password, ` + t + `.principal_id, ` + t + `.created_at, ` + t + `.language, ` + t + `.browser_language, ` + t + `.time_zone, ` + t + `.browser_time_zone, ` + t + `.translate_chat, ` +
 		`EXISTS (SELECT 1 FROM credentials c WHERE c.account_id = ` + t + `.id AND c.kind = 'totp'), ` +
 		`EXISTS (SELECT 1 FROM account_groups g WHERE g.account_id = ` + t + `.id AND g.group_name = '` + GroupAdmin + `')`
 }
@@ -68,7 +89,7 @@ func accountCols(t string) string {
 var accountColumns = accountCols("accounts")
 
 func (a *Account) fields() []any {
-	return []any{&a.ID, &a.Handle, &a.DisplayName, &a.Email, &a.EmailVerified, &a.Status, &a.MustChangePassword, &a.PrincipalID, &a.CreatedAt, &a.Language, &a.BrowserLanguage, &a.TranslateChat, &a.HasTOTP, &a.Admin}
+	return []any{&a.ID, &a.Handle, &a.DisplayName, &a.Email, &a.EmailVerified, &a.Status, &a.MustChangePassword, &a.PrincipalID, &a.CreatedAt, &a.Language, &a.BrowserLanguage, &a.TimeZone, &a.BrowserTimeZone, &a.TranslateChat, &a.HasTOTP, &a.Admin}
 }
 
 func scanAccount(row interface{ Scan(...any) error }) (Account, error) {
@@ -286,6 +307,20 @@ func (s *Store) SetAccountLanguage(ctx context.Context, accountID int64, languag
 // in, for its mail when it chose no language (ADR 0141).
 func (s *Store) SetAccountBrowserLanguage(ctx context.Context, accountID int64, language string) error {
 	_, err := s.exec(ctx, "SetAccountBrowserLanguage", `UPDATE accounts SET browser_language = ? WHERE id = ?`, language, accountID)
+	return err
+}
+
+// SetAccountTimeZone keeps the time zone an account chose (ADR 0171): an IANA
+// name, checked by the caller, or "" for its browser's own.
+func (s *Store) SetAccountTimeZone(ctx context.Context, accountID int64, name string) error {
+	_, err := s.exec(ctx, "SetAccountTimeZone", `UPDATE accounts SET time_zone = ? WHERE id = ?`, name, accountID)
+	return err
+}
+
+// SetAccountBrowserTimeZone keeps the time zone an account's browser is in, for
+// its mail when it chose none (ADR 0171).
+func (s *Store) SetAccountBrowserTimeZone(ctx context.Context, accountID int64, name string) error {
+	_, err := s.exec(ctx, "SetAccountBrowserTimeZone", `UPDATE accounts SET browser_time_zone = ? WHERE id = ?`, name, accountID)
 	return err
 }
 

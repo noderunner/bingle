@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.169.0 - 2026-11-29
+
+### Bingle Core 0.169.0
+- Os horários são mostrados e enviados por e-mail no seu fuso horário, que você pode escolher nas configurações
+
 ## 0.168.1 - 2026-11-29
 
 ### Bingle Core 0.168.1

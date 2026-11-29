@@ -4,8 +4,9 @@
 import { h, brandName } from "./util.js";
 import { api, gameTitle } from "./api.js";
 import { seatKey } from "./paint.js";
-import { t, tParts, lang } from "./i18n.js";
+import { t, tParts } from "./i18n.js";
 import { clientLink } from "./client-setup.js";
+import { formatTime, typedTimes } from "./times.js";
 
 /** Kinds of bots that can be added, with their labels (from GET /api/bots). */
 function botOptions(bots, id) {
@@ -21,8 +22,8 @@ function botOptions(bots, id) {
  *       actions: {take, moveTo, setFaction, addBot, remove, leave, start, fillBots, copy}}
  * factions lists the factions an open seat can be given ({id, label, color, text}), when the game lets the table change them.
  */
-/** A time, in the viewer's own zone. */
-const localTime = (iso) => new Date(iso).toLocaleString(lang, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+/** A time, in the viewer's zone (ADR 0171). */
+const localTime = (iso) => formatTime(iso, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
 /** A row of times to offer, for its creator to fill in. */
 function newTimesForm(ctx) {
@@ -44,8 +45,10 @@ function newTimesForm(ctx) {
 					class: "primary small",
 					id: "schedule-new-send",
 					onclick: () => {
-						const slots = [...list.querySelectorAll("input")].map((i) => i.value).filter(Boolean).map((v) => new Date(v).toISOString());
-						if (slots.length) ctx.actions.offerTimes(slots);
+						const values = [...list.querySelectorAll("input")].map((i) => i.value).filter(Boolean);
+						if (!values.length) return;
+						const typed = typedTimes(values);
+						ctx.actions.offerTimes(typed.zone ? { zone: typed.zone, local_slots: typed.local } : { slots: typed.times });
 					},
 				},
 				t("lobby.offer_times")

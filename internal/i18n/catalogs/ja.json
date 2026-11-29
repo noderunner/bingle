@@ -14,6 +14,8 @@
 
 	"language.label": "言語",
 	"language.browser": "ブラウザー（{language}）",
+	"time_zone.label": "タイムゾーン",
+	"time_zone.automatic": "自動（{zone}）",
 	"translate.label": "チャットを自分の言語に翻訳する",
 
 	"profile.button": "プロフィール",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "心当たりがなければ、このメールは無視してください。パスワードは変わりません。",
 	"mail.event_summary": "{brand} で {game}",
 	"mail.event_open": "対局を開く：{link}",
-	"mail.date": "{year}年{month}{day}日（{weekday}）{time} UTC",
-	"mail.date_short": "{month}{day}日 {time} UTC",
+	"mail.date": "{year}年{month}{day}日（{weekday}）{time} {zone}",
+	"mail.date_short": "{month}{day}日 {time} {zone}",
 	"mail.weekday_monday": "月曜日",
 	"mail.weekday_tuesday": "火曜日",
 	"mail.weekday_wednesday": "水曜日",

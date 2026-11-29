@@ -10,7 +10,7 @@ import { ratingText } from "./ratings.js";
 import { paintShelf } from "./badges.js";
 import { notifyConfig, localContact, submitAddress, contactStatus, resendConfirmation, forgetAddress, statusText, whitelistNote, insecureNote } from "./notify-ui.js";
 import { t, tParts, forwardKey, backKey } from "./i18n.js";
-import { languageField, translateField } from "./language.js";
+import { languageField, translateField, timeZoneField } from "./language.js";
 
 installNav();
 
@@ -188,6 +188,7 @@ api.me()
 	.catch(() => {});
 
 document.getElementById("profile-language").append(languageField("profile_language", { label: false }), translateField("profile_translate"));
+document.getElementById("profile-time-zone").append(timeZoneField("profile_time_zone", { label: false, host: document.getElementById("time-zone-card") }));
 
 const name = document.getElementById("profile_name");
 const email = document.getElementById("profile_email");

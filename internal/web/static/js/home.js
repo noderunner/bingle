@@ -22,6 +22,7 @@ import { installNav, navigate, onLeave } from "./nav.js";
 import { tutorialList } from "./tutorials-ui.js";
 import { solitairePreview } from "./solitaire.js";
 import { t, forwardKey, backKey } from "./i18n.js";
+import { fieldValue, readerZone, typedTimes } from "./times.js";
 
 installNav();
 
@@ -890,16 +891,10 @@ function renderRealTimeField(info) {
 
 const scheduleMode = () => document.querySelector('input[name="schedule-mode"]:checked')?.value || "now";
 
-/** The setup's time in the shape of a datetime-local field. */
-function localFieldValue(date) {
-	const pad = (n) => String(n).padStart(2, "0");
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** Limits a time field to the coming 30 days. */
+/** Limits a time field to the coming 30 days, in the zone its time is read in. */
 function boundTimeField(input) {
-	input.min = localFieldValue(new Date());
-	input.max = localFieldValue(new Date(Date.now() + 30 * 86400000));
+	input.min = fieldValue(new Date());
+	input.max = fieldValue(new Date(Date.now() + 30 * 86400000));
 }
 
 function addScheduleSlot() {
@@ -940,7 +935,7 @@ async function renderScheduleField() {
 		document.getElementById("schedule-add-slot").addEventListener("click", addScheduleSlot);
 		document.getElementById("invite-only")?.addEventListener("change", (ev) => (ev.target.dataset.touched = "1"));
 		boundTimeField(document.getElementById("schedule-at"));
-		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const zone = readerZone();
 		document.getElementById("schedule-tz").textContent = zone ? t("setup.tz", { zone }) : t("setup.tz_unknown");
 	}
 	const friends = document.getElementById("schedule-friends");
@@ -963,12 +958,14 @@ function scheduleChoice() {
 	if (scheduleMode() === "time") {
 		const value = document.getElementById("schedule-at").value;
 		if (!value) throw new Error(t("setup.choose_time"));
-		return { at: new Date(value).toISOString(), invite };
+		const typed = typedTimes([value]);
+		return typed.zone ? { zone: typed.zone, local_at: typed.local[0], invite } : { at: typed.times[0], invite };
 	}
-	const slots = [...field.querySelectorAll(".schedule-slot")].map((i) => i.value).filter(Boolean).map((v) => new Date(v).toISOString());
-	if (!slots.length) throw new Error(t("setup.choose_times"));
+	const values = [...field.querySelectorAll(".schedule-slot")].map((i) => i.value).filter(Boolean);
+	if (!values.length) throw new Error(t("setup.choose_times"));
 	if (!invite.length) throw new Error(t("setup.invite_somebody"));
-	return { slots, invite };
+	const typed = typedTimes(values);
+	return typed.zone ? { zone: typed.zone, local_slots: typed.local, invite } : { slots: typed.times, invite };
 }
 
 /** Whether the game being set up has no timer, so that the warnings apply. */

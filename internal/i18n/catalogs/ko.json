@@ -14,6 +14,8 @@
 
 	"language.label": "언어",
 	"language.browser": "브라우저 ({language})",
+	"time_zone.label": "시간대",
+	"time_zone.automatic": "자동 ({zone})",
 	"translate.label": "채팅을 내 언어로 번역",
 
 	"profile.button": "내 프로필",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "본인이 아니라면 이 메일을 무시하세요. 비밀번호는 그대로입니다.",
 	"mail.event_summary": "{brand}에서 {game}",
 	"mail.event_open": "게임 열기: {link}",
-	"mail.date": "{year}년 {month} {day}일 ({weekday}) {time} UTC",
-	"mail.date_short": "{month} {day}일 {time} UTC",
+	"mail.date": "{year}년 {month} {day}일 ({weekday}) {time} {zone}",
+	"mail.date_short": "{month} {day}일 {time} {zone}",
 	"mail.weekday_monday": "월요일",
 	"mail.weekday_tuesday": "화요일",
 	"mail.weekday_wednesday": "수요일",

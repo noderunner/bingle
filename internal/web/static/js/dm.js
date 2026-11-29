@@ -23,6 +23,7 @@ import { callPerson, hangUp, toggleMute, callState, onCallChange, ringing, ended
 import { t } from "./i18n.js";
 import { chatText } from "./chat-text.js";
 import { clientLink } from "./client-setup.js";
+import { formatTime } from "./times.js";
 
 // How many messages one read of the history gives (the server's default).
 const PAGE = 100;
@@ -440,7 +441,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 				h(
 					"li",
 					{ "data-room": g.room },
-					h("span", { class: "grow" }, g.notice ? `${g.game}: ${g.notice}` : `${g.game} · ${g.from}`),
+					h("span", { class: "grow" }, g.notice ? `${g.game}: ${g.notice}` : `${g.game} · ${g.from}`, g.start_at ? h("span", { class: "invite-when" }, ` · ${formatTime(g.start_at)}`) : null),
 					g.notice
 						? null
 						: h(

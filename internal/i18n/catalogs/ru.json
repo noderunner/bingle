@@ -14,6 +14,8 @@
 
 	"language.label": "Язык",
 	"language.browser": "Браузер ({language})",
+	"time_zone.label": "Часовой пояс",
+	"time_zone.automatic": "Автоматически ({zone})",
 	"translate.label": "Переводить чат на мой язык",
 
 	"profile.button": "Ваш профиль",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "Если это были не вы, не обращайте внимания на это письмо: пароль остаётся прежним.",
 	"mail.event_summary": "{game} на {brand}",
 	"mail.event_open": "Открыть партию: {link}",
-	"mail.date": "{weekday}, {day} {month} {year} г., {time} UTC",
-	"mail.date_short": "{day} {month}, {time} UTC",
+	"mail.date": "{weekday}, {day} {month} {year} г., {time} {zone}",
+	"mail.date_short": "{day} {month}, {time} {zone}",
 	"mail.weekday_monday": "понедельник",
 	"mail.weekday_tuesday": "вторник",
 	"mail.weekday_wednesday": "среда",

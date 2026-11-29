@@ -66,6 +66,9 @@ type FriendInvite struct {
 	Status string `json:"status"`
 	// Notice is news of the game, shown until dismissed.
 	Notice string `json:"notice,omitempty"`
+	// StartAt is when a game set up for later starts (RFC 3339, UTC), while it has a time and has
+	// not started (ADR 0109); absent for any other.
+	StartAt string `json:"start_at,omitempty"`
 }
 
 // FriendsEventData is the data of /ws-dm's "friends" event, which carries
@@ -126,7 +129,7 @@ func (m *Manager) FriendsOf(ctx context.Context, accountID int64, address string
 				continue
 			}
 		}
-		out.Invites = append(out.Invites, FriendInvite{Room: g.RoomCode, Game: name, Def: g.GameDefID, From: "@" + g.FromHandle, Status: g.Status, Notice: g.Notice})
+		out.Invites = append(out.Invites, FriendInvite{Room: g.RoomCode, Game: name, Def: g.GameDefID, From: "@" + g.FromHandle, Status: g.Status, Notice: g.Notice, StartAt: g.StartAt})
 	}
 	return out, nil
 }

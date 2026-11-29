@@ -17,6 +17,7 @@ import { guestKeySection } from "./guest-key.js";
 import { gamesIcon, profileIcon, rulesIcon } from "./ui-icons.js";
 import { t, tParts, lang } from "./i18n.js";
 import { openCard } from "./tour-card.js";
+import { formatTime } from "./times.js";
 
 // This browser has skipped or finished the tour: kept beside the server's mark
 // so that a browser signed out, which is nobody again until its next game, is
@@ -424,7 +425,7 @@ async function drawMuster(host) {
 		const at = new Date();
 		at.setDate(at.getDate() + d);
 		at.setHours(hour, 0, 0, 0);
-		return at.toLocaleString(lang, { weekday: "long", hour: "numeric", minute: "2-digit" });
+		return formatTime(at, { weekday: "long", hour: "numeric", minute: "2-digit" });
 	};
 	const slot = (when, n, mine, best = false) =>
 		h("li", { class: best ? "tour-best" : null }, h("label", { class: "check" }, h("input", { type: "checkbox", checked: mine }), h("span", {}, when)), h("span", { class: "small muted" }, t("lobby.n_of", { n, total: 3 })));

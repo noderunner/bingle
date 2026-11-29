@@ -93,6 +93,8 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api/announcements", response: reflect.TypeFor[auth.AnnouncementsResponse]()},
 	{route: "POST /auth/language", request: reflect.TypeFor[auth.LanguageRequest](), response: reflect.TypeFor[auth.LanguageResponse]()},
 	{route: "POST /auth/translate", request: reflect.TypeFor[auth.TranslateRequest](), response: reflect.TypeFor[auth.TranslateResponse]()},
+	{route: "POST /auth/time-zone", request: reflect.TypeFor[auth.TimeZoneRequest](), response: reflect.TypeFor[auth.TimeZoneResponse]()},
+	{route: "POST /auth/browser-time-zone", request: reflect.TypeFor[auth.TimeZoneRequest](), response: reflect.TypeFor[auth.TimeZoneResponse]()},
 	{route: "POST /auth/logout", response: reflect.TypeFor[auth.LogoutResponse]()},
 
 	// Friends (ADR 0105), who is here and direct messages, for a signed-in

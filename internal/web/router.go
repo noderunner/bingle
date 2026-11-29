@@ -161,6 +161,12 @@ var quickSetupPrograms = []struct{ Platform, ID, Program string }{
 // Option customises NewRouter.
 type Option func(*handlers)
 
+// WithAccountTimeZone names the time zone the account a page is for chose ("" for none:
+// auth.Resolver.AccountTimeZone), which the page tells its times in (ADR 0171).
+func WithAccountTimeZone(zone func(*http.Request) string) Option {
+	return func(h *handlers) { h.accountTimeZone = zone }
+}
+
 // WithClientBuilds puts a menu on the logo of every page, with a download
 // for each build in set and the client's setup file (ADR 0151). A nil set
 // leaves the logo the plain link home it has always been.
@@ -314,6 +320,7 @@ type handlers struct {
 	mgr             *session.Manager
 	templates       *template.Template
 	accountLanguage func(*http.Request) string
+	accountTimeZone func(*http.Request) string
 	// quickSetup are the platforms the quick setup page has steps for, empty when the
 	// server offers no build for any of them.
 	quickSetup []quickSetupPlatform
@@ -321,9 +328,11 @@ type handlers struct {
 
 // page is what every template is given: the language the page is in (ADR
 // 0141), its direction, the language chosen ("" for the browser's own) and the
-// browser's own, which the Language setting offers first.
+// browser's own, which the Language setting offers first; and the time zone the
+// account chose (ADR 0171), "" for the browser's own.
 type page struct {
 	Lang, Dir, Chosen, Browser string
+	Zone                       string
 }
 
 // page is the request's page data.
@@ -333,7 +342,11 @@ func (h *handlers) page(r *http.Request) page {
 		account = h.accountLanguage(r)
 	}
 	lang := i18n.ForRequest(r, account)
-	return page{Lang: lang, Dir: i18n.Dir(lang), Chosen: i18n.Choice(r, account), Browser: i18n.Browser(r)}
+	out := page{Lang: lang, Dir: i18n.Dir(lang), Chosen: i18n.Choice(r, account), Browser: i18n.Browser(r)}
+	if h.accountTimeZone != nil {
+		out.Zone = h.accountTimeZone(r)
+	}
+	return out
 }
 
 // indexPageData is index.html.tmpl's template data.

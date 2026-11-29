@@ -1,11 +1,12 @@
 // The Language setting (ADR 0141), in the profile window and on the profile
 // page: the browser's own language first, then each of the interface's in its
 // own name. Choosing one saves it (for an account, on the server) and loads
-// the page again in it.
+// the page again in it. Beside it, an account's time zone (ADR 0171).
 
 import { h } from "./util.js";
 import { api, whoAmI } from "./api.js";
 import { t, chosen, browserLanguage, languages } from "./i18n.js";
+import { browserZone, chosenZone } from "./times.js";
 
 /** The setting: a labelled select whose id is id. */
 export function languageField(id, { label = true } = {}) {
@@ -58,6 +59,49 @@ export function translateField(id) {
 		} catch (err) {
 			box.checked = !box.checked;
 			box.disabled = false;
+			status.textContent = err.message || t("common.not_saved");
+		}
+	});
+	return field;
+}
+
+/**
+ * The Time zone setting (ADR 0171), for an account: automatic (the browser's own, named), then every
+ * zone the browser knows, by its IANA name, which is not translated. Choosing one saves it and loads
+ * the page again, so that every time on it is told in that zone. Hidden for a guest.
+ */
+export function timeZoneField(id, { label = true, host = null } = {}) {
+	const current = chosenZone() || "";
+	let zones = [];
+	try {
+		zones = Intl.supportedValuesOf("timeZone");
+	} catch (_) {
+		// An older browser: automatic, and the zone chosen.
+	}
+	if (current && !zones.includes(current)) zones = [current, ...zones];
+	const select = h(
+		"select",
+		{ id, "aria-label": label ? null : t("time_zone.label") },
+		h("option", { value: "" }, t("time_zone.automatic", { zone: browserZone() || "UTC" })),
+		...zones.map((z) => h("option", { value: z, dir: "ltr" }, z))
+	);
+	select.value = current;
+	const status = h("span", { class: "small", role: "status" });
+	const field = h("div", { class: "field", hidden: true }, label ? h("label", { for: id }, t("time_zone.label")) : null, select, status);
+	whoAmI().then((me) => {
+		if (me.kind !== "account") return;
+		field.hidden = false;
+		if (host) host.hidden = false;
+	});
+	select.addEventListener("change", async () => {
+		select.disabled = true;
+		status.textContent = "";
+		try {
+			await api.setTimeZone(select.value);
+			location.reload();
+		} catch (err) {
+			select.value = current;
+			select.disabled = false;
 			status.textContent = err.message || t("common.not_saved");
 		}
 	});

@@ -42,6 +42,18 @@ set by the server; Arabic is laid out right to left, boards and notation left to
 in the profile window (`#profile-window-language`) and on the profile page (`#profile_language`). The page's words
 come from `t()` in `js/i18n.js`: see [docs/languages.md](languages.md) and [ADR 0141](decisions/0141-interface-languages.md).
 
+## Time zones
+
+A time to turn up at is told in the reader's time zone: the one an account chose in its **Time zone** setting (the
+profile window's `#profile-window-time-zone`, the profile page's `#profile_time_zone`; for accounts only), else the
+browser's own. The server writes the zone chosen into every page (`<meta name="bingle-time-zone">`), and `js/times.js`
+formats a time in it (`formatTime`), fills a datetime-local field in it (`fieldValue`) and says how a time typed in one
+is sent (`typedTimes`): as a moment in the browser's own zone, or as the wall time and the zone, which the server reads.
+It holds the tournament pages, a lobby's time and its muster's times, the setup page's schedule (`#schedule-tz` names
+the zone), invitations in the friends list and the tour's card. When a signed-in page asks who it is and the browser's
+zone is not the one the account has, it sends it (`POST /auth/browser-time-zone`), for the account's mail
+([ADR 0171](decisions/0171-a-players-time-zone.md)).
+
 ## Identity
 
 A player is a guest (a browser, by its guest key) or a signed-in account ([ADR 0067](decisions/0067-principals-and-guest-keys.md),
