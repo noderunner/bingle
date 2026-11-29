@@ -5,8 +5,8 @@ players: the builds its operator keeps on its disk, and a setup file that connec
 player who asked for it. [ADR 0151](decisions/0151-the-server-offers-the-3d-client-and-a-setup-file.md) says why
 it is built as it is.
 
-This is the client itself. A game's own files for a client (its 3D look) come from its install pack and are
-another thing: see [packs.md](packs.md#clients).
+This is the client itself. A game's own files for a client (its 3D look) come from its install pack, or are built in with the game,
+and are another thing: see [packs.md](packs.md#clients).
 
 ## The builds
 

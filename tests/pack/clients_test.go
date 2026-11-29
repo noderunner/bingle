@@ -5,11 +5,15 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/noderunner/bingle/internal/clientfiles"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/pack"
 	"github.com/noderunner/bingle/tests/testdata"
@@ -131,7 +135,17 @@ func TestAClientsFileChangedSinceIsNotOpened(t *testing.T) {
 }
 
 // Each pack here is the fixture with its client folder made bad in one way.
+// Each case about one client's folder is also refused by clientfiles.FromFS
+// on that folder: a module's files are held to the same checks.
 func TestABadClientFolderRefusesThePack(t *testing.T) {
+	// The cases about clients/ itself, not one client's folder.
+	packOnly := map[string]bool{
+		"a client that is a link":            true,
+		"a file of the clients folder's own": true,
+		"a client named out of form":         true,
+		"an empty client":                    true,
+		"too many clients":                   true,
+	}
 	client := "clients/" + madeUp + "/"
 	cases := []struct {
 		name string
@@ -211,6 +225,72 @@ func TestABadClientFolderRefusesThePack(t *testing.T) {
 			if !strings.Contains(err.Error(), tc.says) {
 				t.Fatalf("refused with %q, which does not say %q", err, tc.says)
 			}
+			if packOnly[tc.name] {
+				return
+			}
+			// A module's folder is held to the same checks, in the same words.
+			at := filepath.Join(dir, "clients", madeUp)
+			_, err = clientfiles.FromFS(os.DirFS(at), at)
+			if err == nil {
+				t.Fatal("the folder was accepted from an fs.FS")
+			}
+			if !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("FromFS refused with %q, which does not say %q", err, tc.says)
+			}
 		})
+	}
+}
+
+// A module's embedded folder lists as the same folder does in a pack, and
+// opens only what it lists.
+func TestAnEmbeddedClientFolderListsAsAPacks(t *testing.T) {
+	_, dir := testdata.DraughtsPack(t)
+	p, err := read(t, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedded, err := clientfiles.FromFS(testdata.DraughtsClientFS(), "made-up")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := embedded.Files, p.Module.Clients[madeUp].Files; !slices.Equal(got, want) {
+		t.Errorf("embedded %+v, from the disk %+v", got, want)
+	}
+	for _, f := range embedded.Files {
+		file, err := embedded.FS.Open(f.Path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := file.(io.ReadSeeker); !ok {
+			t.Errorf("%s opens as a %T", f.Path, file)
+		}
+		_ = file.Close()
+	}
+	for _, name := range []string{"models", ".", "look.TOML"} {
+		if f, err := embedded.FS.Open(name); err == nil {
+			_ = f.Close()
+			t.Errorf("%q opens", name)
+		}
+	}
+}
+
+// notSeekable opens files that cannot be read from where a range starts.
+type notSeekable struct{ fs.FS }
+
+func (n notSeekable) Open(name string) (fs.File, error) {
+	f, err := n.FS.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if info, _ := f.Stat(); info != nil && info.IsDir() {
+		return f, nil
+	}
+	return struct{ fs.File }{f}, nil
+}
+
+func TestAFolderWhoseFilesCannotSeekIsRefused(t *testing.T) {
+	_, err := clientfiles.FromFS(notSeekable{testdata.DraughtsClientFS()}, "made-up")
+	if err == nil || !strings.Contains(err.Error(), "range") {
+		t.Errorf("refused with %v", err)
 	}
 }
