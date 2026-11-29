@@ -2,7 +2,8 @@
 
 Status: accepted (2026-10-27); direct messages and calls are between signed-in accounts since [ADR 0073](0073-account-only-features.md), with no browser secret. Its "Nothing is stored" is replaced by
 [ADR 0168](0168-direct-messages-are-kept-for-days-an-administrator-sets.md): direct messages are stored, for the days an
-administrator sets.
+administrator sets; and its refusal of a message to somebody who is not here ("not a mailbox") by [ADR 0169](0169-direct-messages-are-a-mailbox-between-friends.md): a friend
+can be written to whether or not they are here.
 
 ## Context
 

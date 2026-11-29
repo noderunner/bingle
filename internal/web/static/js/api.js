@@ -301,6 +301,7 @@ export const api = {
 	sendDirect: (to, text) => call("/api/dm", { method: "POST", body: { to, text } }),
 	directHistory: (with_, after, before) => call("/api/dm/history", { method: "POST", body: { with: with_, after: after || 0, before: before || 0 } }),
 	directThreads: () => call("/api/dm/threads", { method: "POST", body: {} }),
+	directRead: (with_, id) => call("/api/dm/read", { method: "POST", body: { with: with_, id } }),
 	directCall: (to, join) => call("/api/dm/call", { method: "POST", body: { to, join } }),
 	directSignal: (to, kind, data) => call("/api/dm/signal", { method: "POST", body: { to, kind, data } }),
 	here: (present = true) => call("/api/here", { method: "POST", body: { here: present } }),

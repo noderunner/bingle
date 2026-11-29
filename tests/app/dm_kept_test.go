@@ -293,8 +293,8 @@ func TestDirectMessages_ABlockHidesTheCorrespondence(t *testing.T) {
 	}
 }
 
-// Somebody hidden who wrote can be answered for two hours after, not for as
-// long as the message is kept.
+// Somebody hidden who wrote can be rung for two hours after, not for as long
+// as the message is kept; written to, as a friend, they can be all along.
 func TestDirectMessages_AHiddenWriterIsReachableForTwoHours(t *testing.T) {
 	a, base := membersServer(t)
 	anaB, bobB := member(t, a, base, "ana"), member(t, a, base, "bob")
@@ -304,21 +304,30 @@ func TestDirectMessages_AHiddenWriterIsReachableForTwoHours(t *testing.T) {
 		t.Fatalf("Bob hides: %d", code)
 	}
 	keptSend(t, bobB, ana, "only me")
-	if code := anaB.do("POST", "/api/dm", map[string]any{"to": bob, "text": "hello"}, nil); code != 200 {
-		t.Fatalf("Ana answers at once: %d", code)
+	canCall := func() bool {
+		for _, f := range friendsOf(t, anaB).Friends {
+			if f.Handle == "bob" {
+				return f.CanCall
+			}
+		}
+		return false
+	}
+	if !canCall() {
+		t.Error("Ana cannot ring Bob at once")
 	}
 	defer a.Manager().SetClock(time.Now)
 	a.Manager().SetClock(func() time.Time { return time.Now().Add(2*time.Hour + time.Minute) })
-	if code := anaB.do("POST", "/api/dm", map[string]any{"to": bob, "text": "still there?"}, nil); code != 404 {
-		t.Errorf("Ana writes two hours later: %d, want 404", code)
+	if code := anaB.do("POST", "/api/dm/call", map[string]any{"to": bob, "join": true}, nil); code != 404 {
+		t.Errorf("Ana rings two hours later: %d, want 404", code)
 	}
-	for _, f := range friendsOf(t, anaB).Friends {
-		if f.Handle == "bob" && f.CanWrite {
-			t.Errorf("two hours later Ana can write to Bob: %+v", f)
-		}
+	if canCall() {
+		t.Error("two hours later Ana can ring Bob")
+	}
+	if code := anaB.do("POST", "/api/dm", map[string]any{"to": bob, "text": "still there?"}, nil); code != 200 {
+		t.Errorf("Ana writes two hours later: %d, want 200", code)
 	}
 	if got := keptHistory(t, anaB, map[string]any{"with": bob}); len(got) != 2 {
-		t.Errorf("the correspondence is kept all the same: %+v", got)
+		t.Errorf("the correspondence: %+v", got)
 	}
 }
 

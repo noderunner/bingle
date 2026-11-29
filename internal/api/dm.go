@@ -13,8 +13,9 @@ import (
 	"github.com/noderunner/bingle/internal/session/presence"
 )
 
-// Direct messages between two friends who are here, and the voice call they
-// may put up: REST in, WebSocket out (/ws-dm), as a game's voice chat does.
+// Direct messages between two friends, whether or not the one written to is
+// here (ADR 0169), and the voice call two who are here may put up: REST in,
+// WebSocket out (/ws-dm), as a game's voice chat does.
 // The sender is the signed-in account (ADR 0073); see internal/session/dm.go and internal/session/presence.
 
 // errNeedsAccount is the answer to a direct message, a direct call or "who
@@ -64,6 +65,13 @@ type dmReadRequest struct {
 	Limit  int    `json:"limit,omitempty"`
 }
 
+// dmMarkReadRequest is the body of POST /dm/read: the correspondence with the
+// address With is read up to the message ID.
+type dmMarkReadRequest struct {
+	With string `json:"with"`
+	ID   int64  `json:"id"`
+}
+
 // dmCallRequest is the body of POST /dm/call: ring (or answer) the address To,
 // or hang up with join=false.
 type dmCallRequest struct {
@@ -103,7 +111,7 @@ type dmReady struct {
 	Address string `json:"address"`
 }
 
-// handlePostDirect implements POST /dm: write to somebody who is here.
+// handlePostDirect implements POST /dm: write to a friend, here or not.
 func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
 	me, ok := memberAccount(w, r)
 	if !ok {
@@ -145,6 +153,29 @@ func (h *handlers) handleDirectHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, dmHistoryResponse{Messages: msgs})
+}
+
+// handleDirectRead implements POST /dm/read: this account has read a
+// correspondence up to a message, on this device, and its other pages are told
+// ("dm-read"). The answer is the same whether or not the correspondence exists.
+func (h *handlers) handleDirectRead(w http.ResponseWriter, r *http.Request) {
+	me, ok := memberAccount(w, r)
+	if !ok {
+		return
+	}
+	var req dmMarkReadRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if req.ID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "api: id is the last message read"})
+		return
+	}
+	if err := h.mgr.MarkDirectRead(r.Context(), me, req.With, req.ID); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
 // handleDirectThreads implements POST /dm/threads: the correspondences this

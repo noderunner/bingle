@@ -64,6 +64,7 @@ const (
 	turnPerDayGame     = 100
 	noticeEvery        = time.Hour
 	friendMailPerDay   = 5
+	dmMailPerDay       = 5
 	scheduleMailPerDay = 30
 	confirmLifetime    = 24 * time.Hour
 	breakerCooldown    = time.Hour
@@ -293,6 +294,10 @@ func (n *notifier) reserveLocked(ctx context.Context, kind, addr string, gameID 
 		}
 	case "friend":
 		if count(store.SentFilter{Kinds: []string{"friend"}, AddrHash: addr, Since: now.Add(-24 * time.Hour)}) >= friendMailPerDay {
+			return ErrNotifyLimited
+		}
+	case "dm":
+		if count(store.SentFilter{Kinds: []string{"dm"}, AddrHash: addr, Since: now.Add(-24 * time.Hour)}) >= dmMailPerDay {
 			return ErrNotifyLimited
 		}
 	}
@@ -779,7 +784,8 @@ func (m *Manager) MailEnabled() bool { return m.notify != nil }
 // per address, per sending address) or "reset" (a password reset link,
 // limited by the account service), "notice" (to an account's address when
 // someone signs up with it again: once an hour per address) or "friend" (a
-// friend request, for those who asked: a few a day per address). All count towards the whole server's
+// friend request, for those who asked: a few a day per address) or "dm" (a
+// friend's message waiting, for those who asked: as many). All count towards the whole server's
 // limits. build is given the server's public URL. An address that asked
 // never to be mailed is not, and the caller is not told, so the answer does
 // not say whose it is.

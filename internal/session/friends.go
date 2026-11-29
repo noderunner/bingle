@@ -12,7 +12,8 @@ import (
 )
 
 // Friends, between accounts (ADR 0105). One asks by handle and the other accepts or declines. Direct
-// messages and direct calls are between friends, and a friend can be invited to a game.
+// messages and direct calls are between friends, and a friend can be invited to a game. A friend can
+// be written to whether or not they are here (ADR 0169); only one who is here can be rung.
 
 const (
 	// maxFriends bounds an account's friends and the requests it has waiting.
@@ -48,10 +49,12 @@ type Friend struct {
 	Name    string `json:"name"` // "@ana"
 	Handle  string `json:"handle"`
 	Address string `json:"address"`
-	// Online says they can be seen to be here. CanWrite says a message would reach them: they are
-	// online, or are hidden but have themselves written or rung.
+	// Online says they can be seen to be here. CanWrite says they can be written to: always, for a
+	// friend, here or not, since a message waits for them (ADR 0169). CanCall says they can be rung:
+	// they are online, or are hidden but have themselves written or rung.
 	Online   bool `json:"online"`
 	CanWrite bool `json:"can_write"`
+	CanCall  bool `json:"can_call"`
 }
 
 // FriendInvite is an invitation to a game, as the friends list shows it.
@@ -101,7 +104,8 @@ func (m *Manager) FriendsOf(ctx context.Context, accountID int64, address string
 		switch {
 		case f.Status == store.FriendAccepted:
 			line.Online = m.presence.SeenHere(line.Address) != ""
-			line.CanWrite = m.presence.CanReach(address, line.Address)
+			line.CanWrite = true
+			line.CanCall = m.presence.CanReach(address, line.Address)
 			out.Friends = append(out.Friends, line)
 		case f.Requester == accountID:
 			out.Outgoing = append(out.Outgoing, line)
