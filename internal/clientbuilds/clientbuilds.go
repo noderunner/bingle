@@ -38,6 +38,14 @@ const MaxBuildBytes = 1 << 30
 // builds were made for: {"version": "0.0.3", "api": "1.17.0"}.
 const ManifestName = "release.json"
 
+// SignatureSuffix is what is added to an archive's name for the file that
+// holds its signature.
+const SignatureSuffix = ".sig"
+
+// signatureForm is a signature file: an Ed25519 signature in padded base64,
+// and one line feed. The first group is the signature as it is passed on.
+var signatureForm = regexp.MustCompile(`^([A-Za-z0-9+/]{86}==)\n$`)
+
 // maxManifest is the most of a manifest that is read.
 const maxManifest = 64 << 10
 
@@ -71,6 +79,12 @@ type Build struct {
 	// API is the version of the API the build was made for, when its release
 	// says so; such a build is offered only by a server it can use.
 	API string `json:"api,omitempty"`
+	// Signature is the contents of the archive's <file>.sig, when the folder
+	// has one in the form of a signature (88 base64 characters, no line
+	// end). The server checks nothing and holds no key: it passes on what
+	// the folder holds, and only a client with the project's public key can
+	// tell whether it is the project's.
+	Signature string `json:"signature,omitempty"`
 }
 
 // ContentType is the media type the archive is sent as.
@@ -163,7 +177,11 @@ func Load(dir, serverAPI string, log *slog.Logger) (*Set, error) {
 				continue
 			}
 			taken[m[1]] = true
-			b := Build{Platform: m[1], Version: fmt.Sprintf("%d.%d.%d", rel.version[0], rel.version[1], rel.version[2]), File: f.Name(), Size: size, SHA256: sum, API: rel.api}
+			sig, err := readSignature(root, at+SignatureSuffix)
+			if err != nil {
+				log.Warn("client builds: signature left out", "file", at+SignatureSuffix, "reason", err.Error())
+			}
+			b := Build{Platform: m[1], Version: fmt.Sprintf("%d.%d.%d", rel.version[0], rel.version[1], rel.version[2]), File: f.Name(), Size: size, SHA256: sum, API: rel.api, Signature: sig}
 			set.builds = append(set.builds, b)
 			set.kept[b.File] = kept{build: b, path: at, written: written}
 		}
@@ -310,4 +328,42 @@ func hashFile(root *os.Root, at string) (int64, string, time.Time, error) {
 		return 0, "", time.Time{}, errors.New("changed while it was read")
 	}
 	return size, hex.EncodeToString(h.Sum(nil)), info.ModTime(), nil
+}
+
+// readSignature reads the signature file at, which is optional: "" and a nil
+// error when there is none. A file that is not a plain file, is larger than
+// a signature, or is not in its form is an error whose text never holds any
+// of its contents.
+func readSignature(root *os.Root, at string) (string, error) {
+	info, err := root.Lstat(at)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", errors.New("cannot be read")
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("not a plain file")
+	}
+	if info.Size() != 89 {
+		return "", errors.New("not 89 bytes")
+	}
+	f, err := root.Open(at)
+	if err != nil {
+		return "", errors.New("cannot be opened")
+	}
+	defer func() { _ = f.Close() }()
+	if fi, err := f.Stat(); err != nil || !fi.Mode().IsRegular() {
+		return "", errors.New("not a plain file")
+	}
+	// A little over the form's length, so a file that grew is seen to be too long.
+	body, err := io.ReadAll(io.LimitReader(f, 90))
+	if err != nil {
+		return "", errors.New("cannot be read")
+	}
+	m := signatureForm.FindStringSubmatch(string(body))
+	if m == nil {
+		return "", errors.New("not in the form of a signature")
+	}
+	return m[1], nil
 }

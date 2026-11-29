@@ -41,6 +41,15 @@ BINGLE_CLIENT_BUILDS=/srv/bingle/client ./bin/bingle
   The server fetches nothing and never looks inside an archive. An archive may be up to 1 GiB, must be a plain
   file (a link is not followed), and is not sent if it was written to after the server started: restart the server
   after changing the directory.
+- **A signature, if the folder has one.** Beside an archive, `<archive>.sig` (`bingle-3d-linux-x86_64.tar.gz.sig`)
+  is the project's signature of that build, as bingle-3d's `docs/releases.md` defines it: exactly 89 bytes, the
+  Ed25519 signature in 88 characters of padded base64 and one line feed. It is read once, at start, with the
+  rest, and `GET /api/client` carries it as the build's `signature` (the 88 characters). **The field is not the
+  server's word**: the server holds no key, checks nothing and passes on what the folder holds; only a client
+  that has the project's public key can tell whether it is genuine. A file that is not a plain file (a link, a
+  folder), is not 89 bytes or is in another form leaves the field out, with a line in the log that names the
+  file and why and never what was in it. The build is offered all the same, and the page's downloads do not
+  change.
 - A directory that cannot be read stops the start. An empty one offers no builds, and still offers the setup file.
 
 Unset, `BINGLE_CLIENT_BUILDS` changes nothing: the logo stays the link home it has always been, and the calls below
