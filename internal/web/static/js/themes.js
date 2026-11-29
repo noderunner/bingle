@@ -37,6 +37,22 @@ function mix(a, b, t) {
 	return hex(x.map((v, i) => v + (y[i] - v) * t));
 }
 
+/** A #rrggbb or rgba() paint as [r, g, b, a]. */
+function parsePaint(c) {
+	if (c[0] === "#") return [...rgb(c), 1];
+	const n = c.match(/[\d.]+/g).map(Number);
+	return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1];
+}
+
+/** A hexagon's cell is drawn in shades only just apart (style.css): the outer two paints are drawn in towards the middle one. */
+const HEX_SHADE = 0.86;
+
+function closer(c, middle) {
+	const a = parsePaint(c);
+	const m = parsePaint(middle);
+	return `rgba(${a.map((v, i) => +(v + (m[i] - v) * HEX_SHADE).toFixed(3)).join(",")})`;
+}
+
 /** A small deterministic random number generator, so a board is always drawn the same. */
 function rng(seed) {
 	let x = seed >>> 0 || 1;
@@ -318,8 +334,11 @@ function stoneDefs(t) {
 }
 
 /** The three fills of the cells of a theme (light, mid, dark) and any extras. */
-function cellDefs(t) {
+function cellDefs(t, hexagons) {
 	const id = t.id;
+	// Three paints: a hexagon's outer two are drawn in towards the middle one, and its patterns are named h*, a square's c*.
+	const P = (l, m, d) => (hexagons ? [closer(l, m), m, closer(d, m)] : [l, m, d]);
+	const pre = hexagons ? "h" : "c";
 	const out = [];
 	const tile = (suffix, size, fill, ...children) =>
 		s("pattern", { id: `th-${id}-${suffix}`, width: size, height: size, patternUnits: "userSpaceOnUse" }, s("rect", { width: size, height: size, fill }), ...children);
@@ -329,7 +348,8 @@ function cellDefs(t) {
 			// Violet glass with scan lines.
 			const scan = (suffix, fill) =>
 				tile(suffix, 8, fill, s("rect", { y: 6, width: 8, height: 2, fill: "#000000", "fill-opacity": 0.22 }), s("rect", { y: 0, width: 8, height: 1, fill: "#ff4fd8", "fill-opacity": 0.1 }));
-			out.push(scan("cl", "rgba(76,24,130,0.6)"), scan("cm", "rgba(54,16,104,0.64)"), scan("cd", "rgba(36,9,76,0.68)"));
+			const [l, m, d] = P("rgba(76,24,130,0.6)", "rgba(54,16,104,0.64)", "rgba(36,9,76,0.68)");
+			out.push(scan(pre + "l", l), scan(pre + "m", m), scan(pre + "d", d));
 			break;
 		}
 		case "celtic": {
@@ -343,7 +363,8 @@ function cellDefs(t) {
 				dots.push(s("path", { d: "M0 14C10 10 14 20 26 15S36 12 40 17", fill: "none", stroke: "#0a1a10", "stroke-opacity": 0.18, "stroke-width": 1 }));
 				return tile(suffix, 40, fill, ...dots);
 			};
-			out.push(speck("cl", b.light, "#9fc08a"), speck("cm", b.mid, "#8fb07a"), speck("cd", b.dark, "#7aa070"));
+			const [l, m, d] = P(b.light, b.mid, b.dark);
+			out.push(speck(pre + "l", l, "#9fc08a"), speck(pre + "m", m, "#8fb07a"), speck(pre + "d", d, "#7aa070"));
 			break;
 		}
 		case "solstice": {
@@ -355,33 +376,37 @@ function cellDefs(t) {
 				dots.push(s("path", { d: "M4 30L12 26L17 31L26 24", fill: "none", stroke: "#5a2a10", "stroke-opacity": 0.16, "stroke-width": 0.8 }));
 				return tile(suffix, 44, fill, ...dots);
 			};
-			out.push(grain("cl", "rgba(236,208,162,0.94)"), grain("cm", "rgba(222,182,128,0.94)"), grain("cd", "rgba(204,152,98,0.94)"));
+			const [l, m, d] = P("rgba(236,208,162,0.94)", "rgba(222,182,128,0.94)", "rgba(204,152,98,0.94)");
+			out.push(grain(pre + "l", l), grain(pre + "m", m), grain(pre + "d", d));
 			break;
 		}
 		case "bazaar": {
 			// Smooth plaster: a flat wash with a hairline edge.
 			const plaster = (suffix, fill) => tile(suffix, 48, fill, s("rect", { x: 0.5, y: 0.5, width: 47, height: 47, fill: "none", stroke: "#8a5a22", "stroke-opacity": 0.14, "stroke-width": 1 }));
-			out.push(plaster("cl", "rgba(246,234,206,0.97)"), plaster("cm", "rgba(232,212,170,0.97)"), plaster("cd", "rgba(214,184,132,0.97)"));
+			const [l, m, d] = P("rgba(246,234,206,0.97)", "rgba(232,212,170,0.97)", "rgba(214,184,132,0.97)");
+			out.push(plaster(pre + "l", l), plaster(pre + "m", m), plaster(pre + "d", d));
 			break;
 		}
 		case "gems": {
 			// Polished stone cut in facets: a few faint planes in every tile.
 			const facets = (suffix, fill, a) =>
 				tile(suffix, 44, fill, s("path", { d: "M0 0L44 44M44 0L0 44", stroke: "#e6d595", "stroke-opacity": a, "stroke-width": 0.8 }), s("path", { d: "M22 0L44 22L22 44L0 22Z", fill: "none", stroke: "#e6d595", "stroke-opacity": a, "stroke-width": 0.8 }));
-			out.push(facets("cl", "rgba(70,60,122,0.94)", 0.12), facets("cm", "rgba(56,48,104,0.94)", 0.11), facets("cd", "rgba(42,35,82,0.94)", 0.1));
+			const [l, m, d] = P("rgba(70,60,122,0.94)", "rgba(56,48,104,0.94)", "rgba(42,35,82,0.94)");
+			out.push(facets(pre + "l", l, 0.12), facets(pre + "m", m, 0.11), facets(pre + "d", d, 0.1));
 			break;
 		}
 		case "abyss": {
 			// Glass water: translucent, with a caustic shimmer.
-			const caustic = (suffix, a) =>
+			const caustic = (suffix, fill) =>
 				s(
 					"pattern",
 					{ id: `th-${id}-${suffix}`, width: 70, height: 70, patternUnits: "userSpaceOnUse" },
-					s("rect", { width: 70, height: 70, fill: `rgba(60,170,200,${a})` }),
+					s("rect", { width: 70, height: 70, fill }),
 					s("path", { d: "M0 20C12 8 24 30 36 18S58 10 70 22", fill: "none", stroke: "#d8fbff", "stroke-opacity": 0.22, "stroke-width": 1.4 }),
 					s("path", { d: "M0 52C14 40 26 62 40 50S60 44 70 54", fill: "none", stroke: "#d8fbff", "stroke-opacity": 0.16, "stroke-width": 1.2 })
 				);
-			out.push(caustic("cl", 0.34), caustic("cm", 0.4), caustic("cd", 0.46));
+			const [l, m, d] = P("rgba(60,170,200,0.34)", "rgba(60,170,200,0.4)", "rgba(60,170,200,0.46)");
+			out.push(caustic(pre + "l", l), caustic(pre + "m", m), caustic(pre + "d", d));
 			break;
 		}
 		default:
@@ -461,6 +486,10 @@ function themeCss(t) {
 	css += `${sel} .cell-bg.mid${plain} { fill: url(#th-${t.id}-cm); }\n`;
 	css += `${sel} .cell-bg.dark${plain} { fill: url(#th-${t.id}-cd); }\n`;
 	css += `${sel} .cell-bg.mid { fill-opacity: 1; }\n`;
+	// A hexagon's shades are drawn only just apart.
+	css += `${sel} polygon.cell-bg.light${plain} { fill: url(#th-${t.id}-hl); }\n`;
+	css += `${sel} polygon.cell-bg.mid${plain} { fill: url(#th-${t.id}-hm); }\n`;
+	css += `${sel} polygon.cell-bg.dark${plain} { fill: url(#th-${t.id}-hd); }\n`;
 	css += `${sel} .ring-hole { fill: ${b.mid}; }\n`;
 	for (const c of COLOR_WORDS) {
 		const st = t.stones[c];
@@ -483,7 +512,7 @@ export function installThemes() {
 	const svg = s("svg", { id: "theme-defs", "data-persist": "1", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
 	const defs = s("defs", {});
 	for (const t of THEMES) {
-		for (const d of [...stoneDefs(t), ...cellDefs(t), ...extraDefs(t)]) defs.append(d);
+		for (const d of [...stoneDefs(t), ...cellDefs(t), ...cellDefs(t, true), ...extraDefs(t)]) defs.append(d);
 	}
 	svg.append(defs);
 	document.body.prepend(svg);
