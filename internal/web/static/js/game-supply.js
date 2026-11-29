@@ -5,6 +5,10 @@
 // pressing it is a click on the region's cell: Zèrtz's pool, which both
 // players place their marbles from.
 //
+// A ruleset whose supply is not on the board at all (a bag of stones) says what
+// it holds in its view (supply: [{piece, color, count}]): rows of the same
+// card, which only count.
+//
 // A seat's counter that names a color (a ruleset's view) is drawn here too,
 // as a piece in that color's paint and its count, so that the seats' strips
 // say how many of each color they have taken in the same pictures.
@@ -48,10 +52,11 @@ export function supplyName(info, pos) {
  * The supply card, or null for a game without one. cells is the position on
  * show. While the player is making a move, choose(pos) takes a position, and
  * offered and chosen are the positions the move may take next and has taken.
+ * held is what a ruleset's view says its supply holds ({piece, color, count}).
  */
-export function supplyCard(info, cells, { offered = new Set(), chosen = new Set(), choose = null } = {}) {
+export function supplyCard(info, cells, { offered = new Set(), chosen = new Set(), choose = null, held = [] } = {}) {
 	const rows = supplyRows(info);
-	if (!rows.length) return null;
+	if (!rows.length && !held.length) return null;
 	const regions = (info.board && info.board.regions) || {};
 	const list = h("div", { class: "supply-rows" });
 	for (const row of rows) {
@@ -68,6 +73,19 @@ export function supplyCard(info, cells, { offered = new Set(), chosen = new Set(
 			choose
 				? h("button", { ...attrs, type: "button", disabled: !at, "aria-pressed": taken ? "true" : "false", onclick: () => at && choose(at) }, kids)
 				: h("span", { ...attrs, role: "img" }, kids)
+		);
+	}
+	// What the rules' view says the supply holds: a piece and how many, nothing to press.
+	for (const row of held) {
+		const def = (info.pieces || []).find((p) => p.type === row.piece);
+		const name = tr("move.left", { piece: rowName(info, row), n: row.count });
+		list.append(
+			h(
+				"span",
+				{ class: "hand-piece supply-row" + (row.count === 0 ? " empty" : ""), "data-piece": row.piece, "aria-label": name, title: name, role: "img" },
+				pieceIcon(def && def.shape ? def.shape : "disc", row.color, 22, info),
+				h("strong", { class: "supply-count" }, String(row.count))
+			)
 		);
 	}
 	return h("section", { class: "card supply-card", id: "supply-card", "aria-labelledby": "supply-title" }, h("h3", { id: "supply-title" }, tr("game.supply")), list);

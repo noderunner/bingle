@@ -106,3 +106,36 @@ func TestWebSupply_ACounterOfAColor(t *testing.T) {
 		t.Errorf("the counter of a color:\n%s", got)
 	}
 }
+
+// A ruleset whose supply is not on the board (a bag of stones) says what it
+// holds in its view, and each entry is a row of the Supply card: its piece in
+// its color and the count, nothing to press.
+func TestWebSupply_WhatTheViewSaysTheSupplyHolds(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	if err := runSteps(ctx, stepNavigate(baseURL+"/")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the page", `document.readyState === "complete"`, 15*time.Second)
+	got := evalStringAwait(t, ctx, `(async () => {
+		const { supplyCard } = await import("/static/js/game-supply.js");
+		const info = { seats: [{ seat: 1, color: "green" }], extra_colors: ["red", "blue"], board: { regions: {} },
+			pieces: [{ type: "ember", label: "Ember", shape: "disc" }, { type: "drop", label: "Drop", shape: "disc" }] };
+		const out = [];
+		if (supplyCard(info, {}) !== null) out.push("a card with nothing in it");
+		const card = supplyCard(info, {}, { held: [{ piece: "ember", color: "red", count: 7 }, { piece: "drop", color: "blue", count: 0 }] });
+		if (!card || card.id !== "supply-card") return "no card";
+		const rows = [...card.querySelectorAll(".supply-row")];
+		if (rows.length !== 2) out.push(rows.length + " rows");
+		const [ember, drop] = rows;
+		if (ember.tagName !== "SPAN" || ember.dataset.piece !== "ember") out.push("the first row is " + ember.outerHTML.slice(0, 80));
+		if (ember.textContent.trim() !== "7" || ember.getAttribute("aria-label") !== "red ember: 7 left") out.push("it reads " + ember.textContent + " | " + ember.getAttribute("aria-label"));
+		if (ember.querySelector(".piece.color-red") === null) out.push("the ember is not red");
+		if (!drop.classList.contains("empty") || drop.querySelector(".piece.color-blue") === null) out.push("the empty row is " + drop.className);
+		return out.join("; ") || "ok";
+	})()`)
+	if got != "ok" {
+		t.Error(got)
+	}
+}
