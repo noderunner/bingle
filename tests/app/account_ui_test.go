@@ -185,6 +185,18 @@ func TestAccountUI_TheAdminPage(t *testing.T) {
 	if code := createAs(t, newGuestKey(t, srv.URL), srv.URL); code != 403 {
 		t.Errorf("a guest after the box was unticked: %d, want 403", code)
 	}
+	// The days direct messages are kept: 60, then what is saved (ADR 0168).
+	waitJS(t, ctx, "the days", `document.getElementById("dm-days").value === "60" && document.querySelector('label[for="dm-days"]').textContent === "Days direct messages are kept"`, 10*time.Second)
+	if err := runSteps(ctx, stepEval(`(function () { document.getElementById("dm-days").value = "30"; document.getElementById("dm-days-go").click(); return true; })()`)); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the days saved", `document.getElementById("caps-result").textContent === "Saved."`, 10*time.Second)
+	var settings struct {
+		DMDays int `json:"dm_days"`
+	}
+	if code := b.do("GET", "/auth/admin/settings", nil, &settings); code != 200 || settings.DMDays != 30 {
+		t.Errorf("after saving 30 days: %d %+v", code, settings)
+	}
 	// A member who is not an administrator is turned away.
 	pw, _ := a.Accounts().Create(context.Background(), "ana", "ana@example.com", false)
 	nb := newBrowser(t, srv.URL)

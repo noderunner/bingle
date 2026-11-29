@@ -1655,9 +1655,15 @@
       "type": "object"
     },
     "DirectHistoryRequest": {
-      "description": "dmReadRequest is the body of POST /dm/history: the correspondence with one person, after the message After (0 for all of it).",
+      "description": "dmReadRequest is the body of POST /dm/history: the correspondence with one person. Without Before or After it is the latest Limit messages (100 unless fewer are asked for, 200 at most); Before (a message's id) gives those before it, for reading further back, and After those after it.",
       "properties": {
         "after": {
+          "type": "integer"
+        },
+        "before": {
+          "type": "integer"
+        },
+        "limit": {
           "type": "integer"
         },
         "with": {
@@ -1715,7 +1721,7 @@
               "$ref": "#/$defs/ChatTranslation"
             }
           ],
-          "description": "Translation is the message in its reader's language (ADR 0143): only in the correspondence as POST /dm/history gives it, to the one it was written to; a \"dm-translation\" event brings it as it is made. Kept in memory with the message, and forgotten with it."
+          "description": "Translation is the message in its reader's language (ADR 0143): only in the correspondence as POST /dm/history gives it, to the one it was written to; a \"dm-translation\" event brings it as it is made. Kept with the message, and deleted with it."
         }
       },
       "required": [
@@ -5587,9 +5593,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.32.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.33.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.32.0",
+  "x-api-version": "1.33.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

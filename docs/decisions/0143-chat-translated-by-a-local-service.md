@@ -3,7 +3,9 @@
 Status: accepted (2026-11-23), for issue #252. It builds on [ADR 0141](0141-interface-languages.md) (the reader's
 language), [0105](0105-friends.md) (direct messages are live only), [0071](0071-capabilities-modes-and-tokens.md)
 (capabilities) and [0134](0134-an-api-version-and-a-schema-of-its-messages.md) (the API's version). Built in four
-stages: the service, game and global chat, the page, direct messages.
+stages: the service, game and global chat, the page, direct messages. Its "Direct messages' translations are never
+stored" is replaced by [ADR 0168](0168-direct-messages-are-kept-for-days-an-administrator-sets.md): they are kept with
+the message.
 
 ## Context
 

@@ -341,7 +341,7 @@ The speech-bubble icon (`#open-friends`, its badge `#dm-badge` counting what wai
 (`#friend-invites`, *Accept* is `[data-join-invite]`, *Decline* or for news *Dismiss* is `[data-dismiss]`), the friends with a dot for who is online (`#friends-list`,
 `.friend-dot.online`) and *Waiting for an answer* (`#friend-outgoing`, `[data-cancel]`). On the right, for the friend
 chosen (`#dm-title`): *Call*, *Invite to game* (`#friend-invite`, then `#friend-invite-game` and `#friend-invite-send`),
-*Remove friend* (`#friend-remove`), *Block* (`#friend-block`) and the conversation. The window opens on the most recent conversation; with none, the chat area is blank. A request and an invitation have *Block* too
+*Remove friend* (`#friend-remove`), *Block* (`#friend-block`) and the conversation (`#dm-log`): its latest 100 messages, and older ones loaded as it is scrolled to the top, keeping the reader's place (ADR 0168). The window opens on the most recent conversation; with none, the chat area is blank. A request and an invitation have *Block* too
 (`[data-block]`); each asks first. A friend who is offline cannot be written to or called
 (`#dm-offline`). The profile page has the switches for mail about requests (`#friend-mail`) for being invited to games (`#friend-invites`, on by default) and for being seen online (`#friend-presence`), and
 lists those blocked (`#blocked-box`, `#blocked-list`, *Unblock* is `[data-unblock]`), shown only when there are some.
@@ -555,7 +555,7 @@ show the `?error=` a provider's callback came back with. The account page lists 
 `#token-scope-<scope>`, `#token-go`; `#token-new` shows it once) and links administrators to **administration**
 (`/admin`, `js/admin.js`, ADR 0071): the mode (`#caps-mode`), the drift badge (`#caps-drift`), a box per class and
 capability (`#cap-user-<cap>`, `#cap-guest-<cap>`, saved on change, `#caps-result`), the limits (`#caps-limits`, a row a kind and a column a class), and
-invitations (`#invite-go`, `#invite-link`); its tables are `table.admin-table`. Anybody else is told (`#admin-refused`); an
+invitations (`#invite-go`, `#invite-link`), the days direct messages are kept (`#dm-days`, saved by `#dm-days-go`, ADR 0168); its tables are `table.admin-table`. Anybody else is told (`#admin-refused`); an
 administrator who only lacks the second factor off the server's own machine is told so, with a link to it (`#admin-second-factor`). A seat's strip and a chat line show who holds it beside the name (ADR 0072): `.badge.account` (`@handle`, at a seat a button, `data-handle`) or
 `.badge.guest`, and `.handle-badge`, `.chat-guest`. Either handle's button opens `#friend-pop`: the account's medals in
 `#pop-badges` and its page, `#pop-player` ("Your page" for your own), and a friend request when one can be made; a guest's

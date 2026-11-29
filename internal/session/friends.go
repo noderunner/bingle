@@ -269,16 +269,22 @@ func (m *Manager) RemoveFriend(ctx context.Context, me store.Account, handle str
 // MustBeFriends refuses what is only for friends: address is where the message or call would go.
 // It looks no further than the account's own friends, so it says nothing of who else is here.
 func (m *Manager) MustBeFriends(ctx context.Context, accountID int64, address string) error {
+	_, err := m.friendAt(ctx, accountID, address)
+	return err
+}
+
+// friendAt is the friend of an account at an address, ErrNotFriend when there is none.
+func (m *Manager) friendAt(ctx context.Context, accountID int64, address string) (store.Friendship, error) {
 	rows, err := m.store.Friendships(ctx, accountID)
 	if err != nil {
-		return err
+		return store.Friendship{}, err
 	}
 	for _, f := range rows {
 		if f.Status == store.FriendAccepted && presence.AddressOf(f.PrincipalID) == address {
-			return nil
+			return f, nil
 		}
 	}
-	return ErrNotFriend
+	return store.Friendship{}, ErrNotFriend
 }
 
 // InviteFriend invites a friend to a game the account me has a seat in. It is kept until answered or

@@ -170,8 +170,7 @@ func (t *chatTranslation) languagesIn(room string) []string {
 }
 
 // chatKind is where a line was said, which decides where its translations are
-// kept: with a game's chat or the global chat, or in memory with a direct
-// message, which is never stored (ADR 0105).
+// kept: with a game's chat, the global chat or a direct message.
 type chatKind int
 
 const (
@@ -183,10 +182,8 @@ const (
 // lineToTranslate is a line said in a room, as the service needs it.
 type lineToTranslate struct {
 	kind chatKind
-	// room is where its reader listens; pair, for a direct message, is the
-	// correspondence it is part of.
+	// room is where its reader listens.
 	room string
-	pair string
 	id   int64
 	text string
 	// keep are the names in the room, never translated.
@@ -202,16 +199,15 @@ func pendingKey(kind chatKind, id int64, lang string) string {
 // keepTranslation keeps what a line came to in lang.
 func (m *Manager) keepTranslation(l lineToTranslate, lang string, kept store.ChatTranslation) error {
 	if l.kind == directChat {
-		m.dms.keepTranslation(l.pair, l.id, lang, kept)
-		return nil
+		return m.store.AddDirectTranslation(context.Background(), l.id, lang, kept)
 	}
 	return m.store.AddChatTranslation(context.Background(), l.kind == globalChat, l.id, lang, kept)
 }
 
 // keptTranslations are what the lines ids came to in lang.
-func (m *Manager) keptTranslations(ctx context.Context, kind chatKind, pair string, ids []int64, lang string) (map[int64]store.ChatTranslation, error) {
+func (m *Manager) keptTranslations(ctx context.Context, kind chatKind, ids []int64, lang string) (map[int64]store.ChatTranslation, error) {
 	if kind == directChat {
-		return m.dms.translations(pair, ids, lang), nil
+		return m.store.DirectTranslations(ctx, ids, lang)
 	}
 	return m.store.ChatTranslations(ctx, kind == globalChat, ids, lang)
 }
@@ -349,7 +345,7 @@ func (m *Manager) catchUp(ctx context.Context, room, lang string) {
 // reader's language, and asks for the latest of those that have none yet.
 // line says, for an index, the line's id, text and whether it is left as it is
 // (the server said it, or the reader did), and set gives it its translation.
-func (m *Manager) translationsOf(ctx context.Context, kind chatKind, room, pair string, n int, keep []string,
+func (m *Manager) translationsOf(ctx context.Context, kind chatKind, room string, n int, keep []string,
 	line func(i int) (id int64, text string, skip bool), set func(i int, t ChatTranslation)) {
 	lang := m.TranslationLanguage(ctx)
 	if lang == "" || n == 0 {
@@ -361,7 +357,7 @@ func (m *Manager) translationsOf(ctx context.Context, kind chatKind, room, pair 
 			ids = append(ids, id)
 		}
 	}
-	kept, err := m.keptTranslations(ctx, kind, pair, ids, lang)
+	kept, err := m.keptTranslations(ctx, kind, ids, lang)
 	if err != nil {
 		m.logger().Warn("translate: reading translations", "err", err)
 		return
@@ -378,7 +374,7 @@ func (m *Manager) translationsOf(ctx context.Context, kind chatKind, room, pair 
 			set(i, ChatTranslation{Lang: lang, From: k.Source, Text: k.Body})
 		case !ok && asked < historyBackfill:
 			asked++
-			m.askTranslation(lineToTranslate{kind: kind, room: room, pair: pair, id: id, text: text, keep: keep}, lang)
+			m.askTranslation(lineToTranslate{kind: kind, room: room, id: id, text: text, keep: keep}, lang)
 		}
 	}
 }

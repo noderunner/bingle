@@ -160,6 +160,8 @@ curl -s -X POST $B/api/games/$CODE/moves -d '{"player_name": "Ana", "notation": 
 | `DELETE /auth/tokens/{id}` | | the token stops working |
 | `GET /auth/admin/caps` | | `{mode, signup, caps: [{capability, user, guest}], limits: [{class, kind, per_minute}], drift}` (the admin group, signed in, never a token) |
 | `PUT /auth/admin/caps` | `{class, capability, allowed}` | the matrix, changed |
+| `GET /auth/admin/settings` | | `{dm_days}`: how many days a direct message is kept, 60 unless set (the admin group, signed in, never a token; ADR 0168) |
+| `PUT /auth/admin/settings` | `{dm_days}` | the settings, changed and in the audit log (`setting-changed`); `400` outside 1 to 365 |
 | `POST /auth/admin/invites` | | `201 {code, path, expires}`: an invitation to sign up, a week, once (`BINGLE_SIGNUP=invite`) |
 | `GET /auth/admin/announcements` | | `{announcements: [{id, title, body, published_at, withdrawn?, pictures?}]}`: every one, newest first |
 | `POST /auth/admin/announcements` | `{title, body}`: a line of at most 120 characters, and Markdown of at most 20000; or a `multipart/form-data` form of `title`, `body` and `pictures` files, PNG or JPEG, each named as the body shows it (letters, digits, `.`, `-`, `_`, ending `.png`, `.jpg` or `.jpeg`) | `201 {id, title, body, published_at, pictures?}`: published now, with its pictures (ADR 0155); `400` without a title or body, or a picture badly named or not a PNG or JPEG; `413` more than 12 pictures, or one over 1 MiB, or 4 MiB in all |
@@ -241,8 +243,8 @@ that account.
 | `GET /here` | | `{people: [{address, name, since, seen}]}` — the accounts that have said they are here lately, by handle (accounts only) |
 | `POST /here` | `{here?}` (`false` leaves) | `{address, people[...]}` (accounts only) |
 | `POST /dm` | `{to, text}` | the message `{id, from, name, to, text, at}` (accounts only) |
-| `POST /dm/history` | `{with, after?}` | `{messages: [...]}`: a message the other wrote has `translation`, `{lang, from, text}`, in the reader's language once it has been made (ADR 0143); asking also asks for the latest 20 that have none, which arrive as `dm-translation` events. Kept in memory with the messages, never stored |
-| `POST /dm/threads` | `{}` | `{address, threads: [{with, name, last_id, last_at, text, count}]}` |
+| `POST /dm/history` | `{with, before?, after?, limit?}` | `{messages: [...]}`, oldest first: the latest `limit` (100 unless fewer are asked for, 200 at most), those before the message `before` for reading further back, or the first after the message `after`. A message the other wrote has `translation`, `{lang, from, text}`, in the reader's language once it has been made (ADR 0143); asking also asks for the latest 20 that have none, which arrive as `dm-translation` events. Translations are kept with their message. A correspondence that does not exist, or that a block hides, is `{messages: []}`; a negative number is a `400` |
+| `POST /dm/threads` | `{}` | `{address, threads: [{with, name, last_id, last_at, text, count}]}`: `count` is how many messages are kept |
 | `POST /dm/call` | `{to, join}` | `{ok}` — ring (or answer) somebody, or hang up |
 | `POST /dm/signal` | `{to, kind, data}` | `{ok}` — one WebRTC message for the person being called |
 | `GET /ws-dm` | (the session: its cookie, or a session token as `Authorization: Bearer`) | pushes `ready`, `dm`, `dm-translation`, `dm-call`, `dm-rtc`, `badge` and `friends` events for that account (`dm-translation`, `{id, lang, from, text}`, is a message written to it in its reader's language, as a game's `chat_translation`; while this socket is open, the messages written to the account are put into its language) (a badge it just earned: `{badge, name, description, room, game, hidden?, against}`, see [badges.md](badges.md)) |
@@ -429,8 +431,12 @@ seat kept for somebody else is a `403`. `POST /games/{code}/release` with a `sea
 
 **Direct messages.** Two friends who are here can write to each other and put a voice call up
 between them. A message is addressed to an **address** and sent by the signed-in account, under
-its handle. Nothing is stored: the last 200 messages of a pair live in memory and are forgotten
-two hours after the last one (and at a restart). They are pushed over `GET /ws-dm`, which the
+its handle. Messages are stored as plain text, by the two accounts, and deleted once they are older
+than the number of days an administrator sets (`dm_days`, 1 to 365, 60 unless set; [ADR 0168](decisions/0168-direct-messages-are-kept-for-days-an-administrator-sets.md)),
+at most 5,000 a pair; they are in the database's backups. Only the two accounts can read a
+correspondence; while either has blocked the other it is hidden from both, as one that does not exist,
+and deleting an account deletes its correspondences for both. Somebody hidden who wrote can be
+answered for two hours after. They are pushed over `GET /ws-dm`, which the
 session authenticates. A message or call to anybody but a friend is a `403`, to a friend who is not here a `404`, writing without having
 said you are here a `403`, a guest's request a `403` (the `dm` capability), and a flood a `429`.
 

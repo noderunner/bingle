@@ -43,6 +43,7 @@ import (
 //	POST /auth/oidc/unlink {provider, password}     stop signing in with one
 //	GET|POST /auth/tokens, DELETE /auth/tokens/{id} API tokens (ADR 0071)
 //	GET|PUT  /auth/admin/caps                       the capability matrix
+//	GET|PUT  /auth/admin/settings {dm_days}          the server's settings (ADR 0168)
 //	POST /auth/admin/invites                        an invitation to sign up
 //	GET|POST /auth/admin/announcements              announcements (ADR 0155)
 //	POST /auth/admin/announcements/{id}/withdraw    withdraw one
@@ -76,6 +77,8 @@ func (rs *Resolver) Routes() http.Handler {
 	r.Delete("/tokens/{id}", rs.handleRevokeToken)
 	r.Get("/admin/caps", rs.handleAdminCaps)
 	r.Put("/admin/caps", rs.handleAdminSetCap)
+	r.Get("/admin/settings", rs.handleAdminSettings)
+	r.Put("/admin/settings", rs.handleAdminSetSettings)
 	r.Post("/admin/invites", rs.handleAdminInvite)
 	r.Get("/admin/events", rs.handleAdminEvents)
 	r.Get("/admin/announcements", rs.handleAdminAnnouncements)
@@ -982,6 +985,45 @@ func (rs *Resolver) handleAdminSetCap(w http.ResponseWriter, r *http.Request) {
 	}
 	rs.accounts.audit(r.Context(), acc.ID, "capability-changed", fmt.Sprintf("%s %s %v", req.Class, req.Capability, req.Allowed), rs.transport.PeerIP(r))
 	rs.handleAdminCaps(w, r)
+}
+
+// AdminSettings is GET and PUT /auth/admin/settings: the server's own
+// settings. DMDays is how many days a direct message is kept, 1 to 365.
+type AdminSettings struct {
+	DMDays int `json:"dm_days"`
+}
+
+func (rs *Resolver) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
+	if _, ok := rs.admin(w, r); !ok {
+		return
+	}
+	days, err := rs.accounts.st.DMDays(r.Context())
+	if err != nil {
+		rs.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, AdminSettings{DMDays: days})
+}
+
+func (rs *Resolver) handleAdminSetSettings(w http.ResponseWriter, r *http.Request) {
+	acc, ok := rs.admin(w, r)
+	if !ok {
+		return
+	}
+	var req AdminSettings
+	if !decode(w, r, &req) {
+		return
+	}
+	if err := rs.accounts.st.SetDMDays(r.Context(), req.DMDays, rs.now()); err != nil {
+		if errors.Is(err, store.ErrSettingRange) {
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("auth: direct messages are kept from %d to %d days", store.MinDMDays, store.MaxDMDays))
+			return
+		}
+		rs.fail(w, err)
+		return
+	}
+	rs.accounts.audit(r.Context(), acc.ID, "setting-changed", fmt.Sprintf("%s %d", store.DMDaysKey, req.DMDays), rs.transport.PeerIP(r))
+	rs.handleAdminSettings(w, r)
 }
 
 func (rs *Resolver) handleAdminInvite(w http.ResponseWriter, r *http.Request) {

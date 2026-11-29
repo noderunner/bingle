@@ -54,10 +54,14 @@ type dmRequest struct {
 }
 
 // dmReadRequest is the body of POST /dm/history: the correspondence with one
-// person, after the message After (0 for all of it).
+// person. Without Before or After it is the latest Limit messages (100 unless
+// fewer are asked for, 200 at most); Before (a message's id) gives those before
+// it, for reading further back, and After those after it.
 type dmReadRequest struct {
-	With  string `json:"with"`
-	After int64  `json:"after,omitempty"`
+	With   string `json:"with"`
+	After  int64  `json:"after,omitempty"`
+	Before int64  `json:"before,omitempty"`
+	Limit  int    `json:"limit,omitempty"`
 }
 
 // dmCallRequest is the body of POST /dm/call: ring (or answer) the address To,
@@ -101,7 +105,7 @@ type dmReady struct {
 
 // handlePostDirect implements POST /dm: write to somebody who is here.
 func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
-	from, _, ok := member(w, r)
+	me, ok := memberAccount(w, r)
 	if !ok {
 		return
 	}
@@ -112,7 +116,7 @@ func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
 	if !h.friendsOnly(w, r, req.To) {
 		return
 	}
-	msg, err := h.mgr.SendDirect(withReader(r), from, req.To, req.Text)
+	msg, err := h.mgr.SendDirect(withReader(r), me, req.To, req.Text)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -123,7 +127,7 @@ func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
 // handleDirectHistory implements POST /dm/history: what was said with one
 // person.
 func (h *handlers) handleDirectHistory(w http.ResponseWriter, r *http.Request) {
-	addr, _, ok := member(w, r)
+	me, ok := memberAccount(w, r)
 	if !ok {
 		return
 	}
@@ -131,17 +135,31 @@ func (h *handlers) handleDirectHistory(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	writeJSON(w, http.StatusOK, dmHistoryResponse{Messages: h.mgr.DirectMessages(withReader(r), addr, req.With, req.After)})
+	if req.Limit < 0 || req.Before < 0 || req.After < 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "api: before, after and limit are not negative"})
+		return
+	}
+	msgs, err := h.mgr.DirectMessages(withReader(r), me, req.With, session.DirectQuery{Before: req.Before, After: req.After, Limit: req.Limit})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dmHistoryResponse{Messages: msgs})
 }
 
 // handleDirectThreads implements POST /dm/threads: the correspondences this
 // account has, newest first, and its own address.
 func (h *handlers) handleDirectThreads(w http.ResponseWriter, r *http.Request) {
-	addr, _, ok := member(w, r)
+	me, ok := memberAccount(w, r)
 	if !ok {
 		return
 	}
-	writeJSON(w, http.StatusOK, dmThreadsResponse{Threads: h.mgr.DirectThreads(addr), Address: addr})
+	threads, err := h.mgr.DirectThreads(r.Context(), me)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dmThreadsResponse{Threads: threads, Address: presence.AddressOf(me.PrincipalID)})
 }
 
 // handleDirectCall implements POST /dm/call: ring somebody (or answer them),

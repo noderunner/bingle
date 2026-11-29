@@ -3,9 +3,10 @@
 // games, opens a correspondence with a friend, can put a voice call up inside it
 // (js/dm-call.js), invites them to a game and removes them.
 //
-// What is said is kept by the server in memory only, for a couple of hours, and
-// nothing is stored anywhere: it is a way to say "fancy a game?", not a mailbox.
-// So a friend who is offline cannot be written to, though they can be invited.
+// What is said is kept by the server for as many days as its administrator
+// sets (ADR 0168); the window shows the latest messages and loads older ones as
+// it is scrolled up. A friend who is offline cannot be written to, though they
+// can be invited.
 //
 // Messages are sent over REST and arrive over the /ws-dm socket, which also
 // carries the ringing of a call and its WebRTC messages.
@@ -22,6 +23,8 @@ import { clientLink } from "./client-setup.js";
 
 // The newest message this browser has shown, by the address it was with.
 const SEEN_KEY = "bingle.dm.seen";
+// How many messages one read of the history gives (the server's default).
+const PAGE = 100;
 
 const D = {
 	address: "", // our own address, from the socket
@@ -29,6 +32,8 @@ const D = {
 	open: "", // the address whose correspondence is on screen
 	openName: "",
 	messages: [], // the correspondence on screen
+	older: false, // the server may have older messages of it
+	loadingOlder: false,
 	unread: {}, // address -> how many messages have not been read
 	friends: { friends: [], incoming: [], outgoing: [], invites: [] },
 	inviting: false, // the choice of a game is on screen
@@ -141,10 +146,13 @@ async function openThread(address, name) {
 	D.inviting = false;
 	D.openName = name || nameOf(address);
 	D.messages = [];
+	D.older = false;
 	paintWindow();
 	try {
 		const res = await api.directHistory(address, 0);
+		if (D.open !== address) return;
 		D.messages = (res && res.messages) || [];
+		D.older = D.messages.length >= PAGE;
 		if (D.messages.length) markSeen(address, D.messages[D.messages.length - 1].id);
 		delete D.unread[address];
 		onUnread(unreadCount());
@@ -152,6 +160,25 @@ async function openThread(address, name) {
 		/* nothing said yet */
 	}
 	paintWindow();
+}
+
+/** Reads the messages before the first one on screen, when the window is scrolled to the top. */
+async function loadOlder() {
+	const address = D.open;
+	if (!address || !D.older || D.loadingOlder || !D.messages.length) return;
+	D.loadingOlder = true;
+	try {
+		const res = await api.directHistory(address, 0, D.messages[0].id);
+		if (D.open !== address) return;
+		const older = ((res && res.messages) || []).filter((m) => !D.messages.some((x) => x.id === m.id));
+		D.older = older.length >= PAGE;
+		D.messages = older.concat(D.messages);
+		paintWindow();
+	} catch (_) {
+		D.older = false;
+	} finally {
+		D.loadingOlder = false;
+	}
 }
 
 function nameOf(address) {
@@ -430,6 +457,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		}
 	};
 
+	let drawn = ""; // the correspondence the log was last drawn for
 	const drawThread = () => {
 		const call = callState();
 		const friend = friendAt(D.open);
@@ -463,6 +491,10 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 					: call.state === "ringing"
 						? t("dm.is_calling_now", { name: call.name || t("dm.somebody") })
 						: t("dm.in_call");
+		// A reader scrolled up stays where they are; otherwise the latest is in view.
+		const fromBottom = log.scrollHeight - log.scrollTop;
+		const stay = drawn === D.open && log.scrollHeight - log.scrollTop - log.clientHeight > 8;
+		drawn = D.open;
 		clear(log);
 		if (!D.open) return;
 		if (!D.messages.length) log.append(h("li", { class: "chat-empty muted small" }, t("dm.nothing_yet")));
@@ -477,8 +509,11 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 				)
 			);
 		}
-		log.scrollTop = log.scrollHeight;
+		log.scrollTop = stay ? log.scrollHeight - fromBottom : log.scrollHeight;
 	};
+	log.addEventListener("scroll", () => {
+		if (log.scrollTop < 40) loadOlder();
+	});
 
 	paintWindow = () => {
 		drawPeople();

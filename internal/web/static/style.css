@@ -273,7 +273,7 @@ form#friend-add input { width: auto; }
 .dm-people-pane { flex: 0 0 16rem; border-inline-end: 1px solid var(--border); padding-inline-end: 0.8rem; }
 .dm-people-pane h3, .dm-thread-pane h3 { margin: 0 0 0.4rem; font-size: 1rem; }
 .dm-thread-pane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.dm-thread-pane #dm-log { min-height: 12rem; max-height: 18rem; }
+.dm-thread-pane #dm-log { min-height: 12rem; max-height: 18rem; overflow-y: auto; }
 .dm-send-row { gap: 0.4rem; }
 .dm-send-row #dm-input { flex: 1 1 auto; }
 .dm-call-row { gap: 0.4rem; align-items: center; min-height: 2rem; }

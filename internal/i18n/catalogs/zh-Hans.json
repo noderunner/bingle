@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "管理员可以做任何事。更改对此后开始的一切生效；已在进行的通话不会被中断。",
 	"admin.limits": "每分钟限制",
 	"admin.limit_what": "项目",
+	"admin.dm_days": "私信保存天数",
 	"admin.events": "发生了什么",
 	"admin.events_note": "登录及失败、注册、密码修改、第二重验证、令牌和权限的变化：最近 200 条。",
 	"admin.when": "时间",

@@ -38,6 +38,13 @@
 					<tbody id="caps-limits"></tbody>
 				</table>
 			</div>
+			<form id="dm-days-form">
+				<div class="field">
+					<label for="dm-days">{{t .Lang "admin.dm_days"}}</label>
+					<input id="dm-days" type="number" min="1" max="365" step="1" inputmode="numeric" required>
+				</div>
+				<div class="row"><button type="submit" class="primary" id="dm-days-go">{{t .Lang "common.save"}}</button></div>
+			</form>
 			<p class="small" id="caps-result" role="status" aria-live="polite"></p>
 		</section>
 		<section class="card" id="announce-card" hidden>

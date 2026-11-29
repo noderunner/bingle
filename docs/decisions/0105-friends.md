@@ -1,6 +1,6 @@
 # 0105. Friends: requests, messages between friends, invitations
 
-Status: accepted (2026-11-04); changes who may use direct messages under [ADR 0059](0059-direct-messages-and-their-calls.md) and [ADR 0073](0073-account-only-features.md)
+Status: accepted (2026-11-04); changes who may use direct messages under [ADR 0059](0059-direct-messages-and-their-calls.md) and [ADR 0073](0073-account-only-features.md). Its "Messages stay live" is replaced by [ADR 0168](0168-direct-messages-are-kept-for-days-an-administrator-sets.md): they are stored, for the days an administrator sets
 
 ## Context
 
