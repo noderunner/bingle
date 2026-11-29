@@ -15,6 +15,7 @@ import (
 	"github.com/noderunner/bingle/internal/mail"
 	"github.com/noderunner/bingle/internal/qr"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/internal/zone"
 )
 
 // Routes is /auth: signing up, in and out (ADR 0068). Mount it behind
@@ -29,6 +30,8 @@ import (
 //	POST /auth/tour-seen                            the welcome tour was skipped or finished (ADR 0139)
 //	POST /auth/announcements-seen {ids}             announcements shown and closed (ADR 0155)
 //	POST /auth/language {language}                  the interface's language (ADR 0141)
+//	POST /auth/time-zone {time_zone}                an account's time zone, "" for its browser's (ADR 0171)
+//	POST /auth/browser-time-zone {time_zone}        the time zone an account's browser is in
 //	POST /auth/second   {code | recovery_code}      the second step of a sign-in
 //	POST /auth/client   {code}                      a client trades a link's code (ADR 0163)
 //	POST /auth/totp/setup   {password}               a secret for an app, its link and a QR code of it
@@ -60,6 +63,8 @@ func (rs *Resolver) Routes() http.Handler {
 	r.Post("/announcements-seen", rs.handleAnnouncementsSeen)
 	r.Post("/language", rs.handleLanguage)
 	r.Post("/translate", rs.handleTranslate)
+	r.Post("/time-zone", rs.handleTimeZone)
+	r.Post("/browser-time-zone", rs.handleBrowserTimeZone)
 	r.Post("/second", rs.handleSecond)
 	r.Post("/client", rs.handleClientSignIn)
 	r.Post("/totp/setup", rs.handleTOTPSetup)
@@ -412,6 +417,16 @@ type Me struct {
 	// TranslateChat is the switch POST /auth/translate sets: chat is shown in
 	// Language. On unless it was turned off; it matters only with Translation.
 	TranslateChat bool `json:"translate_chat"`
+	// TimeZone is the time zone an account's times are told in (ADR 0171), an
+	// IANA name: the one chosen, else the one its browser last sent; absent for
+	// a guest and an account with neither, whose mail is in UTC.
+	TimeZone string `json:"time_zone,omitempty"`
+	// TimeZoneChoice is the zone the account chose, which POST /auth/time-zone
+	// sets; absent for its browser's own.
+	TimeZoneChoice string `json:"time_zone_choice,omitempty"`
+	// BrowserTimeZone is the zone its browser last sent, which POST
+	// /auth/browser-time-zone sets; absent until one has.
+	BrowserTimeZone string `json:"browser_time_zone,omitempty"`
 }
 
 func (rs *Resolver) meOf(r *http.Request, a store.Account) Me {
@@ -431,6 +446,7 @@ func (rs *Resolver) meOf(r *http.Request, a store.Account) Me {
 	out.Announcements = rs.announcementsWaiting(r, a.PrincipalID)
 	out.Language, out.LanguageChoice = i18n.ForRequest(r, a.Language), i18n.Choice(r, a.Language)
 	rs.keepBrowserLanguage(r, a)
+	out.TimeZone, out.TimeZoneChoice, out.BrowserTimeZone = a.ZoneName(), a.TimeZone, a.BrowserTimeZone
 	rs.decorate(r, &out)
 	return out
 }
@@ -563,6 +579,69 @@ func (rs *Resolver) handleLanguage(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// TimeZoneRequest is POST /auth/time-zone's and POST /auth/browser-time-zone's body.
+type TimeZoneRequest struct {
+	// TimeZone is an IANA time zone's name ("Europe/Paris"); for POST
+	// /auth/time-zone, "" is the browser's own.
+	TimeZone string `json:"time_zone"`
+}
+
+// TimeZoneResponse is their answer.
+type TimeZoneResponse struct {
+	// TimeZone is the zone now in force, absent when there is none (UTC).
+	TimeZone string `json:"time_zone,omitempty"`
+	// TimeZoneChoice is the zone chosen, absent for the browser's own.
+	TimeZoneChoice string `json:"time_zone_choice,omitempty"`
+}
+
+// ErrNoSuchTimeZone is the answer to a name that is not a time zone's.
+var ErrNoSuchTimeZone = errors.New("auth: that is not a time zone")
+
+// handleTimeZone sets the time zone an account chose, or "" to go back to its
+// browser's (ADR 0171). An account's only: a guest's times are its browser's.
+func (rs *Resolver) handleTimeZone(w http.ResponseWriter, r *http.Request) {
+	rs.keepTimeZone(w, r, true)
+}
+
+// handleBrowserTimeZone keeps the time zone an account's browser is in, which
+// the page sends when it differs from the one kept: the account's mail is in
+// it when it chose none.
+func (rs *Resolver) handleBrowserTimeZone(w http.ResponseWriter, r *http.Request) {
+	rs.keepTimeZone(w, r, false)
+}
+
+func (rs *Resolver) keepTimeZone(w http.ResponseWriter, r *http.Request, chosen bool) {
+	a, ok := rs.account(w, r)
+	if !ok {
+		return
+	}
+	var req TimeZoneRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	// The name is checked before it goes anywhere: it comes from a browser.
+	if (req.TimeZone != "" || !chosen) && !zone.Valid(req.TimeZone) {
+		writeError(w, http.StatusBadRequest, ErrNoSuchTimeZone.Error())
+		return
+	}
+	acc := *a
+	var err error
+	switch {
+	case chosen && req.TimeZone != acc.TimeZone:
+		err = rs.accounts.st.SetAccountTimeZone(r.Context(), acc.ID, req.TimeZone)
+		acc.TimeZone = req.TimeZone
+	case !chosen && req.TimeZone != acc.BrowserTimeZone:
+		err = rs.accounts.st.SetAccountBrowserTimeZone(r.Context(), acc.ID, req.TimeZone)
+		acc.BrowserTimeZone = req.TimeZone
+	}
+	if err != nil {
+		rs.log.Error("keeping the account's time zone", "err", err)
+		writeError(w, http.StatusServiceUnavailable, "auth: could not keep that; try again")
+		return
+	}
+	writeJSON(w, http.StatusOK, TimeZoneResponse{TimeZone: acc.ZoneName(), TimeZoneChoice: acc.TimeZone})
+}
+
 // TranslateRequest is POST /auth/translate's body.
 type TranslateRequest struct {
 	// On says chat is shown in the reader's language (ADR 0143).
@@ -633,6 +712,23 @@ func (rs *Resolver) AccountLanguage(r *http.Request) string {
 		return ""
 	}
 	return acc.Language
+}
+
+// AccountTimeZone is the time zone chosen by the account a page is for, or ""
+// when it is nobody's or the account chose none (ADR 0171).
+func (rs *Resolver) AccountTimeZone(r *http.Request) string {
+	if rs.accounts == nil {
+		return ""
+	}
+	c, err := r.Cookie(SessionCookie)
+	if err != nil || c.Value == "" {
+		return ""
+	}
+	acc, err := rs.accounts.account(r.Context(), c.Value)
+	if err != nil {
+		return ""
+	}
+	return acc.TimeZone
 }
 
 // account is the signed-in account of the request, or an answer saying it

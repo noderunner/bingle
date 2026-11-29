@@ -164,6 +164,9 @@ type GameInvite struct {
 	Status     string
 	// Notice is news of the game for the one invited, shown until dismissed.
 	Notice string
+	// StartAt is when a game set up for later is to start, RFC 3339 in UTC, while it has a time
+	// and has not started (ADR 0109); "" for any other.
+	StartAt string
 }
 
 // AddGameInvite records an invitation, once per game and friend.
@@ -199,11 +202,12 @@ func (s *Store) DismissGameInvite(ctx context.Context, to int64, roomCode string
 // not answered, and news of any game. The newest first. Those from somebody it has blocked are left out.
 func (s *Store) GameInvites(ctx context.Context, to int64) ([]GameInvite, error) {
 	rows, err := s.query(ctx, "GameInvites",
-		`SELECT g.room_code, g.game_def_id, a.handle, i.status, i.notice
+		`SELECT g.room_code, g.game_def_id, a.handle, i.status, i.notice, COALESCE(CASE WHEN s.status = ? THEN s.start_at END, '')
 		 FROM game_invites i JOIN games g ON g.id = i.game_id JOIN accounts a ON a.id = i.from_account
+		 LEFT JOIN game_schedules s ON s.game_id = i.game_id
 		 WHERE i.to_account = ? AND a.deleted_at IS NULL AND (i.notice != '' OR (i.status = 'pending' AND g.status != 'finished'))
 		   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker = i.to_account AND b.blocked = i.from_account)
-		 ORDER BY i.created_at DESC, i.game_id DESC LIMIT 50`, to)
+		 ORDER BY i.created_at DESC, i.game_id DESC LIMIT 50`, SchedScheduled, to)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +215,7 @@ func (s *Store) GameInvites(ctx context.Context, to int64) ([]GameInvite, error)
 	var out []GameInvite
 	for rows.Next() {
 		var g GameInvite
-		if err := rows.Scan(&g.RoomCode, &g.GameDefID, &g.FromHandle, &g.Status, &g.Notice); err != nil {
+		if err := rows.Scan(&g.RoomCode, &g.GameDefID, &g.FromHandle, &g.Status, &g.Notice, &g.StartAt); err != nil {
 			return nil, err
 		}
 		out = append(out, g)

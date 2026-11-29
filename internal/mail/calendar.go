@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/noderunner/bingle/internal/zone"
 )
 
 // A calendar invitation, as an iCalendar (RFC 5545) file. It names one attendee, the person it is
@@ -91,43 +93,51 @@ func (e Event) ICS(now time.Time) string {
 
 func gameURL(base, room string) string { return base + "/game/" + url.PathEscape(room) }
 
-// whenUTC writes a time for a mail, which has no time zone of its reader's to go by, in its
-// language: the names of the day and the month are the catalog's.
-func whenUTC(lang string, t time.Time) string {
-	t = t.UTC()
+// when writes a time for a mail in its reader's time zone, loc (UTC when nil: one whose zone is not
+// known), saying which zone it is (ADR 0171), in its language: the names of the day and the month
+// are the catalog's.
+func when(lang string, t time.Time, loc *time.Location) string {
+	t = inZone(t, loc)
 	return say(lang, "mail.date", "weekday", say(lang, "mail.weekday_"+strings.ToLower(t.Weekday().String())), "day", t.Day(),
-		"month", say(lang, "mail.month_"+strings.ToLower(t.Month().String())), "year", t.Year(), "time", t.Format("15:04"))
+		"month", say(lang, "mail.month_"+strings.ToLower(t.Month().String())), "year", t.Year(), "time", t.Format("15:04"), "zone", zone.Label(t, loc))
 }
 
-// dayUTC is a shorter time, for a subject: the day of the month and the hour.
-func dayUTC(lang string, t time.Time) string {
-	t = t.UTC()
-	return say(lang, "mail.date_short", "day", t.Day(), "month", say(lang, "mail.month_"+strings.ToLower(t.Month().String())), "time", t.Format("15:04"))
+// day is a shorter time, for a subject: the day of the month and the hour.
+func day(lang string, t time.Time, loc *time.Location) string {
+	t = inZone(t, loc)
+	return say(lang, "mail.date_short", "day", t.Day(), "month", say(lang, "mail.month_"+strings.ToLower(t.Month().String())), "time", t.Format("15:04"), "zone", zone.Label(t, loc))
 }
 
-// GameInvitation invites an account to a game set up for later. Only the handle, the game's name and
-// the room vary.
-func GameInvitation(lang, to, from, game, room, base string, at time.Time, severalTimes bool) Message {
+func inZone(t time.Time, loc *time.Location) time.Time {
+	if loc == nil {
+		return t.UTC()
+	}
+	return t.In(loc)
+}
+
+// GameInvitation invites an account to a game set up for later, telling its time in loc, the reader's
+// zone (nil for UTC). Only the handle, the game's name and the room vary.
+func GameInvitation(lang string, loc *time.Location, to, from, game, room, base string, at time.Time, severalTimes bool) Message {
 	from, game, room = Sanitize(from, 24), Sanitize(game, 60), Sanitize(room, 12)
-	when := say(lang, "mail.invite_several")
+	line := say(lang, "mail.invite_several")
 	if !severalTimes {
-		when = say(lang, "mail.invite_at", "when", whenUTC(lang, at))
+		line = say(lang, "mail.invite_at", "when", when(lang, at, loc))
 	}
 	return Message{
 		To:      to,
 		Subject: say(lang, "mail.invite_subject", "handle", from, "game", game),
-		Body: paragraphs(say(lang, "mail.invite", "handle", from, "game", game)+" "+when, say(lang, "mail.invite_answer"), gameURL(base, room),
+		Body: paragraphs(say(lang, "mail.invite", "handle", from, "game", game)+" "+line, say(lang, "mail.invite_answer"), gameURL(base, room),
 			say(lang, "mail.invite_why"), base+"/profile"),
 	}
 }
 
 // GameScheduled sends a game's time, with the invitation for a calendar.
-func GameScheduled(lang, to, game, room, base string, event Event, now time.Time) Message {
+func GameScheduled(lang string, loc *time.Location, to, game, room, base string, event Event, now time.Time) Message {
 	game, room = Sanitize(game, 60), Sanitize(room, 12)
 	return Message{
 		To:       to,
-		Subject:  say(lang, "mail.scheduled_subject", "game", game, "when", dayUTC(lang, event.Start)),
-		Body:     paragraphs(say(lang, "mail.scheduled", "game", game, "when", whenUTC(lang, event.Start)), say(lang, "mail.scheduled_start"), gameURL(base, room)),
+		Subject:  say(lang, "mail.scheduled_subject", "game", game, "when", day(lang, event.Start, loc)),
+		Body:     paragraphs(say(lang, "mail.scheduled", "game", game, "when", when(lang, event.Start, loc)), say(lang, "mail.scheduled_start"), gameURL(base, room)),
 		Calendar: &Calendar{Method: event.Method, Body: event.ICS(now)},
 	}
 }
@@ -148,12 +158,12 @@ func GameCancelled(lang, to, game, room, reason, base string, event *Event, now 
 }
 
 // NoCommonTime tells a game's creator that nobody's times meet, and how long they have.
-func NoCommonTime(lang, to, game, room, base string, by time.Time) Message {
+func NoCommonTime(lang string, loc *time.Location, to, game, room, base string, by time.Time) Message {
 	game, room = Sanitize(game, 60), Sanitize(room, 12)
 	return Message{
 		To:      to,
 		Subject: say(lang, "mail.no_time_subject", "game", game),
-		Body:    paragraphs(say(lang, "mail.no_time", "game", game, "when", whenUTC(lang, by)), gameURL(base, room)),
+		Body:    paragraphs(say(lang, "mail.no_time", "game", game, "when", when(lang, by, loc)), gameURL(base, room)),
 	}
 }
 

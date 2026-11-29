@@ -14,6 +14,8 @@
 
 	"language.label": "语言",
 	"language.browser": "浏览器（{language}）",
+	"time_zone.label": "时区",
+	"time_zone.automatic": "自动（{zone}）",
 	"translate.label": "将聊天翻译成我的语言",
 
 	"profile.button": "你的资料",
@@ -1802,8 +1804,8 @@
 	"mail.reset_not_you": "如果不是你，请忽略此邮件：你的密码保持不变。",
 	"mail.event_summary": "{brand} 上的 {game}",
 	"mail.event_open": "打开对局：{link}",
-	"mail.date": "{year}年{month}{day}日（{weekday}）{time} UTC",
-	"mail.date_short": "{month}{day}日 {time} UTC",
+	"mail.date": "{year}年{month}{day}日（{weekday}）{time} {zone}",
+	"mail.date_short": "{month}{day}日 {time} {zone}",
 	"mail.weekday_monday": "星期一",
 	"mail.weekday_tuesday": "星期二",
 	"mail.weekday_wednesday": "星期三",

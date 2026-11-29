@@ -11,6 +11,7 @@ import (
 	"github.com/noderunner/bingle/internal/i18n"
 	"github.com/noderunner/bingle/internal/mail"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/internal/zone"
 )
 
 // Games set up for later (ADR 0109). A scheduled game is a room whose lobby stays open: it never starts
@@ -43,9 +44,68 @@ var (
 
 // ScheduleRequest is what a setup asks for: a time or several, and who to invite.
 type ScheduleRequest struct {
-	At     *time.Time  `json:"at,omitempty"`
-	Slots  []time.Time `json:"slots,omitempty"`
-	Invite []string    `json:"invite,omitempty"`
+	At    *time.Time  `json:"at,omitempty"`
+	Slots []time.Time `json:"slots,omitempty"`
+	// Zone, with LocalAt or LocalSlots in place of At or Slots, gives wall times with no zone of their
+	// own ("2026-03-29T14:30", as a datetime-local field holds them), read in that IANA zone (ADR 0171):
+	// a time the clocks skip falls after the change, a time they repeat is the first.
+	Zone       string   `json:"zone,omitempty"`
+	LocalAt    string   `json:"local_at,omitempty"`
+	LocalSlots []string `json:"local_slots,omitempty"`
+	Invite     []string `json:"invite,omitempty"`
+}
+
+// ErrNotAZone is the answer to a time zone's name that is not one.
+var ErrNotAZone = errors.New("session: that is not a time zone")
+
+// WallTimes reads wall times typed in the zone called name, as the moments they are there (ADR 0171):
+// as many as a game can be offered.
+func WallTimes(name string, values []string) ([]time.Time, error) {
+	loc, err := zone.Load(name)
+	if err != nil {
+		return nil, ErrNotAZone
+	}
+	if len(values) > maxSlots {
+		return nil, fmt.Errorf("%w: offer between 1 and %d times", ErrBadSchedule, maxSlots)
+	}
+	out := make([]time.Time, 0, len(values))
+	for _, v := range values {
+		at, err := zone.Wall(v, loc)
+		if err != nil {
+			return nil, fmt.Errorf("%w: a time is YYYY-MM-DDTHH:MM", ErrBadSchedule)
+		}
+		out = append(out, at)
+	}
+	return out, nil
+}
+
+// readWallTimes puts a request's wall times, if it gave them, in place of its moments.
+func (req *ScheduleRequest) readWallTimes() error {
+	if req.Zone == "" && req.LocalAt == "" && len(req.LocalSlots) == 0 {
+		return nil
+	}
+	if req.At != nil || len(req.Slots) > 0 {
+		return fmt.Errorf("%w: give times with a zone or without one, not both", ErrBadSchedule)
+	}
+	if req.LocalAt != "" {
+		at, err := WallTimes(req.Zone, []string{req.LocalAt})
+		if err != nil {
+			return err
+		}
+		req.At = &at[0]
+	}
+	if len(req.LocalSlots) > 0 {
+		slots, err := WallTimes(req.Zone, req.LocalSlots)
+		if err != nil {
+			return err
+		}
+		req.Slots = slots
+	}
+	if req.At == nil && len(req.Slots) == 0 && !zone.Valid(req.Zone) {
+		return ErrNotAZone
+	}
+	req.Zone, req.LocalAt, req.LocalSlots = "", "", nil
+	return nil
 }
 
 // checkSlots makes sure times can be offered, and returns them in order.
@@ -89,6 +149,9 @@ func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, freeSe
 	}
 	if opts.RealTime == nil {
 		return nil, fmt.Errorf("%w: only a real-time game can be scheduled", ErrBadSchedule)
+	}
+	if err := req.readWallTimes(); err != nil {
+		return nil, err
 	}
 	if (req.At == nil) == (len(req.Slots) == 0) {
 		return nil, fmt.Errorf("%w: give one time or a list of times", ErrBadSchedule)
@@ -180,7 +243,7 @@ func (m *Manager) calendarEvent(game store.Game, sched store.Schedule, method, a
 // sendCalendar sends an account the game's time, for its calendar.
 func (m *Manager) sendCalendar(ctx context.Context, game store.Game, sched store.Schedule, a store.Account) {
 	m.mailAccount(ctx, a, func(base string) mail.Message {
-		return mail.GameScheduled(a.MailLanguage(), a.Email, m.gameNameOf(game.GameDefID), game.RoomCode, base, m.calendarEvent(game, sched, "REQUEST", a.Email, base, a.MailLanguage()), m.now())
+		return mail.GameScheduled(a.MailLanguage(), a.MailZone(), a.Email, m.gameNameOf(game.GameDefID), game.RoomCode, base, m.calendarEvent(game, sched, "REQUEST", a.Email, base, a.MailLanguage()), m.now())
 	})
 }
 
@@ -226,7 +289,7 @@ func (m *Manager) saveSchedule(ctx context.Context, game store.Game, req *Schedu
 		m.tellFriends(other.PrincipalID)
 		a := other
 		m.mailAccount(ctx, a, func(base string) mail.Message {
-			return mail.GameInvitation(a.MailLanguage(), a.Email, creator.Handle, name, game.RoomCode, base, at, req.At == nil)
+			return mail.GameInvitation(a.MailLanguage(), a.MailZone(), a.Email, creator.Handle, name, game.RoomCode, base, at, req.At == nil)
 		})
 	}
 	if req.At != nil {
@@ -519,7 +582,7 @@ func (m *Manager) noAgreement(ctx context.Context, game store.Game, sched store.
 	}
 	m.tellFriends(creator.PrincipalID)
 	m.mailAccount(ctx, creator, func(base string) mail.Message {
-		return mail.NoCommonTime(creator.MailLanguage(), creator.Email, m.gameNameOf(game.GameDefID), game.RoomCode, base, by)
+		return mail.NoCommonTime(creator.MailLanguage(), creator.MailZone(), creator.Email, m.gameNameOf(game.GameDefID), game.RoomCode, base, by)
 	})
 	return nil
 }

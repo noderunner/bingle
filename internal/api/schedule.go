@@ -1,12 +1,14 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -17,6 +19,9 @@ type scheduleRequest struct {
 	Slot  int64       `json:"slot,omitempty"`
 	On    bool        `json:"on,omitempty"`
 	Slots []time.Time `json:"slots,omitempty"`
+	// Zone and LocalSlots, in place of Slots: wall times read in that IANA zone (ADR 0171).
+	Zone       string   `json:"zone,omitempty"`
+	LocalSlots []string `json:"local_slots,omitempty"`
 }
 
 func scheduleRoute(w http.ResponseWriter, r *http.Request, act func(store.Account, string, scheduleRequest) error) {
@@ -52,7 +57,17 @@ func (h *handlers) handleScheduleDecide(w http.ResponseWriter, r *http.Request) 
 // handleScheduleSlots implements POST /games/{code}/schedule/slots: the creator offers new times.
 func (h *handlers) handleScheduleSlots(w http.ResponseWriter, r *http.Request) {
 	scheduleRoute(w, r, func(me store.Account, room string, req scheduleRequest) error {
-		return h.mgr.OfferNewTimes(r.Context(), me, room, req.Slots)
+		slots := req.Slots
+		if req.Zone != "" || len(req.LocalSlots) > 0 {
+			if len(slots) > 0 {
+				return fmt.Errorf("%w: give times with a zone or without one, not both", session.ErrBadSchedule)
+			}
+			var err error
+			if slots, err = session.WallTimes(req.Zone, req.LocalSlots); err != nil {
+				return err
+			}
+		}
+		return h.mgr.OfferNewTimes(r.Context(), me, room, slots)
 	})
 }
 

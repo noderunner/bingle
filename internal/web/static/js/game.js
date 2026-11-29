@@ -2797,7 +2797,7 @@ function lobbyContext() {
 			release: (seat) => done(() => api.releaseSeat(code, S.me.name, seat)),
 			vote: (slot, on) => done(() => api.voteSlot(code, slot, on)),
 			decide: () => done(() => api.decideSchedule(code)),
-			offerTimes: (slots) => done(() => api.offerSlots(code, slots)),
+			offerTimes: (body) => done(() => api.offerSlots(code, body)),
 			cancelSchedule: () => done(() => api.cancelSchedule(code)),
 			leave: () =>
 				done(async () => {

@@ -5,6 +5,7 @@
 	<meta name="bingle-version" content="{{engineVersion}}">
 	<meta name="bingle-brand" content="{{brandName}}"{{if brandHasIcon}} data-icon="{{brandIconURL}}"{{end}}{{with discordURL}} data-discord="{{.}}"{{end}}>
 	<meta name="bingle-language" content="{{.Chosen}}" data-browser="{{.Browser}}">
+	<meta name="bingle-time-zone" content="{{.Zone}}">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>{{brandName}} — {{t .Lang "profile.all_settings"}}</title>
 	<link rel="icon" type="{{brandIconType}}" href="{{brandIconURL}}" id="favicon">
@@ -95,6 +96,11 @@
 		<section class="card" id="language-card">
 			<h2>{{t .Lang "language.label"}}</h2>
 			<div id="profile-language"></div>
+		</section>
+
+		<section class="card" id="time-zone-card" hidden>
+			<h2>{{t .Lang "time_zone.label"}}</h2>
+			<div id="profile-time-zone"></div>
 		</section>
 
 		<section class="card" id="friends-card" hidden>

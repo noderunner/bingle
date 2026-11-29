@@ -2,6 +2,7 @@
 
 import { applyLook, outlineMissing, pageOf } from "./look.js";
 import { t } from "./i18n.js";
+import { browserZone } from "./times.js";
 
 // Every request says it comes from bingle's own page: the server refuses a
 // state-changing request that is proved by the guest cookie but lacks it, and
@@ -86,6 +87,7 @@ export function whoAmI() {
 		mePromise = call("/auth/me")
 			.then((me) => {
 				if (meDrawn === null) meDrawn = identityOf(me);
+				keepBrowserZone(me);
 				return me;
 			})
 			.catch(() => {
@@ -96,6 +98,16 @@ export function whoAmI() {
 		watchIdentity();
 	}
 	return mePromise;
+}
+
+/**
+ * Tells the server the time zone a signed-in account's browser is in, for its mail (ADR 0171): only
+ * when it is not the one the server has, so that opening a page is not a write each time.
+ */
+function keepBrowserZone(me) {
+	const zone = browserZone();
+	if (me.kind !== "account" || !zone || zone === me.browser_time_zone) return;
+	call("/auth/browser-time-zone", { method: "POST", body: { time_zone: zone } }).catch(() => {});
 }
 
 function identityOf(me) {
@@ -141,6 +153,8 @@ export const api = {
 	// The interface's language (ADR 0141): a language's code, or "" for the browser's own.
 	setLanguage: (language) => call("/auth/language", { method: "POST", body: { language } }),
 	setTranslate: (on) => call("/auth/translate", { method: "POST", body: { on } }),
+	// An account's time zone (ADR 0171): an IANA name, or "" for the browser's own.
+	setTimeZone: (zone) => call("/auth/time-zone", { method: "POST", body: { time_zone: zone } }),
 	ownDeals: (gameDefID) => call(`/api/me/deals?game_def_id=${enc(gameDefID)}`),
 	login: (handle, password) => call("/auth/login", { method: "POST", body: { handle, password } }),
 	logout: () => call("/auth/logout", { method: "POST" }),
@@ -244,7 +258,8 @@ export const api = {
 	leave: (code, name) => call(`/api/games/${enc(code)}/leave`, { method: "POST", body: { player_name: name } }),
 	voteSlot: (code, slot, on) => call(`/api/games/${enc(code)}/schedule/vote`, { method: "POST", body: { slot, on } }),
 	decideSchedule: (code) => call(`/api/games/${enc(code)}/schedule/decide`, { method: "POST", body: {} }),
-	offerSlots: (code, slots) => call(`/api/games/${enc(code)}/schedule/slots`, { method: "POST", body: { slots } }),
+	// body: {slots} (moments) or {zone, local_slots} (wall times in that zone, ADR 0171).
+	offerSlots: (code, body) => call(`/api/games/${enc(code)}/schedule/slots`, { method: "POST", body }),
 	cancelSchedule: (code) => call(`/api/games/${enc(code)}/schedule/cancel`, { method: "POST", body: {} }),
 	releaseSeat: (code, name, seat) => call(`/api/games/${enc(code)}/release`, { method: "POST", body: { player_name: name, seat } }),
 	removeSeat: (code, name, seat) => call(`/api/games/${enc(code)}/remove`, { method: "POST", body: { player_name: name, seat } }),

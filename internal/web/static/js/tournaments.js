@@ -5,7 +5,8 @@
 import { h, clear, brandName } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
 // t is a tournament throughout this module: the words are tr().
-import { t as tr, tParts, lang } from "./i18n.js";
+import { t as tr, tParts } from "./i18n.js";
+import { fieldValue, formatTime, typedTimes } from "./times.js";
 
 const FORMAT_NAMES = { round_robin: "tourney.format_round_robin", swiss: "tourney.format_swiss" };
 const STATUS_NAMES = { draft: "tourney.status_draft", registration: "tourney.status_registration", check_in: "tourney.status_check_in", running: "tourney.status_running", finished: "tourney.status_finished", abandoned: "tourney.status_abandoned" };
@@ -33,16 +34,14 @@ function settingsLine(t) {
 	return parts.join(" · ");
 }
 
-/** A moment, in the viewer's own time. */
+/** A moment, in the viewer's zone (ADR 0171). */
 function when(iso) {
-	return new Date(iso).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
+	return formatTime(iso, { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** A moment as a datetime-local input holds it. */
+/** A moment as a datetime-local input holds it, in the viewer's zone. */
 function localInput(iso) {
-	const d = iso ? new Date(iso) : new Date(Date.now() + 86400000);
-	const pad = (n) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	return fieldValue(iso ? new Date(iso) : new Date(Date.now() + 86400000));
 }
 
 // ---- the tab ---------------------------------------------------------------------
@@ -212,9 +211,15 @@ export async function tournamentForm(host, t, done) {
 			rounds: format.value === "swiss" ? Number(rounds.value) : 0,
 		};
 		if (realTime.checked) {
-			const at = new Date(starts.value);
+			const typed = typedTimes([starts.value]);
 			body.real_time = true;
-			body.starts_at = Number.isNaN(at.getTime()) ? "" : at.toISOString().replace(/\.\d+Z$/, "Z");
+			if (typed.zone) {
+				body.zone = typed.zone;
+				body.local_starts_at = starts.value;
+			} else {
+				const at = new Date(starts.value);
+				body.starts_at = Number.isNaN(at.getTime()) ? "" : at.toISOString().replace(/\.\d+Z$/, "Z");
+			}
 			body.check_in_seconds = Number(checkIn.value) * 60;
 			body.round_break_seconds = Number(roundBreak.value) * 60;
 			body.first_move_seconds = Number(firstMove.value) || 0;
