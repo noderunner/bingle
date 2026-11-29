@@ -1,6 +1,6 @@
-// The administration page (ADR 0071): who may do what, announcements (ADR
-// 0155), taking a rated game out of the ratings (ADR 0157), what happened, and
-// invitations.
+// The administration page (ADR 0071): who may do what and how long direct
+// messages are kept (ADR 0168), announcements (ADR 0155), taking a rated game
+// out of the ratings (ADR 0157), what happened, and invitations.
 
 import { api, ApiError, whoAmI } from "./api.js";
 import { t, tParts, lang } from "./i18n.js";
@@ -136,6 +136,26 @@ api.adminCaps()
 			})
 			.catch(() => {});
 	});
+
+// How many days direct messages are kept (ADR 0168).
+api.adminSettings()
+	.then((s) => {
+		el("dm-days").value = String(s.dm_days);
+	})
+	.catch(() => {});
+el("dm-days-form").addEventListener("submit", async (ev) => {
+	ev.preventDefault();
+	el("dm-days-go").disabled = true;
+	try {
+		const s = await api.setAdminSettings({ dm_days: Number(el("dm-days").value) });
+		el("dm-days").value = String(s.dm_days);
+		say(t("common.saved"));
+	} catch (err) {
+		say(err instanceof ApiError ? err.message : t("common.not_saved"), "error");
+	} finally {
+		el("dm-days-go").disabled = false;
+	}
+});
 
 el("invite-go").addEventListener("click", async () => {
 	try {

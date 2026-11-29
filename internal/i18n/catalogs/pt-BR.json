@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "Administradores podem fazer tudo. Uma mudança vale para o que começar a partir de agora; uma chamada já em andamento não é cortada.",
 	"admin.limits": "Limites por minuto",
 	"admin.limit_what": "O quê",
+	"admin.dm_days": "Dias em que as mensagens diretas são guardadas",
 	"admin.events": "O que aconteceu",
 	"admin.events_note": "Entradas e suas falhas, cadastros, mudanças de senha, segundos fatores, tokens e permissões: os 200 mais recentes.",
 	"admin.when": "Quando",

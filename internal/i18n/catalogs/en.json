@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "Administrators may do everything. A change applies to whatever is started from now on; a call already up is not cut off.",
 	"admin.limits": "Limits per minute",
 	"admin.limit_what": "What",
+	"admin.dm_days": "Days direct messages are kept",
 	"admin.events": "What happened",
 	"admin.events_note": "Sign-ins and their failures, sign-ups, changes to passwords, second factors, tokens and permissions: the latest 200.",
 	"admin.when": "When",

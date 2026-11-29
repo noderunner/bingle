@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "Administratoren dürfen alles. Eine Änderung gilt für alles, was ab jetzt beginnt; ein laufender Anruf wird nicht unterbrochen.",
 	"admin.limits": "Grenzen pro Minute",
 	"admin.limit_what": "Was",
+	"admin.dm_days": "Tage, die Direktnachrichten aufbewahrt werden",
 	"admin.events": "Was passiert ist",
 	"admin.events_note": "Anmeldungen und Fehlschläge, Registrierungen, Änderungen an Passwörtern, zweiten Faktoren, Tokens und Berechtigungen: die letzten 200.",
 	"admin.when": "Wann",

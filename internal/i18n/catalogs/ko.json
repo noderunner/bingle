@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "관리자는 모든 것을 할 수 있습니다. 변경은 지금부터 시작되는 것에 적용되며, 이미 진행 중인 통화는 끊기지 않습니다.",
 	"admin.limits": "분당 한도",
 	"admin.limit_what": "항목",
+	"admin.dm_days": "다이렉트 메시지 보관 일수",
 	"admin.events": "일어난 일",
 	"admin.events_note": "로그인과 그 실패, 가입, 비밀번호·두 번째 인증 수단·토큰·권한 변경: 최근 200건.",
 	"admin.when": "시각",

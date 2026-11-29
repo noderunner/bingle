@@ -1685,6 +1685,7 @@
 	"admin.caps_note": "Les administrateurs peuvent tout faire. Un changement s’applique à ce qui commence à partir de maintenant ; un appel déjà en cours n’est pas coupé.",
 	"admin.limits": "Limites par minute",
 	"admin.limit_what": "Quoi",
+	"admin.dm_days": "Jours de conservation des messages directs",
 	"admin.events": "Ce qui s’est passé",
 	"admin.events_note": "Connexions et leurs échecs, inscriptions, changements de mots de passe, seconds facteurs, jetons et permissions : les 200 derniers.",
 	"admin.when": "Quand",
