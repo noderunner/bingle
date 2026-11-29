@@ -27,6 +27,9 @@ turn_order:
   type: round-robin
   seats: [1, 2]
 win_condition: {type: ruleset}
+display:
+  tints:
+    jumping: {label: Jumping, text: The piece that must jump again.}
 variants:
   - id: test-draughts-6
     name: Draughts (6×6)

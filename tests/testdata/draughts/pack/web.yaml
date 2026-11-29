@@ -7,3 +7,5 @@ pieces:
   king: {shape: ring}
 display:
   no_hands: true
+  tints:
+    jumping: {paint: '#f2c94c'}

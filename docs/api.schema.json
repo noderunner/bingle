@@ -2322,7 +2322,7 @@
               "$ref": "#/$defs/DisplayDef"
             }
           ],
-          "description": "Display is the legend for the tints and badges of a ruleset view."
+          "description": "Display is the legend for the tints and badges of a ruleset's or an install pack's view (ext.view), and of a declared game's end_of_turn tints."
         },
         "endings": {
           "additionalProperties": {
@@ -5587,9 +5587,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.31.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.32.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.31.0",
+  "x-api-version": "1.32.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

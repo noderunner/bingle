@@ -53,6 +53,27 @@ type data struct {
 	// Winner and Reason say how a finished game ended (no Winner: a draw).
 	Winner int    `json:"winner,omitempty"`
 	Reason string `json:"reason,omitempty"`
+	// View is what the page draws beyond the pieces (a pack's view, as a
+	// ruleset's): what the seat on impulse is asked, and the piece that
+	// must jump again. Worked out from the rest, and never read back.
+	View *view `json:"view,omitempty"`
+}
+
+// view is a position's view.
+type view struct {
+	Impulse string            `json:"impulse,omitempty"`
+	Tints   map[string]string `json:"tints,omitempty"`
+}
+
+// viewOf is the view of a position whose data is d.
+func viewOf(d *data) *view {
+	switch {
+	case d.Turn == 0:
+		return nil
+	case d.Chain != "":
+		return &view{Impulse: "Jump again with the piece on " + d.Chain + ".", Tints: map[string]string{d.Chain: "jumping"}}
+	}
+	return &view{Impulse: "Move a piece, or jump."}
 }
 
 // definition is what the rules read of the game's definition.
@@ -222,6 +243,7 @@ func dataOf(pos *guest.Position) (*data, error) {
 }
 
 func setData(pos *guest.Position, d *data) error {
+	d.View = viewOf(d)
 	raw, err := json.Marshal(d)
 	if err != nil {
 		return err
