@@ -39,7 +39,7 @@ func TestNotifyUI_ProfileOffWhenTheServerCannotMail(t *testing.T) {
 }
 
 // The profile: save an address, get the confirmation mail, follow its link, and see the page notice it.
-func TestNotifyUI_ProfileAddressAndWhitelistNote(t *testing.T) {
+func TestNotifyUI_ProfileAddressAndSenderNote(t *testing.T) {
 	e := newNotifyEnv(t, fakesmtp.Options{})
 	ctx, cancel := newChromedpContext(t, 60*time.Second)
 	defer cancel()
@@ -51,7 +51,7 @@ func TestNotifyUI_ProfileAddressAndWhitelistNote(t *testing.T) {
 	if got := evalString(t, ctx, `document.querySelector("#notify-whitelist .notify-from").textContent`); got != notifyFrom {
 		t.Errorf("the note names %q, want %q", got, notifyFrom)
 	}
-	if got := evalString(t, ctx, `document.getElementById("notify-whitelist").textContent`); !strings.Contains(got, "safe-sender") && !strings.Contains(got, "contacts") {
+	if got := evalString(t, ctx, `document.getElementById("notify-whitelist").textContent`); !strings.HasPrefix(got, "Sent from ") || strings.Contains(got, "contacts") {
 		t.Errorf("note = %q", got)
 	}
 
