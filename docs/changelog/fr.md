@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.165.2 - 2026-11-29
+
+### Bingle Core 0.165.2
+- Les trois teintes des plateaux d'hexagones sont plus proches les unes des autres
+
 ## 0.165.1 - 2026-11-29
 
 ### Bingle Core 0.165.1

@@ -487,6 +487,10 @@ dialog ul { padding-inline-start: 1.2rem; }
 .cell-bg.dark { fill: var(--board-dark); }
 .cell-bg.ruled { stroke: var(--board-line); stroke-width: 1; stroke-opacity: 0.55; }
 .cell-bg.mid { fill: color-mix(in srgb, var(--board-light) 50%, var(--board-dark)); }
+/* A hexagon's three shades are drawn in from the board's two, only just apart; a square keeps them. */
+:where(polygon).cell-bg.light { fill: color-mix(in srgb, var(--board-light) 57%, var(--board-dark)); }
+:where(polygon).cell-bg.mid { fill: color-mix(in srgb, var(--board-light) 50%, var(--board-dark)); }
+:where(polygon).cell-bg.dark { fill: color-mix(in srgb, var(--board-light) 43%, var(--board-dark)); }
 .cell-bg.edge-red { fill: color-mix(in srgb, var(--piece-red-fill) 55%, var(--board-light)); }
 .cell-bg.edge-blue { fill: color-mix(in srgb, var(--piece-blue-fill) 55%, var(--board-light)); }
 .cell-bg.edge-green { fill: color-mix(in srgb, var(--piece-green-fill) 55%, var(--board-light)); }
