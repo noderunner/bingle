@@ -1020,12 +1020,8 @@ about to be placed, not in its seat's.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color
 keyword), and a `color` is a color's name, one the rules give a set of pieces: a preview entry's and a
-border's ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)). A file
-written before that put a tint's, a badge's, a suit's or the back's paint under `color`, as the
-private overlay's still do: `look.js` reads such a `color` as the paint where there is none, and
-`look.Check` takes it only as a value to draw with. `tests/look` refuses it in the public games'
-files and the fixtures' (`look.OldColors`); the old key can go once the overlay's files say `paint`.
-The definition's own `color` of a tint, a badge, a suit and the back is filled by nothing and
+border's ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)). A `color` on a
+tint, a badge, a suit or the back is refused. The definition's own `color` of a tint, a badge, a suit and the back is filled by nothing and
 leaves with the API's next major version (ADR 0134).
 
 `look.Check` holds a look to its games: every seat, piece, tint, badge, zone, suit and area it names

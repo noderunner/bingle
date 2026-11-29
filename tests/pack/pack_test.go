@@ -161,9 +161,9 @@ func TestABadPackIsRefused(t *testing.T) {
 			edit(t, dir, "game.yaml", "      params: {rows: 2, quiet: 40}", "      family: other\n      params: {rows: 2, quiet: 40}")
 		}, "changes the family"},
 		{"a variant named after another game", func(t *testing.T, dir string) { edit(t, dir, "game.yaml", "id: draughts-6", "id: checkers-6") }, "has to be named"},
-		{"a color that is not a color", func(t *testing.T, dir string) {
-			edit(t, dir, "web.yaml", "jumping: {paint: '#f2c94c'}", "jumping: {color: 'url(https://example.com/x)'}")
-		}, "not a color"},
+		{"a pack built before ADR 0154, whose tint says color", func(t *testing.T, dir string) {
+			edit(t, dir, "web.yaml", "jumping: {paint: '#f2c94c'}", "jumping: {color: '#f2c94c'}")
+		}, `unknown field "color"`},
 		{"a paint that is not a color", func(t *testing.T, dir string) {
 			edit(t, dir, "web.yaml", "jumping: {paint: '#f2c94c'}", "jumping: {paint: 'url(https://example.com/x)'}")
 		}, "not a color"},

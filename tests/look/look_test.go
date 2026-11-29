@@ -64,8 +64,6 @@ func TestEveryLookFitsItsGame(t *testing.T) {
 		if err := look.Check(f.web, id, f.games); err != nil {
 			t.Error(err)
 		}
-		// The private overlay's files may still put paint under color
-		// (look.OldColors); the public games' say paint.
 		if f.games[id] != nil && f.games[id].Private {
 			continue
 		}
@@ -74,9 +72,6 @@ func TestEveryLookFitsItsGame(t *testing.T) {
 		}
 		if err := json.Unmarshal(f.web, &raw); err != nil || len(raw.Preview) > 0 {
 			t.Errorf("%s: the look has a preview, which is the definition's own (ADR 0164): %v", id, err)
-		}
-		if old, err := look.OldColors(f.web); err != nil || len(old) > 0 {
-			t.Errorf("%s: %v %v say color for what they are drawn in: say paint (ADR 0154)", id, old, err)
 		}
 	}
 }
@@ -116,12 +111,10 @@ func TestCheckCatchesAMistake(t *testing.T) {
 		`{"display":{"tints":{"hot":{"paint":"rgb(255 0 0 / 50%)"}}}}`:         "",
 		`{"display":{"tints":{"hot":{"paint":"url(https://example.com/x)"}}}}`: "not a value to draw with",
 		`{"display":{"tints":{"hot":{"paint":"red; background: blue"}}}}`:      "not a value to draw with",
-		// A file written before says color for it, and is still read.
-		`{"display":{"tints":{"hot":{"color":"#f00"}}}}`:                        "",
-		`{"variants":{"g-big":{"display":{"tints":{"hot":{"color":"#f00"}}}}}}`: "",
-		`{"display":{"tints":{"hot":{"color":"red"}}}}`:                         `color "red" is a color of the game's`,
-		`{"display":{"tints":{"hot":{"color":"url(x)"}}}}`:                      "not a value to draw with",
-		`{"display":{"tints":{"hot":{"color":"#f00","paint":"#f00"}}}}`:         "both paint and color",
+		// The old key for it, color, is no key: a color is a name.
+		`{"display":{"tints":{"hot":{"color":"#f00"}}}}`:                        `unknown field "color"`,
+		`{"variants":{"g-big":{"display":{"tints":{"hot":{"color":"#f00"}}}}}}`: `unknown field "color"`,
+		`{"display":{"badges":{"hot":{"color":"red"}}}}`:                        `unknown field "color"`,
 		`{"board":{"borders":{"top":"red"}}}`:                                   "",
 		// A stack drawn as its count, or as a pile.
 		`{"board":{"stacks":"count"}}`:         "",
@@ -246,9 +239,6 @@ func TestEveryFixtureLookFitsItsGame(t *testing.T) {
 		if err := look.Check(m.Web, m.ID, games); err != nil {
 			t.Error(err)
 		}
-		if old, err := look.OldColors(m.Web); err != nil || len(old) > 0 {
-			t.Errorf("%s: %v %v say color for what they are drawn in: say paint (ADR 0154)", m.ID, old, err)
-		}
 	}
 }
 
@@ -283,15 +273,18 @@ func TestCheckCatchesAZoneLayout(t *testing.T) {
 	}
 }
 
-// A suit and the cards' back are painted like a mark: paint, and the old key
-// color from a file written before ADR 0154, which OldColors lists.
+// A suit and the cards' back are painted like a mark: paint, a value to draw
+// with. The old key color (before ADR 0154) is refused for a mark, a suit and
+// the back, whether the file is a built-in game's or a pack's.
 func TestCheckHoldsCardPaint(t *testing.T) {
 	f := families(t)["solitaire"]
 	for file, want := range map[string]string{
 		`{"cards":{"back":{"paint":"#2f6f5e"},"suits":{"hearts":{"paint":"#c62f2f"}}}}`: "",
-		`{"cards":{"back":{"color":"#2f6f5e"},"suits":{"hearts":{"color":"#c62f2f"}}}}`: "",
+		`{"cards":{"back":{"color":"#2f6f5e"}}}`:                                        `unknown field "color"`,
+		`{"cards":{"suits":{"hearts":{"color":"#c62f2f"}}}}`:                            `unknown field "color"`,
+		`{"display":{"tints":{"last":{"color":"#f00"}}}}`:                               `unknown field "color"`,
+		`{"display":{"badges":{"x":{"color":"#f00"}}}}`:                                 `unknown field "color"`,
 		`{"cards":{"back":{"paint":"url(x)"}}}`:                                         "the cards' back: paint",
-		`{"cards":{"suits":{"hearts":{"paint":"#c00","color":"#c00"}}}}`:                `suit "hearts" says both`,
 	} {
 		err := look.Check([]byte(file), "solitaire", f.games)
 		switch {
@@ -301,12 +294,11 @@ func TestCheckHoldsCardPaint(t *testing.T) {
 			t.Errorf("%s: got %v, want an error with %s", file, err, want)
 		}
 	}
-	old, err := look.OldColors([]byte(`{"cards":{"back":{"color":"#123"},"suits":{"hearts":{"color":"#c00"},"spades":{"paint":"#000"}}},
-		"display":{"tints":{"last":{"paint":"#fff"},"hot":{"color":"#f00"}},"badges":{"x":{"color":"#0f0"}}},
-		"variants":{"g-big":{"display":{"tints":{"hot":{"color":"#f00"}}}}}}`))
-	want := "display.tints.hot display.badges.x cards.back cards.suits.hearts variants.g-big.display.tints.hot"
-	if got := strings.Join(old, " "); err != nil || got != want {
-		t.Errorf("OldColors: %q %v, want %q", got, err, want)
+	// A pack's web.yaml built before ADR 0154 is refused when it is loaded.
+	for _, old := range []string{"display:\n  tints:\n    hot: {color: '#f00'}\n", "cards:\n  back: {color: '#123'}\n", "cards:\n  suits:\n    hearts: {color: '#c00'}\n"} {
+		if _, err := look.Load(fstest.MapFS{look.FileName: {Data: []byte(old)}}); err == nil {
+			t.Errorf("%q: loaded", old)
+		}
 	}
 }
 

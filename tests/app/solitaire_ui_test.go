@@ -116,8 +116,7 @@ func TestWebSolitaire_ClickingCards(t *testing.T) {
 }
 
 // The cards are drawn in their web file's paint (ADR 0154): the backs' and
-// each suit's. A file written before that says color for the paint, as the
-// private overlay's still do, and the page reads it as the paint.
+// each suit's, laid over the definition's info by applyLook.
 func TestWebSolitaire_CardsAreDrawnInTheirPaint(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	room := solitaireRoom(t, baseURL, "solitaire", "")
@@ -133,11 +132,10 @@ func TestWebSolitaire_CardsAreDrawnInTheirPaint(t *testing.T) {
 	}
 	got := evalStringAwait(t, ctx, `import("/static/js/look.js").then(({ applyLook }) => {
 		const info = { id: "x", display: { tints: { hot: { label: "Hot" } } }, cards: { back: {}, suits: { hearts: { label: "Hearts" } } } };
-		const old = applyLook(info, { display: { tints: { hot: { color: "#f00" } } }, cards: { back: { color: "#123" }, suits: { hearts: { color: "#c00" } } } });
 		const now = applyLook(info, { display: { tints: { hot: { paint: "#0f0" } } }, cards: { back: { paint: "#456" }, suits: { hearts: { paint: "#0c0" } } } });
-		return [old.display.tints.hot.paint, old.cards.back.paint, old.cards.suits.hearts.paint, now.display.tints.hot.paint, now.cards.back.paint, now.cards.suits.hearts.paint, now.display.tints.hot.label].join(" ");
+		return [now.display.tints.hot.paint, now.cards.back.paint, now.cards.suits.hearts.paint, now.display.tints.hot.label].join(" ");
 	})`)
-	if want := "#f00 #123 #c00 #0f0 #456 #0c0 Hot"; got != want {
+	if want := "#0f0 #456 #0c0 Hot"; got != want {
 		t.Errorf("the look laid over the info: %q, want %q", got, want)
 	}
 }

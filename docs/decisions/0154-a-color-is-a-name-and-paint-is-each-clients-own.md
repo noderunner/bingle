@@ -83,3 +83,11 @@ only, which the other languages' files do not repeat and the glossary's test doe
 
   References in chat have no issue. The private overlay has none either: #336 and #337 say what to check there.
 - Until #336 lands, existing text keeps the spelling it has; what is added from now on says `color`.
+
+## Amended 2026-11-29: the old key is gone
+
+While the private overlay's web files and an install pack built before this ADR still said `color` for a tint's,
+a badge's, a suit's or the back's paint, the page read that `color` as paint (`paintOf`), `cssColor` stayed for
+the overlay's page scripts, and `look.Check` took the key as a value to draw with (#351). The overlay says `paint`
+now, so all three are gone: `look.Check` and a pack's install refuse a `color` there as an unknown key, and a pack
+built before has to be rebuilt.
