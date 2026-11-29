@@ -38,7 +38,8 @@ type DirectQuery struct {
 }
 
 // Correspondent is the other account of a correspondence, with its last
-// message and how many are kept.
+// message, how many are kept and how many of the other's the account has not
+// read.
 type Correspondent struct {
 	Account     int64
 	PrincipalID string
@@ -47,6 +48,16 @@ type Correspondent struct {
 	LastBody    string
 	LastAt      time.Time
 	Count       int
+	Unread      int
+}
+
+// DirectRead is how far an account has read a correspondence (ADR 0169): the
+// last message it read, how many of the other's come after it, and the latest
+// message of the pair, which the count goes up to.
+type DirectRead struct {
+	LastReadID int64
+	Unread     int
+	LastID     int64
 }
 
 // maxCorrespondents bounds the list of one account's correspondences.
@@ -163,16 +174,20 @@ func (s *Store) directMessages(ctx context.Context, name string, reader, other i
 }
 
 // Correspondents lists the correspondences of an account, the newest first,
-// leaving out those hidden by a block either way or a deleted account.
+// leaving out those hidden by a block either way or a deleted account. Each
+// counts the other's messages after the last the account read.
 func (s *Store) Correspondents(ctx context.Context, account int64) ([]Correspondent, error) {
 	rows, err := s.query(ctx, "Correspondents",
-		`SELECT a.id, a.principal_id, a.handle, m.id, m.body, m.created_at, c.n
+		`SELECT a.id, a.principal_id, a.handle, m.id, m.body, m.created_at, c.n,
+		        (SELECT COUNT(*) FROM direct_messages u
+		         WHERE u.low_account = c.low_account AND u.high_account = c.high_account AND u.sender = a.id
+		           AND u.id > COALESCE((SELECT r.last_read_id FROM direct_reads r WHERE r.account = ? AND r.other = a.id), 0))
 		 FROM (SELECT low_account, high_account, MAX(id) AS last, COUNT(*) AS n FROM direct_messages
 		       WHERE low_account = ? OR high_account = ? GROUP BY low_account, high_account) c
 		 JOIN direct_messages m ON m.id = c.last
 		 JOIN accounts a ON a.id = CASE WHEN c.low_account = ? THEN c.high_account ELSE c.low_account END
 		 WHERE `+directVisible+`
-		 ORDER BY m.id DESC LIMIT ?`, account, account, account, maxCorrespondents)
+		 ORDER BY m.id DESC LIMIT ?`, account, account, account, account, maxCorrespondents)
 	if err != nil {
 		return nil, fmt.Errorf("reading correspondences: %w", err)
 	}
@@ -180,12 +195,82 @@ func (s *Store) Correspondents(ctx context.Context, account int64) ([]Correspond
 	out := []Correspondent{}
 	for rows.Next() {
 		var c Correspondent
-		if err := rows.Scan(&c.Account, &c.PrincipalID, &c.Handle, &c.LastID, &c.LastBody, &c.LastAt, &c.Count); err != nil {
+		if err := rows.Scan(&c.Account, &c.PrincipalID, &c.Handle, &c.LastID, &c.LastBody, &c.LastAt, &c.Count, &c.Unread); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// MarkDirectRead marks the correspondence of reader with other read up to the
+// message upTo: never back, and never past the pair's latest message, so a
+// message not yet written is never read. It clears the mark of a mail sent
+// about it, and returns how far it is read. A pair that is hidden, or has no
+// messages, is left as it is and reads as nothing.
+func (s *Store) MarkDirectRead(ctx context.Context, reader, other, upTo int64) (DirectRead, error) {
+	if reader == other || reader <= 0 || other <= 0 || upTo <= 0 {
+		return DirectRead{}, nil
+	}
+	tx, err := s.begin(ctx, "MarkDirectRead")
+	if err != nil {
+		return DirectRead{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	read, err := directReadOf(ctx, tx, reader, other)
+	if err != nil || read.LastID == 0 {
+		return DirectRead{}, err
+	}
+	if _, err := tx.exec(ctx, "MarkDirectRead.set",
+		`INSERT INTO direct_reads (account, other, last_read_id, mailed_at) VALUES (?, ?, ?, NULL)
+		 ON CONFLICT (account, other) DO UPDATE SET last_read_id = MAX(direct_reads.last_read_id, excluded.last_read_id), mailed_at = NULL`,
+		reader, other, min(upTo, read.LastID)); err != nil {
+		return DirectRead{}, fmt.Errorf("marking a correspondence read: %w", err)
+	}
+	if read, err = directReadOf(ctx, tx, reader, other); err != nil {
+		return DirectRead{}, err
+	}
+	return read, tx.Commit()
+}
+
+// directReadOf is how far reader has read its correspondence with other, as
+// one transaction sees it. A hidden pair reads as nothing.
+func directReadOf(ctx context.Context, tx *Tx, reader, other int64) (DirectRead, error) {
+	low, high := friendPair(reader, other)
+	var out DirectRead
+	err := tx.queryRow(ctx, "directReadOf",
+		`SELECT COALESCE((SELECT last_read_id FROM direct_reads WHERE account = ? AND other = ?), 0)`, reader, other).Scan(&out.LastReadID)
+	if err != nil {
+		return DirectRead{}, err
+	}
+	err = tx.queryRow(ctx, "directReadOf.count",
+		`SELECT COUNT(CASE WHEN m.sender = ? AND m.id > ? THEN 1 END), COALESCE(MAX(m.id), 0) FROM direct_messages m
+		 WHERE m.low_account = ? AND m.high_account = ? AND `+directVisible,
+		other, out.LastReadID, low, high).Scan(&out.Unread, &out.LastID)
+	if err != nil {
+		return DirectRead{}, err
+	}
+	if out.LastID == 0 {
+		return DirectRead{}, nil
+	}
+	return out, nil
+}
+
+// ClaimDirectMail takes the one mail that may tell reader of what other has
+// written since it last read their correspondence: true the first time, false
+// until reader reads it again (MarkDirectRead).
+func (s *Store) ClaimDirectMail(ctx context.Context, reader, other int64, now time.Time) (bool, error) {
+	if reader == other || reader <= 0 || other <= 0 {
+		return false, nil
+	}
+	res, err := s.exec(ctx, "ClaimDirectMail",
+		`INSERT INTO direct_reads (account, other, last_read_id, mailed_at) VALUES (?, ?, 0, ?)
+		 ON CONFLICT (account, other) DO UPDATE SET mailed_at = excluded.mailed_at WHERE direct_reads.mailed_at IS NULL`,
+		reader, other, stamp(now))
+	if err != nil {
+		return false, fmt.Errorf("claiming a direct message's mail: %w", err)
+	}
+	return affected(res) == 1, nil
 }
 
 // WroteDirectSince says whether from has written to to since a time, in a
@@ -214,11 +299,14 @@ func (s *Store) DeleteDirectMessagesBefore(ctx context.Context, before time.Time
 }
 
 // DeleteDirectMessagesOf deletes every correspondence of an account, for both
-// of its people, with their translations.
+// of its people, with their translations and how far each had read them.
 func (s *Store) DeleteDirectMessagesOf(ctx context.Context, account int64) (int64, error) {
 	res, err := s.exec(ctx, "DeleteDirectMessagesOf", `DELETE FROM direct_messages WHERE low_account = ? OR high_account = ?`, account, account)
 	if err != nil {
 		return 0, fmt.Errorf("deleting an account's direct messages: %w", err)
+	}
+	if _, err := s.exec(ctx, "DeleteDirectMessagesOf.reads", `DELETE FROM direct_reads WHERE account = ? OR other = ?`, account, account); err != nil {
+		return 0, fmt.Errorf("deleting an account's direct reads: %w", err)
 	}
 	return affected(res), nil
 }

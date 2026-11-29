@@ -125,12 +125,15 @@ type FriendSettings struct {
 	ShowPresence bool `json:"show_presence"`
 	// AcceptInvites says other players may invite the account to games.
 	AcceptInvites bool `json:"accept_invites"`
+	// MailMessages says a mail tells the account when a friend writes to it
+	// while it has no page open (ADR 0169).
+	MailMessages bool `json:"mail_messages"`
 }
 
 // FriendSettings reads an account's choices; with no row, the defaults: no mail, to be seen, and invitations.
 func (s *Store) FriendSettings(ctx context.Context, accountID int64) (FriendSettings, error) {
 	out := FriendSettings{ShowPresence: true, AcceptInvites: true}
-	err := s.queryRow(ctx, "FriendSettings", `SELECT mail_requests, show_presence, accept_invites FROM friend_settings WHERE account_id = ?`, accountID).Scan(&out.MailRequests, &out.ShowPresence, &out.AcceptInvites)
+	err := s.queryRow(ctx, "FriendSettings", `SELECT mail_requests, show_presence, accept_invites, mail_messages FROM friend_settings WHERE account_id = ?`, accountID).Scan(&out.MailRequests, &out.ShowPresence, &out.AcceptInvites, &out.MailMessages)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, nil
 	}
@@ -140,9 +143,9 @@ func (s *Store) FriendSettings(ctx context.Context, accountID int64) (FriendSett
 // SetFriendSettings stores an account's choices.
 func (s *Store) SetFriendSettings(ctx context.Context, accountID int64, v FriendSettings) error {
 	_, err := s.exec(ctx, "SetFriendSettings",
-		`INSERT INTO friend_settings (account_id, mail_requests, show_presence, accept_invites) VALUES (?, ?, ?, ?)
-		 ON CONFLICT (account_id) DO UPDATE SET mail_requests = excluded.mail_requests, show_presence = excluded.show_presence, accept_invites = excluded.accept_invites`,
-		accountID, v.MailRequests, v.ShowPresence, v.AcceptInvites)
+		`INSERT INTO friend_settings (account_id, mail_requests, show_presence, accept_invites, mail_messages) VALUES (?, ?, ?, ?, ?)
+		 ON CONFLICT (account_id) DO UPDATE SET mail_requests = excluded.mail_requests, show_presence = excluded.show_presence, accept_invites = excluded.accept_invites, mail_messages = excluded.mail_messages`,
+		accountID, v.MailRequests, v.ShowPresence, v.AcceptInvites, v.MailMessages)
 	return err
 }
 
