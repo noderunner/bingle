@@ -100,3 +100,17 @@ it can — the check box and `<id>~pie` / `<id>~nopie` — and the ruleset offer
 The exclusions above stand by choice, not by mechanism: with the seats exchanging, a direction of
 play or unlike armies would survive a swap fine (the recoloring rationale above is the old
 mechanism's), but Draughts, Breakthrough and Brandubh were not reconsidered for the rule.
+
+## Amendment (2026-11-29): more games start with the rule
+
+The maintainer asked for the pie rule to be on unless the table turns it off in **Havannah**,
+**Pente**, **Amazons**, **Ataxx**, **Othello** and **Blooms**, as it already was in Hex, Gomoku
+and Tumbleweed. They declare `"pie_rule": "standard"` now; **Yavalath** and **Go** stay
+`"optional"`.
+
+A game's id is its only record of the choice, so the plain ids change meaning: `havannah-8` is
+now the game with the rule, and a table that leaves it out plays `havannah-8~nopie`. Ids made
+before this change still resolve (`havannah-8~pie` is the game with the rule, as before). A game
+stored under a plain id and still waiting on the second player's first move is offered the swap
+when that player moves; every other game is unaffected, since the swap is legal at that one ply
+only.

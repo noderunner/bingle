@@ -638,7 +638,7 @@ func TestHistoricalImpulseSeatAccountsForPasses(t *testing.T) {
 	// the pass.
 	for attempt := 0; attempt < 25; attempt++ {
 		rng := rand.New(rand.NewSource(int64(attempt)))
-		room := newTakRoom(t, baseURL, "othello", "Alice")
+		room := newTakRoom(t, baseURL, "othello~nopie", "Alice") // a swap would move the names to other seats
 		joinRoom(t, baseURL, room, "Bob")
 
 		var seats []int

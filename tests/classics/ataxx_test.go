@@ -129,7 +129,7 @@ func TestAtaxxPassesAndCounts(t *testing.T) {
 }
 
 func TestAtaxxEnumerationMatchesValidation(t *testing.T) {
-	g := load(t, "ataxx")
+	g := load(t, "ataxx~nopie") // the moves alone: the pie rule adds the swap
 	rng := rand.New(rand.NewSource(2))
 	st, seat := state.InitialState(g), 1
 	ids := g.Board.Positions()

@@ -575,7 +575,7 @@ func TestOthelloOpeningMovesAndFlips(t *testing.T) {
 }
 
 func TestOthelloEndsWhenNobodyCanMove(t *testing.T) {
-	g := load(t, "othello")
+	g := load(t, "othello~nopie") // a swap at the second ply would be a move
 	// Row 1 = _ W B and a far-away black disc. Black plays a1, flipping b1;
 	// white is left with no discs and black has nothing left to flip, so the
 	// game ends and black wins on count (4 discs to 0).
@@ -593,7 +593,7 @@ func TestOthelloEndsWhenNobodyCanMove(t *testing.T) {
 }
 
 func TestOthelloRandomGamesFinish(t *testing.T) {
-	g := load(t, "othello")
+	g := load(t, "othello~nopie") // a swap keeps the turn, which is not a pass
 	rng := rand.New(rand.NewSource(8))
 	passes := 0
 	for n := 0; n < 20; n++ {

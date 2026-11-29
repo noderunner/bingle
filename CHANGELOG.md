@@ -4,6 +4,14 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.163.1 - 2026-11-29
+
+### Bingle Core 0.163.1
+- The pie rule box starts ticked in six more games
+
+### Amazons 0.4.0, Ataxx 0.4.0, Blooms 0.7.0, Havannah 0.4.0, Othello 0.5.0, Pente 0.4.0
+- Played with the pie rule unless the table turns it off
+
 ## 0.163.0 - 2026-11-28
 
 ### Bingle Core 0.163.0

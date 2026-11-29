@@ -2,6 +2,14 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.163.1 - 2026-11-29
+
+### Bingle Core 0.163.1
+- A caixa da regra do bolo vem marcada em mais seis jogos
+
+### Amazons 0.4.0, Ataxx 0.4.0, Blooms 0.7.0, Havannah 0.4.0, Othello 0.5.0, Pente 0.4.0
+- Jogado com a regra do bolo, a menos que a mesa a desligue
+
 ## 0.163.0 - 2026-11-28
 
 ### Bingle Core 0.163.0

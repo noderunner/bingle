@@ -2,6 +2,14 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.163.1 - 2026-11-29
+
+### Bingle Core 0.163.1
+- La case de la règle du gâteau est cochée d’office dans six jeux de plus
+
+### Amazons 0.4.0, Ataxx 0.4.0, Blooms 0.7.0, Havannah 0.4.0, Othello 0.5.0, Pente 0.4.0
+- Se joue avec la règle du gâteau, sauf si la table la désactive
+
 ## 0.163.0 - 2026-11-28
 
 ### Bingle Core 0.163.0

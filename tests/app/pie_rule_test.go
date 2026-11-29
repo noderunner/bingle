@@ -59,8 +59,9 @@ func swapIsLegal(t *testing.T, baseURL, room string) bool {
 }
 
 // Every two-player game that can be played with the pie rule says so, with the
-// box starting where the game's own practice is: on for Hex and Gomoku, off for
-// the games that only offer it. A game it cannot work for offers nothing.
+// box starting where the game's own practice is: on for Hex, Gomoku and the
+// others played with it here, off for the games that only offer it. A game it
+// cannot work for offers nothing.
 func TestPieRule_GamesSayWhetherTheyOfferIt(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	for def, want := range map[string]string{
@@ -68,15 +69,15 @@ func TestPieRule_GamesSayWhetherTheyOfferIt(t *testing.T) {
 		"hex-7":        "on", // a variant inherits it
 		"gomoku":       "on",
 		"yavalath":     "off",
-		"havannah-8":   "off",
-		"pente":        "off",
+		"havannah-8":   "on",
+		"pente":        "on",
 		"connect-four": "off",
-		"amazons":      "off",
-		"ataxx":        "off",
-		"othello":      "off",
+		"amazons":      "on",
+		"ataxx":        "on",
+		"othello":      "on",
 		"go-9x9":       "off",
-		"blooms":       "off", // a ruleset offers it too
-		"blooms-4":     "off", // a variant inherits it
+		"blooms":       "on", // a ruleset offers it too
+		"blooms-4":     "on", // a variant inherits it
 		"tic-tac-toe":  "",
 		"draughts":     "",
 		"breakthrough": "",
@@ -290,14 +291,14 @@ func TestPieRule_ASwapStands(t *testing.T) {
 
 // Blooms is a Go ruleset, so the swap is the ruleset's own move rather than
 // the engine's generic action — but from outside it is the same pie rule: a
-// table that asks plays blooms~pie, and the swap changes who sits where, not
-// a stone on the board.
+// table plays Blooms with it unless it says otherwise, and the swap changes who
+// sits where, not a stone on the board.
 func TestPieRule_BloomsSwapsWithinItsOwnRuleset(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	var created struct {
 		RoomCode string `json:"room_code"`
 	}
-	body := map[string]any{"game_def_id": "blooms", "player_name": "Ana", "options": map[string]any{"pie-rule": true}}
+	body := map[string]any{"game_def_id": "blooms", "player_name": "Ana"}
 	if code := doJSON(t, "POST", baseURL+"/api/games", body, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
@@ -307,15 +308,15 @@ func TestPieRule_BloomsSwapsWithinItsOwnRuleset(t *testing.T) {
 		GameDefID string `json:"game_def_id"`
 	}
 	doJSON(t, "GET", baseURL+"/api/games/"+room, nil, &game)
-	if game.GameDefID != "blooms~pie" {
-		t.Fatalf("the game is %q, want blooms~pie", game.GameDefID)
+	if game.GameDefID != "blooms" {
+		t.Fatalf("the game is %q, want blooms", game.GameDefID)
 	}
 	// The opening stone, then the swap is on offer.
 	if code, out := moveNotation(t, baseURL, room, "Ana", "red@d3"); code != 200 {
 		t.Fatalf("first move: %d %v", code, out)
 	}
 	if !swapIsLegal(t, baseURL, room) {
-		t.Fatal("the table asked for the pie rule but swapping is not on offer")
+		t.Fatal("Blooms is played with the pie rule but swapping is not on offer")
 	}
 	if code, out := moveNotation(t, baseURL, room, "Bob", "swap"); code != 200 {
 		t.Fatalf("swap: %d %v", code, out)
