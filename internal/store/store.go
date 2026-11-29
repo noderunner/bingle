@@ -289,6 +289,9 @@ var columnMigrations = []struct{ table, column, ddl string }{
 	{"tournaments", "next_round_at", "TEXT NOT NULL DEFAULT ''"},
 	{"tournament_entries", "checked_in", "INTEGER NOT NULL DEFAULT 0"},
 	{"friend_settings", "accept_invites", "INTEGER NOT NULL DEFAULT 1"},
+	// mail_messages: mail when a friend writes while the account is away
+	// (ADR 0169), off unless chosen.
+	{"friend_settings", "mail_messages", "INTEGER NOT NULL DEFAULT 0"},
 	{"game_invites", "status", "TEXT NOT NULL DEFAULT 'pending'"},
 	{"game_invites", "notice", "TEXT NOT NULL DEFAULT ''"},
 	// ply: the impulse a move's row is a selection of (ADR 0114), counted

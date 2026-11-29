@@ -258,6 +258,18 @@ func FriendRequest(lang, to, handle, base string) Message {
 	}
 }
 
+// DirectMessageWaiting tells a player who asked for it that a friend has
+// written to them while they were away (ADR 0169): who wrote, and where to
+// read it, never what they wrote.
+func DirectMessageWaiting(lang, to, handle, base string) Message {
+	handle = Sanitize(handle, 24)
+	return Message{
+		To:      to,
+		Subject: say(lang, "mail.dm_subject", "handle", handle),
+		Body:    paragraphs(say(lang, "mail.dm", "handle", handle), base+"/", say(lang, "mail.friend_why"), base+"/profile"),
+	}
+}
+
 // RatingRemoved tells a player that a moderator took a rated game of theirs out
 // of the ratings (ADR 0157), and where their rating is now shown.
 func RatingRemoved(lang, to, moderator, game, opponent, room, handle, base string) Message {

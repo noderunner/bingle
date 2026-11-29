@@ -5,13 +5,16 @@
 //
 // What is said is kept by the server for as many days as its administrator
 // sets (ADR 0168); the window shows the latest messages and loads older ones as
-// it is scrolled up. A friend who is offline cannot be written to, though they
-// can be invited.
+// it is scrolled up. Any friend can be written to, here or not, and finds the
+// message when they come back (ADR 0169); only one who is here can be rung.
+// How much is unread is the server's, the same on every device: the page takes
+// it from the list of correspondences, adds what arrives, and tells the server
+// what it has shown (POST /dm/read), which tells the account's other pages.
 //
 // Messages are sent over REST and arrive over the /ws-dm socket, which also
 // carries the ringing of a call and its WebRTC messages.
 
-import { h, clear, store, lastName, rememberGame, toast } from "./util.js";
+import { h, clear, lastName, rememberGame, toast } from "./util.js";
 import { api, whoAmI } from "./api.js";
 import { notifyHidden } from "./browser-notify.js";
 import { gameDefs, loadRows, isFinished } from "./mygames.js";
@@ -21,8 +24,6 @@ import { t } from "./i18n.js";
 import { chatText } from "./chat-text.js";
 import { clientLink } from "./client-setup.js";
 
-// The newest message this browser has shown, by the address it was with.
-const SEEN_KEY = "bingle.dm.seen";
 // How many messages one read of the history gives (the server's default).
 const PAGE = 100;
 
@@ -34,7 +35,10 @@ const D = {
 	messages: [], // the correspondence on screen
 	older: false, // the server may have older messages of it
 	loadingOlder: false,
-	unread: {}, // address -> how many messages have not been read
+	unread: {}, // address -> how many messages have not been read, as the server counts them
+	upTo: {}, // address -> the latest message the server's count went up to
+	fresh: {}, // address -> the ids of the other's messages counted since, as they arrived
+	changes: 0, // counts what changed the counts here, so that a list read meanwhile is read again
 	friends: { friends: [], incoming: [], outgoing: [], invites: [] },
 	inviting: false, // the choice of a game is on screen
 };
@@ -44,18 +48,38 @@ let sockTimer = null;
 let sockTries = 0;
 let paintWindow = () => {};
 let onUnread = () => {};
+// Whether the window is open, so that what is on screen is read.
+let shown = () => false;
 
-const seen = () => {
-	const m = store.get(SEEN_KEY, {});
-	return m && typeof m === "object" ? m : {};
-};
-const markSeen = (addr, id) => {
-	if (!addr || !id) return;
-	const all = seen();
-	if ((all[addr] || 0) >= id) return;
-	all[addr] = id;
-	store.set(SEEN_KEY, all);
-};
+/** The correspondence with address is read up to the message id: here at once, and on the server for every device. */
+function markRead(address, id) {
+	if (!address || !id) return;
+	const had = D.unread[address] || 0;
+	D.changes++;
+	delete D.unread[address];
+	D.fresh[address] = [];
+	D.upTo[address] = Math.max(D.upTo[address] || 0, id);
+	onUnread(unreadCount());
+	if (had) api.directRead(address, id).catch(() => {});
+}
+
+/** One of the account's pages or devices read a correspondence (the dm-read event). */
+function readElsewhere(d) {
+	if (!d || !d.with) return;
+	D.changes++;
+	if (d.last_id < (D.upTo[d.with] || 0)) {
+		loadThreads(); // older than the list this page has: read the counts again
+		return;
+	}
+	D.upTo[d.with] = d.last_id;
+	const fresh = (D.fresh[d.with] || []).filter((id) => id > d.last_id);
+	D.fresh[d.with] = fresh;
+	const n = d.unread + fresh.length;
+	if (n) D.unread[d.with] = n;
+	else delete D.unread[d.with];
+	onUnread(unreadCount());
+	paintWindow();
+}
 
 /** What waits for this account in the window: unread messages, requests and invitations. */
 export function unreadCount() {
@@ -119,18 +143,25 @@ async function friendAction(act) {
 }
 
 function countUnread() {
-	const all = seen();
 	D.unread = {};
+	D.upTo = {};
+	D.fresh = {};
 	for (const t of D.threads) {
-		if (t.with === D.open) continue; // on screen: read as it arrives
-		if (t.last_id > (all[t.with] || 0)) D.unread[t.with] = t.count;
+		D.upTo[t.with] = t.last_id;
+		if (t.unread) D.unread[t.with] = t.unread;
 	}
 	onUnread(unreadCount());
+	// What is on screen is read.
+	if (D.open && shown() && D.unread[D.open]) markRead(D.open, D.upTo[D.open]);
 }
 
 async function loadThreads() {
 	try {
+		const changes = D.changes;
 		const res = await api.directThreads();
+		// A message or a read that came while the list was on its way may or
+		// may not be in it: read it again.
+		if (D.changes !== changes) return loadThreads();
 		D.threads = (res && res.threads) || [];
 		D.address = (res && res.address) || D.address;
 		setMyAddress(D.address);
@@ -153,9 +184,8 @@ async function openThread(address, name) {
 		if (D.open !== address) return;
 		D.messages = (res && res.messages) || [];
 		D.older = D.messages.length >= PAGE;
-		if (D.messages.length) markSeen(address, D.messages[D.messages.length - 1].id);
-		delete D.unread[address];
-		onUnread(unreadCount());
+		// Opened by a ring with the window shut, it is read when the window opens (refresh).
+		if (D.messages.length && shown()) markRead(address, D.messages[D.messages.length - 1].id);
 	} catch (_) {
 		/* nothing said yet */
 	}
@@ -214,14 +244,14 @@ function receive(msg) {
 		D.threads.unshift({ with: other, name: msg.from === other ? msg.name : "", last_id: msg.id, last_at: msg.at, text: msg.text, count: 1 });
 	}
 	D.threads.sort((a, b) => b.last_id - a.last_id);
-	if (other === D.open) {
-		if (!D.messages.some((m) => m.id === msg.id)) D.messages.push(msg);
-		markSeen(other, msg.id);
-		delete D.unread[other];
-		onUnread(unreadCount());
-	} else if (msg.from !== D.address) {
+	if (other === D.open && !D.messages.some((m) => m.id === msg.id)) D.messages.push(msg);
+	const fresh = D.fresh[other] || (D.fresh[other] = []);
+	if (msg.from === other && msg.id > (D.upTo[other] || 0) && !fresh.includes(msg.id)) {
+		fresh.push(msg.id);
+		D.changes++;
 		D.unread[other] = (D.unread[other] || 0) + 1;
-		onUnread(unreadCount());
+		if (other === D.open && shown()) markRead(other, msg.id);
+		else onUnread(unreadCount());
 	}
 	paintWindow();
 }
@@ -262,6 +292,9 @@ async function openSocket() {
 				break;
 			case "dm":
 				receive(d);
+				break;
+			case "dm-read":
+				readElsewhere(d);
 				break;
 			case "dm-translation": {
 				// A message's translation, which follows it (ADR 0143).
@@ -333,6 +366,10 @@ setKeepAlive(inDirectCall);
  */
 export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 	onUnread = onCount;
+	shown = () => {
+		const dlg = host.closest("dialog");
+		return !dlg || dlg.open;
+	};
 	const addInput = h("input", { type: "text", id: "friend-handle", maxlength: "26", placeholder: t("dm.add_placeholder"), "aria-label": t("dm.add_label"), autocapitalize: "none", autocomplete: "off", spellcheck: "false" });
 	const addForm = h("form", { class: "row dm-send-row", id: "friend-add" }, addInput, h("button", { type: "submit", id: "friend-add-go", class: "primary" }, t("dm.add")));
 	const requests = h("div", { id: "friend-requests" });
@@ -464,11 +501,10 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		title.textContent = D.open ? t("dm.with", { name: D.openName }) : "";
 		title.hidden = !D.open;
 		thread.classList.toggle("empty", !D.open);
-		const online = !!friend && friend.can_write;
-		input.disabled = !online;
-		sendBtn.disabled = !online;
-		offline.hidden = !D.open || online;
-		offline.textContent = friend ? t("dm.is_offline", { name: friend.name }) : t("dm.not_friends");
+		input.disabled = !friend;
+		sendBtn.disabled = !friend;
+		offline.hidden = !D.open || !!friend;
+		offline.textContent = t("dm.not_friends");
 		inviteBtn.hidden = !friend;
 		removeBtn.hidden = !friend;
 		blockBtn.hidden = !friend;
@@ -476,7 +512,7 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		const busy = call.state !== "" && call.peer === D.open;
 		// The button rings somebody, or answers them while they are ringing;
 		// a call that is up or being set up leaves nothing to press.
-		callBtn.hidden = !online || (busy && call.state !== "ringing");
+		callBtn.hidden = !friend || !friend.can_call || (busy && call.state !== "ringing");
 		callBtn.textContent = busy && call.state === "ringing" ? t("dm.answer") : t("dm.call");
 		muteBtn.hidden = !busy || call.state !== "live";
 		muteBtn.textContent = call.muted ? t("voice.unmute") : t("voice.mute");
@@ -595,6 +631,10 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		refresh: async () => {
 			await Promise.all([loadThreads(), loadFriends()]);
 			if (!D.open && D.threads.length) await openThread(D.threads[0].with, D.threads[0].name);
+			else if (D.open && D.unread[D.open]) {
+				markRead(D.open, D.upTo[D.open]);
+				paintWindow();
+			}
 		},
 		/** Opens the correspondence with one person. */
 		open: openThread,

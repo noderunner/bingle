@@ -54,12 +54,14 @@ showTab(askedTab);
 /** What an account chose about its friends. */
 function paintFriendSettings() {
 	const mail = document.getElementById("friend-mail");
+	const dmMail = document.getElementById("friend-dm-mail");
 	const presence = document.getElementById("friend-presence");
 	const invites = document.getElementById("friend-invites");
 	const status = document.getElementById("friend-settings-status");
 	api.friendSettings()
 		.then((settings) => {
 			mail.checked = settings.mail_requests;
+			dmMail.checked = settings.mail_messages;
 			presence.checked = settings.show_presence;
 			invites.checked = settings.accept_invites;
 			document.getElementById("friends-card").hidden = false;
@@ -74,6 +76,7 @@ function paintFriendSettings() {
 						});
 				});
 			wire(mail, "mail_requests");
+			wire(dmMail, "mail_messages");
 			wire(presence, "show_presence");
 			wire(invites, "accept_invites");
 		})

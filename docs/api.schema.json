@@ -1750,6 +1750,48 @@
       ],
       "type": "object"
     },
+    "DirectRead": {
+      "description": "DirectRead is how far an account has read one correspondence: the data of /ws-dm's \"dm-read\" event, which tells its other pages and devices when one of them reads (ADR 0169).",
+      "properties": {
+        "last_id": {
+          "type": "integer"
+        },
+        "last_read_id": {
+          "description": "LastReadID is the last message read, and Unread how many of the other's come after it, counting up to the message LastID.",
+          "type": "integer"
+        },
+        "unread": {
+          "type": "integer"
+        },
+        "with": {
+          "description": "With is the other person's address.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "with",
+        "last_read_id",
+        "unread",
+        "last_id"
+      ],
+      "type": "object"
+    },
+    "DirectReadRequest": {
+      "description": "dmMarkReadRequest is the body of POST /dm/read: the correspondence with the address With is read up to the message ID.",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "with": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "with",
+        "id"
+      ],
+      "type": "object"
+    },
     "DirectReadyEventData": {
       "description": "dmReady is the data of /ws-dm's first event, \"ready\": the socket is open, and Address is the account's own address.",
       "properties": {
@@ -1823,6 +1865,10 @@
           "description": "Text is the last thing said, and Count how many messages are kept.",
           "type": "string"
         },
+        "unread": {
+          "description": "Unread is how many of the other's messages come after the last this account read (POST /dm/read), on whatever device (ADR 0169).",
+          "type": "integer"
+        },
         "with": {
           "description": "With is the other person's address, and Name what they go by (empty once they have gone).",
           "type": "string"
@@ -1833,7 +1879,8 @@
         "last_id",
         "last_at",
         "text",
-        "count"
+        "count",
+        "unread"
       ],
       "type": "object"
     },
@@ -1901,6 +1948,21 @@
             },
             "type": {
               "const": "dm-translation"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/DirectRead"
+            },
+            "type": {
+              "const": "dm-read"
             }
           },
           "required": [
@@ -2043,6 +2105,9 @@
         "address": {
           "type": "string"
         },
+        "can_call": {
+          "type": "boolean"
+        },
         "can_write": {
           "type": "boolean"
         },
@@ -2054,7 +2119,7 @@
           "type": "string"
         },
         "online": {
-          "description": "Online says they can be seen to be here. CanWrite says a message would reach them: they are online, or are hidden but have themselves written or rung.",
+          "description": "Online says they can be seen to be here. CanWrite says they can be written to: always, for a friend, here or not, since a message waits for them (ADR 0169). CanCall says they can be rung: they are online, or are hidden but have themselves written or rung.",
           "type": "boolean"
         }
       },
@@ -2063,7 +2128,8 @@
         "handle",
         "address",
         "online",
-        "can_write"
+        "can_write",
+        "can_call"
       ],
       "type": "object"
     },
@@ -2125,6 +2191,10 @@
           "description": "AcceptInvites says other players may invite the account to games.",
           "type": "boolean"
         },
+        "mail_messages": {
+          "description": "MailMessages says a mail tells the account when a friend writes to it while it has no page open (ADR 0169).",
+          "type": "boolean"
+        },
         "mail_requests": {
           "type": "boolean"
         },
@@ -2135,7 +2205,8 @@
       "required": [
         "mail_requests",
         "show_presence",
-        "accept_invites"
+        "accept_invites",
+        "mail_messages"
       ],
       "type": "object"
     },
@@ -2143,6 +2214,9 @@
       "description": "friendSettingsRequest is PUT /friends/settings' body: the settings to change. Those it leaves out stay as they are.",
       "properties": {
         "accept_invites": {
+          "type": "boolean"
+        },
+        "mail_messages": {
           "type": "boolean"
         },
         "mail_requests": {
@@ -5593,9 +5667,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.33.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.34.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.33.0",
+  "x-api-version": "1.34.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
@@ -5605,6 +5679,9 @@
     },
     "dm-call": {
       "$ref": "#/$defs/DirectCall"
+    },
+    "dm-read": {
+      "$ref": "#/$defs/DirectRead"
     },
     "dm-rtc": {
       "$ref": "#/$defs/DirectSignal"
@@ -5825,6 +5902,14 @@
       },
       "response": {
         "$ref": "#/$defs/DirectHistoryResponse"
+      }
+    },
+    "POST /api/dm/read": {
+      "request": {
+        "$ref": "#/$defs/DirectReadRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/OKResponse"
       }
     },
     "POST /api/dm/signal": {

@@ -600,6 +600,16 @@ CREATE TABLE IF NOT EXISTS direct_message_translations (
     PRIMARY KEY (message_id, lang)
 );
 
+-- How far an account has read its correspondence with another (ADR 0169): the last message read,
+-- and when a mail last told it of a message waiting there, NULL again once it reads.
+CREATE TABLE IF NOT EXISTS direct_reads (
+    account      INTEGER NOT NULL REFERENCES accounts(id),
+    other        INTEGER NOT NULL REFERENCES accounts(id),
+    last_read_id INTEGER NOT NULL DEFAULT 0,
+    mailed_at    TIMESTAMP,
+    PRIMARY KEY (account, other)
+);
+
 -- The server's own settings, one value by key, read and changed by the admin group. An absent key
 -- has its default.
 CREATE TABLE IF NOT EXISTS server_settings (

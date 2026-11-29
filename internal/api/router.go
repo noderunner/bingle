@@ -181,6 +181,7 @@ func (h *handlers) mountPresenceAndDirect(r chi.Router) {
 	r.Post("/dm", h.handlePostDirect)
 	r.Post("/dm/history", h.handleDirectHistory)
 	r.Post("/dm/threads", h.handleDirectThreads)
+	r.Post("/dm/read", h.handleDirectRead)
 	r.Post("/dm/call", h.handleDirectCall)
 	r.Post("/dm/signal", h.handleDirectSignal)
 }

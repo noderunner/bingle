@@ -2,7 +2,8 @@
 
 Status: accepted (2026-11-29). It replaces "Nothing is stored" in [ADR 0059](0059-direct-messages-and-their-calls.md),
 and with it the line of [ADR 0143](0143-chat-translated-by-a-local-service.md) that kept a direct message's translations in
-memory only.
+memory only. Its "Writing still needs both to be here" is replaced by [ADR 0169](0169-direct-messages-are-a-mailbox-between-friends.md): a friend can be written to whether or
+not they are here.
 
 ## Context
 

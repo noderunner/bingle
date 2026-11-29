@@ -342,8 +342,12 @@ The speech-bubble icon (`#open-friends`, its badge `#dm-badge` counting what wai
 `.friend-dot.online`) and *Waiting for an answer* (`#friend-outgoing`, `[data-cancel]`). On the right, for the friend
 chosen (`#dm-title`): *Call*, *Invite to game* (`#friend-invite`, then `#friend-invite-game` and `#friend-invite-send`),
 *Remove friend* (`#friend-remove`), *Block* (`#friend-block`) and the conversation (`#dm-log`): its latest 100 messages, and older ones loaded as it is scrolled to the top, keeping the reader's place (ADR 0168). The window opens on the most recent conversation; with none, the chat area is blank. A request and an invitation have *Block* too
-(`[data-block]`); each asks first. A friend who is offline cannot be written to or called
-(`#dm-offline`). The profile page has the switches for mail about requests (`#friend-mail`) for being invited to games (`#friend-invites`, on by default) and for being seen online (`#friend-presence`), and
+(`[data-block]`); each asks first. Any friend can be written to, online or not, and finds the message when they come back
+(ADR 0169); only one who can be rung (`can_call`) has *Call*. A correspondence with somebody who is no longer a friend says so
+(`#dm-offline`) and has no box. How many messages are unread is the server's, the same on every device: the badges count
+the other's messages after the last read, and showing a correspondence in the open window marks it read (`POST /dm/read`),
+which clears it on the account's other pages. The profile page has the switches for mail about requests (`#friend-mail`), for
+mail when a friend writes while you are away (`#friend-dm-mail`), for being invited to games (`#friend-invites`, on by default) and for being seen online (`#friend-presence`), and
 lists those blocked (`#blocked-box`, `#blocked-list`, *Unblock* is `[data-unblock]`), shown only when there are some.
 
 In the setup, a signed-in player can keep a seat for a friend: in the seat's list under *Reserve for a friend* (`.slot-select`, value `friend:<handle>`), or

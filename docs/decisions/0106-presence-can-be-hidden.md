@@ -1,6 +1,7 @@
 # 0106. An account can choose not to be seen online
 
-Status: accepted (2026-11-04)
+Status: accepted (2026-11-04). Since [ADR 0169](0169-direct-messages-are-a-mailbox-between-friends.md) a message to a hidden friend, as to one who has gone, is stored and
+answered alike rather than refused with a `404`, and `can_call`, not `can_write`, says when a hidden friend can be rung
 
 ## Context
 

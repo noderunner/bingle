@@ -220,7 +220,15 @@ func (m *Manager) translateSaid(ctx context.Context, l lineToTranslate) {
 		return
 	}
 	langs := t.languagesIn(l.room)
-	if len(langs) == 0 || !t.allowLine(ctx) {
+	// A direct message takes from the writer's limit whether or not anybody
+	// listens, so that the limit says nothing of whether the friend is here
+	// (ADR 0169); one nobody listens to is put into its reader's language when
+	// they read the correspondence (translationsOf).
+	if l.kind == directChat {
+		if !t.allowLine(ctx) {
+			return
+		}
+	} else if len(langs) == 0 || !t.allowLine(ctx) {
 		return
 	}
 	if r, ok := readerFrom(ctx); ok {

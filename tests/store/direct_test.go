@@ -249,7 +249,8 @@ func TestOpen_ADatabaseFromBeforeDirectMessagesWereStored(t *testing.T) {
 		t.Fatal(err)
 	}
 	ana := dmAccount(t, st, "ana")
-	for _, stmt := range []string{`DROP TABLE direct_message_translations`, `DROP TABLE direct_messages`, `DROP TABLE server_settings`} {
+	for _, stmt := range []string{`DROP TABLE direct_message_translations`, `DROP TABLE direct_messages`, `DROP TABLE server_settings`,
+		`DROP TABLE direct_reads`, `ALTER TABLE friend_settings DROP COLUMN mail_messages`} {
 		if _, err := st.DB().Exec(stmt); err != nil {
 			t.Fatal(err)
 		}
@@ -266,5 +267,100 @@ func TestOpen_ADatabaseFromBeforeDirectMessagesWereStored(t *testing.T) {
 	}
 	if n, err := st.DMDays(context.Background()); err != nil || n != 60 {
 		t.Errorf("the setting after the upgrade: %d %v", n, err)
+	}
+	if read, err := st.MarkDirectRead(context.Background(), bob, ana, 1<<40); err != nil || read.Unread != 0 || read.LastReadID == 0 {
+		t.Errorf("reading after the upgrade: %+v %v", read, err)
+	}
+	if s, err := st.FriendSettings(context.Background(), bob); err != nil || s.MailMessages {
+		t.Errorf("the friend settings after the upgrade: %+v %v", s, err)
+	}
+}
+
+func dmUnread(t *testing.T, st *store.Store, reader, other int64) int {
+	t.Helper()
+	list, err := st.Correspondents(context.Background(), reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range list {
+		if c.Account == other {
+			return c.Unread
+		}
+	}
+	return -1
+}
+
+// How far an account has read (ADR 0169): the other's messages after it are
+// unread, a read never goes back nor past the latest message, and a hidden
+// pair is neither read nor counted.
+func TestDirectReads_UnreadIsTheOthersAfterTheLastRead(t *testing.T) {
+	st := newTestStore(t)
+	ctx := context.Background()
+	ana, bob := dmAccount(t, st, "ana"), dmAccount(t, st, "bob")
+	now := time.Now()
+	if read, err := st.MarkDirectRead(ctx, bob, ana, 5); err != nil || read != (store.DirectRead{}) {
+		t.Errorf("reading a correspondence with nothing in it: %+v %v", read, err)
+	}
+	one := dmSay(t, st, ana, bob, "one", now, 10)
+	dmSay(t, st, bob, ana, "mine", now, 10)
+	three := dmSay(t, st, ana, bob, "three", now, 10)
+	if n := dmUnread(t, st, bob, ana); n != 2 {
+		t.Errorf("Bob's unread: %d, want 2", n)
+	}
+	if n := dmUnread(t, st, ana, bob); n != 1 {
+		t.Errorf("Ana's unread: %d, want 1", n)
+	}
+	read, err := st.MarkDirectRead(ctx, bob, ana, one.ID)
+	if err != nil || read.LastReadID != one.ID || read.Unread != 1 || read.LastID != three.ID {
+		t.Errorf("read up to the first: %+v %v", read, err)
+	}
+	if read, _ := st.MarkDirectRead(ctx, bob, ana, 1<<40); read.LastReadID != three.ID || read.Unread != 0 {
+		t.Errorf("read past the latest: %+v", read)
+	}
+	if read, _ := st.MarkDirectRead(ctx, bob, ana, one.ID); read.LastReadID != three.ID {
+		t.Errorf("read back: %+v", read)
+	}
+	dmSay(t, st, ana, bob, "four", now, 10)
+	if n := dmUnread(t, st, bob, ana); n != 1 {
+		t.Errorf("after one more: %d, want 1", n)
+	}
+	if err := st.Block(ctx, ana, bob, now); err != nil {
+		t.Fatal(err)
+	}
+	if read, err := st.MarkDirectRead(ctx, bob, ana, 1<<40); err != nil || read != (store.DirectRead{}) {
+		t.Errorf("reading a hidden correspondence: %+v %v", read, err)
+	}
+}
+
+// One mail is claimed for a correspondence until it is read again.
+func TestDirectReads_OneMailUntilRead(t *testing.T) {
+	st := newTestStore(t)
+	ctx := context.Background()
+	ana, bob := dmAccount(t, st, "ana"), dmAccount(t, st, "bob")
+	now := time.Now()
+	m := dmSay(t, st, ana, bob, "one", now, 10)
+	for i, want := range []bool{true, false, false} {
+		if got, err := st.ClaimDirectMail(ctx, bob, ana, now); err != nil || got != want {
+			t.Errorf("claim %d: %v %v, want %v", i, got, err, want)
+		}
+	}
+	if n := dmUnread(t, st, bob, ana); n != 1 {
+		t.Errorf("a claim reads nothing: %d unread", n)
+	}
+	if _, err := st.MarkDirectRead(ctx, bob, ana, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.ClaimDirectMail(ctx, bob, ana, now); !got {
+		t.Error("no mail after reading")
+	}
+	if got, _ := st.ClaimDirectMail(ctx, ana, bob, now); !got {
+		t.Error("the other way round is a correspondence of its own")
+	}
+	if _, err := st.DeleteDirectMessagesOf(ctx, ana); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := st.DB().QueryRow(`SELECT COUNT(*) FROM direct_reads`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("reads left after deleting an account's correspondences: %d %v", n, err)
 	}
 }

@@ -242,12 +242,13 @@ that account.
 | `GET /bot-guide` | | the guide to the bots as Markdown (its drawings under `/bot-guide/assets/`) |
 | `GET /here` | | `{people: [{address, name, since, seen}]}` — the accounts that have said they are here lately, by handle (accounts only) |
 | `POST /here` | `{here?}` (`false` leaves) | `{address, people[...]}` (accounts only) |
-| `POST /dm` | `{to, text}` | the message `{id, from, name, to, text, at}` (accounts only) |
+| `POST /dm` | `{to, text}` | the message `{id, from, name, to, text, at}` (accounts only): to a friend, whether or not they are here; it waits for them (ADR 0169). The answer is the same for a friend who is away and one who is hidden. Anybody else is a `403`, the same whether the address is nobody's or somebody's, here or not |
 | `POST /dm/history` | `{with, before?, after?, limit?}` | `{messages: [...]}`, oldest first: the latest `limit` (100 unless fewer are asked for, 200 at most), those before the message `before` for reading further back, or the first after the message `after`. A message the other wrote has `translation`, `{lang, from, text}`, in the reader's language once it has been made (ADR 0143); asking also asks for the latest 20 that have none, which arrive as `dm-translation` events. Translations are kept with their message. A correspondence that does not exist, or that a block hides, is `{messages: []}`; a negative number is a `400` |
-| `POST /dm/threads` | `{}` | `{address, threads: [{with, name, last_id, last_at, text, count}]}`: `count` is how many messages are kept |
+| `POST /dm/threads` | `{}` | `{address, threads: [{with, name, last_id, last_at, text, count, unread}]}`: `count` is how many messages are kept, and `unread` how many of the other's come after the last this account read, on any device |
+| `POST /dm/read` | `{with, id}` | `{ok}` — the correspondence is read up to the message `id`, never back and never past its latest message; the account's other pages are told by a `dm-read` event. A correspondence that does not exist, or that a block hides, is answered the same and nothing changes; an `id` that is not a message's (`0` or less) is a `400` |
 | `POST /dm/call` | `{to, join}` | `{ok}` — ring (or answer) somebody, or hang up |
 | `POST /dm/signal` | `{to, kind, data}` | `{ok}` — one WebRTC message for the person being called |
-| `GET /ws-dm` | (the session: its cookie, or a session token as `Authorization: Bearer`) | pushes `ready`, `dm`, `dm-translation`, `dm-call`, `dm-rtc`, `badge` and `friends` events for that account (`dm-translation`, `{id, lang, from, text}`, is a message written to it in its reader's language, as a game's `chat_translation`; while this socket is open, the messages written to the account are put into its language) (a badge it just earned: `{badge, name, description, room, game, hidden?, against}`, see [badges.md](badges.md)) |
+| `GET /ws-dm` | (the session: its cookie, or a session token as `Authorization: Bearer`) | pushes `ready`, `dm`, `dm-read`, `dm-translation`, `dm-call`, `dm-rtc`, `badge` and `friends` events for that account (`dm-read`, `{with, last_read_id, unread, last_id}`, is one of its pages reading a correspondence: `unread` counts the other's messages after `last_read_id` up to the message `last_id`) (`dm-translation`, `{id, lang, from, text}`, is a message written to it in its reader's language, as a game's `chat_translation`; while this socket is open, the messages written to the account are put into its language) (a badge it just earned: `{badge, name, description, room, game, hidden?, against}`, see [badges.md](badges.md)) |
 | `POST /games` | `{game_def_id, player_name, seat?, opponent?, seat_bots? (`{"2": "random"}`: a bot in chosen seats; the rest stay open), lobby? (wait for the host's `start` even with every seat filled), move_time_seconds?, clock_seconds?, clock_increment_seconds?, rated?, card_set? (a themed set of cards for the table — see below), options? (setup choices — see below), start_tps?, start_state?, start_seat?, seed? (deal a game of patience from this seed — see below)}` | `{room_code, seat, color, status, bot_moves?}` |
 | `GET /config` | | `{public_url}`: the configured `BINGLE_PUBLIC_URL` ("" when unset) |
 | `GET /announcements` | | `{announcements: [{id, title, body, published_at, pictures?}]}`: every announcement published and not withdrawn, oldest first, for anybody (ADR 0155). `body` is Markdown in the words its administrator wrote, not translated: its slides are split by a line of `---` after a blank line, and it shows its `pictures` by name (`![a game](game.jpg "caption")`) |
@@ -409,9 +410,13 @@ last said anything, and nothing is stored. Guests are not listed and see no list
 (`404` for nobody, `409` when already friends or asked, `429` too soon after a refusal);
 `POST /friends/answer` a `handle` and `accept`; `POST /friends/remove` a `handle`, for a friend or your own request;
 `POST /friends/invite` a `handle` and a `room` you have a seat in (`403` otherwise); `POST /friends/invite-answer` a `room` and `accept`; `POST /friends/dismiss` a `room`, which also declines one unanswered.
-`GET` and `PUT /friends/settings` hold `mail_requests`, off by default, and `show_presence`, on by default
+`GET` and `PUT /friends/settings` hold `mail_requests`, off by default, `mail_messages`, off by default (a mail when a friend
+writes while the account has no page open: at most one a correspondence until it is read, saying who wrote and never what,
+ADR 0169), and `show_presence`, on by default
 ([ADR 0106](decisions/0106-presence-can-be-hidden.md)): off, the account is on no list and looks to anybody else as if it had gone,
-though it can write first, and `can_write` on a friend says that a friend who looks offline can be answered. Changes arrive as a `friends` event on `/ws-dm`.
+though it can write first. `can_write` on a friend is always true, since a friend can be written to whether or not they are
+here, and `can_call` says that a friend can be rung: they are online, or look offline but have written or rung within two
+hours. Changes arrive as a `friends` event on `/ws-dm`.
 `POST /friends/block` and `POST /friends/unblock` take a `handle`, and `GET /friends/blocks` lists your own `blocked`
 ([ADR 0156](decisions/0156-blocking-is-silent.md)). A block removes the friendship, and from then on the blocked account's
 requests and invitations to a muster are answered as usual but never reach you; messages, calls and invitations to games
@@ -429,15 +434,17 @@ seat kept for somebody else is a `403`. `POST /games/{code}/release` with a `sea
 `closed`; `start_at`, `decide_by`, `people`, `slots`). `POST /games/{code}/schedule/vote` takes `slot` and `on`; `/decide`, `/slots` and `/cancel` are its creator's.
 `GET /games/{code}/schedule.ics` is its calendar file. The game never starts by itself: from its time on, any seated player can `POST /games/{code}/start`.
 
-**Direct messages.** Two friends who are here can write to each other and put a voice call up
-between them. A message is addressed to an **address** and sent by the signed-in account, under
+**Direct messages.** A friend can write to a friend, and two friends who are here can put a voice
+call up between them. A message is addressed to an **address** and sent by the signed-in account, under
 its handle. Messages are stored as plain text, by the two accounts, and deleted once they are older
 than the number of days an administrator sets (`dm_days`, 1 to 365, 60 unless set; [ADR 0168](decisions/0168-direct-messages-are-kept-for-days-an-administrator-sets.md)),
 at most 5,000 a pair; they are in the database's backups. Only the two accounts can read a
 correspondence; while either has blocked the other it is hidden from both, as one that does not exist,
-and deleting an account deletes its correspondences for both. Somebody hidden who wrote can be
-answered for two hours after. They are pushed over `GET /ws-dm`, which the
-session authenticates. A message or call to anybody but a friend is a `403`, to a friend who is not here a `404`, writing without having
+and deleting an account deletes its correspondences for both. A friend can be written to whether or not
+they are here: the message waits for them, and how far each account has read is kept by the server
+([ADR 0169](decisions/0169-direct-messages-are-a-mailbox-between-friends.md)). Somebody hidden who wrote can be
+rung for two hours after. Messages are pushed over `GET /ws-dm`, which the
+session authenticates. A message or call to anybody but a friend is a `403`, a call to a friend who is not here a `404`, writing without having
 said you are here a `403`, a guest's request a `403` (the `dm` capability), and a flood a `429`.
 
 The **call** is WebRTC between the two browsers, with `/dm/signal` relaying the

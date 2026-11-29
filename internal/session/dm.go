@@ -7,22 +7,28 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/noderunner/bingle/internal/mail"
 	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// Direct messages: two accounts that are here (see package presence) write
-// to each other, and may put a voice call up between them (ADR 0073).
+// Direct messages: a signed-in account that is here (see package presence)
+// writes to a friend, here or not, and two friends who are both here may put a
+// voice call up between them (ADR 0073).
 //
 // A message is addressed to the **address** of an account and sent by a
-// signed-in one, so its sender is the account it says — under its handle —
-// and anybody who is here can be written to.
+// signed-in one, so its sender is the account it says — under its handle.
 //
 // A correspondence is stored (ADR 0168): by the two accounts, as plain text,
 // for the number of days an administrator sets (60 unless changed), at most
 // maxDMThread messages a pair. Only its two accounts can read it, and while
 // either has blocked the other it is hidden from both, as if it did not exist.
-// Writing still needs the other to be here.
+//
+// It is a mailbox between friends (ADR 0169): a friend who is away finds what
+// was written when they come back, each account's server-side mark says how
+// far it has read, and a friend who asked for it is mailed, once until they
+// read, that something waits. Nothing the writer is answered says whether the
+// friend is here, hidden or gone.
 //
 // Delivery is the hub: a browser listens on a channel of its own (presence.DMRoom) over
 // /ws-dm, and messages, the ringing of a call and the small WebRTC messages of
@@ -71,6 +77,22 @@ type DirectThread struct {
 	// Text is the last thing said, and Count how many messages are kept.
 	Text  string `json:"text"`
 	Count int    `json:"count"`
+	// Unread is how many of the other's messages come after the last this
+	// account read (POST /dm/read), on whatever device (ADR 0169).
+	Unread int `json:"unread"`
+}
+
+// DirectRead is how far an account has read one correspondence: the data of
+// /ws-dm's "dm-read" event, which tells its other pages and devices when one
+// of them reads (ADR 0169).
+type DirectRead struct {
+	// With is the other person's address.
+	With string `json:"with"`
+	// LastReadID is the last message read, and Unread how many of the
+	// other's come after it, counting up to the message LastID.
+	LastReadID int64 `json:"last_read_id"`
+	Unread     int   `json:"unread"`
+	LastID     int64 `json:"last_id"`
 }
 
 // DirectQuery is which messages of a correspondence a history asks for: those
@@ -93,10 +115,13 @@ func directOf(row store.DirectMessage) DirectMessage {
 	}
 }
 
-// SendDirect writes text from the account me to the address to, a friend who
-// is here, and delivers it to both of them (so every tab of the sender sees it
-// too). It is stored, and put into the language of the one it is written to
-// when they read in another (ADR 0143).
+// SendDirect writes text from the account me, which must be here, to the
+// address to, a friend whether or not they are here, and delivers it to any
+// page either has open (so every tab of the sender sees it too). It is stored,
+// put into the language of the one it is written to when they read in another
+// (ADR 0143), and mailed about if they asked for that and have no page open
+// (ADR 0169). Nothing in the answer, or in how long it takes, depends on
+// whether the friend is here.
 func (m *Manager) SendDirect(ctx context.Context, me store.Account, to, text string) (DirectMessage, error) {
 	from := presence.AddressOf(me.PrincipalID)
 	name := m.presence.NameHere(from)
@@ -106,8 +131,11 @@ func (m *Manager) SendDirect(ctx context.Context, me store.Account, to, text str
 	if to == "" || to == from {
 		return DirectMessage{}, fmt.Errorf("%w: write to somebody else", presence.ErrNoSuchPerson)
 	}
-	if !m.presence.CanReach(from, to) {
-		return DirectMessage{}, presence.ErrNoSuchPerson
+	// Looked for among the account's own friends only, so for anybody else
+	// the answer is the same whether the address is somebody's or here.
+	friend, err := m.friendAt(ctx, me.ID, to)
+	if err != nil {
+		return DirectMessage{}, err
 	}
 	text = cleanChat(text)
 	if text == "" {
@@ -120,10 +148,6 @@ func (m *Manager) SendDirect(ctx context.Context, me store.Account, to, text str
 	if !m.chat.allow("dm|"+from, now) {
 		return DirectMessage{}, ErrChatTooFast
 	}
-	friend, err := m.friendAt(ctx, me.ID, to)
-	if err != nil {
-		return DirectMessage{}, err
-	}
 	row, err := m.store.AddDirectMessage(ctx, me.ID, friend.OtherID, text, now, maxDMThread)
 	if err != nil {
 		return DirectMessage{}, err
@@ -133,7 +157,54 @@ func (m *Manager) SendDirect(ctx context.Context, me store.Account, to, text str
 	m.hub.publish(presence.DMRoom(from), Event{Type: "dm", Data: msg})
 	m.translateSaid(ctx, lineToTranslate{kind: directChat, room: presence.DMRoom(to), id: msg.ID, text: msg.Text,
 		keep: []string{name, "@" + friend.Handle}})
+	// After the answer, whatever it finds: the writer cannot tell from it
+	// whether a mail went.
+	m.detach(func(ctx context.Context) { m.mailDirect(ctx, me, friend.OtherID, to) })
 	return msg, nil
+}
+
+// mailDirect tells the account readerID, at the address to, that me has
+// written, when it asked for that, has a confirmed address and no /ws-dm socket
+// open, and has not been mailed about this correspondence since it last read
+// it. The mail never carries the message. A failure to send is no failure of
+// the message, which is stored.
+func (m *Manager) mailDirect(ctx context.Context, me store.Account, readerID int64, to string) {
+	if !m.MailEnabled() || m.hub.count(presence.DMRoom(to)) > 0 {
+		return
+	}
+	reader, err := m.store.AccountByID(ctx, readerID)
+	if err != nil || !reader.EmailVerified || reader.Status != store.AccountActive {
+		return
+	}
+	settings, err := m.store.FriendSettings(ctx, reader.ID)
+	if err != nil || !settings.MailMessages {
+		return
+	}
+	claimed, err := m.store.ClaimDirectMail(ctx, reader.ID, me.ID, m.now().UTC())
+	if err != nil || !claimed {
+		return
+	}
+	_ = m.SendAccountMail(ctx, "dm", reader.Email, "", func(base string) mail.Message {
+		return mail.DirectMessageWaiting(reader.MailLanguage(), reader.Email, me.Handle, base)
+	})
+}
+
+// MarkDirectRead marks the correspondence of the account me with the address
+// with read up to the message upTo, and tells the account's other pages. A
+// correspondence that does not exist, or is hidden, is left alone, and the
+// answer is the same.
+func (m *Manager) MarkDirectRead(ctx context.Context, me store.Account, with string, upTo int64) error {
+	other, ok, err := m.correspondentAt(ctx, me.ID, with)
+	if err != nil || !ok {
+		return err
+	}
+	read, err := m.store.MarkDirectRead(ctx, me.ID, other.Account, upTo)
+	if err != nil || read.LastID == 0 {
+		return err
+	}
+	m.hub.publish(presence.DMRoom(presence.AddressOf(me.PrincipalID)), Event{Type: "dm-read",
+		Data: DirectRead{With: with, LastReadID: read.LastReadID, Unread: read.Unread, LastID: read.LastID}})
+	return nil
 }
 
 // correspondentAt finds the correspondence of the account me with the address
@@ -194,7 +265,7 @@ func (m *Manager) DirectThreads(ctx context.Context, me store.Account) ([]Direct
 	for _, c := range list {
 		with := presence.AddressOf(c.PrincipalID)
 		out = append(out, DirectThread{With: with, Name: m.presence.SeenHere(with), LastID: c.LastID,
-			LastAt: c.LastAt.UTC().Format(time.RFC3339), Text: c.LastBody, Count: c.Count})
+			LastAt: c.LastAt.UTC().Format(time.RFC3339), Text: c.LastBody, Count: c.Count, Unread: c.Unread})
 	}
 	return out, nil
 }

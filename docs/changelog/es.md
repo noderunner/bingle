@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.167.0 - 2026-11-29
+
+### Bingle Core 0.167.0
+- Se puede escribir a los amigos mientras no están, y los mensajes sin leer se cuentan igual en todos los dispositivos
+
 ## 0.166.0 - 2026-11-29
 
 ### Bingle Core 0.166.0

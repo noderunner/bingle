@@ -16,6 +16,7 @@ type friendsResp struct {
 		Address  string `json:"address"`
 		Online   bool   `json:"online"`
 		CanWrite bool   `json:"can_write"`
+		CanCall  bool   `json:"can_call"`
 	} `json:"friends"`
 	Incoming []struct {
 		Handle string `json:"handle"`
@@ -300,7 +301,8 @@ func TestWebFriends_TheWindow(t *testing.T) {
 	waitJS(t, bob, "Ana gone from Bob's list", `document.querySelector("#friends-list .dm-person") === null`, 15*time.Second)
 }
 
-// Someone who hides looks exactly like someone who has gone, until they speak first.
+// Someone who hides looks exactly like someone who has gone, until they speak first: both can be
+// written to (ADR 0169), alike, and neither rung.
 func TestFriends_HidingLooksLikeBeingGone(t *testing.T) {
 	a, base := membersServer(t)
 	ana, bob := member(t, a, base, "ana"), member(t, a, base, "bob")
@@ -309,7 +311,7 @@ func TestFriends_HidingLooksLikeBeingGone(t *testing.T) {
 	seen := func(want bool) {
 		t.Helper()
 		f := friendsOf(t, ana)
-		if len(f.Friends) != 1 || f.Friends[0].Online != want || f.Friends[0].CanWrite != want {
+		if len(f.Friends) != 1 || f.Friends[0].Online != want || f.Friends[0].CanCall != want || !f.Friends[0].CanWrite {
 			t.Fatalf("Ana sees %+v, want online %v", f.Friends, want)
 		}
 		var people struct {
@@ -354,8 +356,8 @@ func TestFriends_HidingLooksLikeBeingGone(t *testing.T) {
 	seen(false)
 	var hiddenBody, goneBody map[string]any
 	hiddenCode := ana.do("POST", "/api/dm", map[string]any{"to": bobAt, "text": "there?"}, &hiddenBody)
-	if hiddenCode != 404 {
-		t.Errorf("a message to somebody hidden: %d, want 404", hiddenCode)
+	if hiddenCode != 200 {
+		t.Errorf("a message to somebody hidden: %d, want 200", hiddenCode)
 	}
 	if code := ana.do("POST", "/api/dm/call", map[string]any{"to": bobAt, "join": true}, nil); code != 404 {
 		t.Errorf("a call to somebody hidden: %d, want 404", code)
@@ -369,19 +371,22 @@ func TestFriends_HidingLooksLikeBeingGone(t *testing.T) {
 			cydAddr = f.Address
 		}
 	}
-	if code := ana.do("POST", "/api/dm", map[string]any{"to": cydAddr, "text": "there?"}, &goneBody); code != 404 {
+	if code := ana.do("POST", "/api/dm", map[string]any{"to": cydAddr, "text": "there?"}, &goneBody); code != 200 {
 		t.Fatalf("a message to somebody gone: %d", code)
 	}
-	if hiddenBody["error"] != goneBody["error"] {
+	if hiddenBody["from"] != goneBody["from"] || hiddenBody["name"] != goneBody["name"] || hiddenBody["text"] != goneBody["text"] || len(hiddenBody) != len(goneBody) {
 		t.Errorf("the answers differ: %v and %v", hiddenBody, goneBody)
 	}
+	if code := ana.do("POST", "/api/dm/call", map[string]any{"to": cydAddr, "join": true}, nil); code != 404 {
+		t.Errorf("a call to somebody gone: %d, want 404", code)
+	}
 
-	// Bob wrote nothing yet. Once he speaks, Ana can answer, though he still looks offline.
+	// Bob wrote nothing yet. Once he speaks, Ana can ring him, though he still looks offline.
 	if code := bob.do("POST", "/api/dm", map[string]any{"to": anaAt, "text": "only me"}, nil); code != 200 {
 		t.Fatalf("Bob writes while hidden: %d", code)
 	}
 	for _, f := range friendsOf(t, ana).Friends {
-		if f.Handle == "bob" && (f.Online || !f.CanWrite) {
+		if f.Handle == "bob" && (f.Online || !f.CanWrite || !f.CanCall) {
 			t.Errorf("after Bob wrote: %+v", f)
 		}
 	}
