@@ -87,3 +87,12 @@ becomes, and what a file that lands in a downloads folder may carry.
 
 Whether a server should say, in a game's page, that a 3D client exists for it; and anything about updating a
 client that is already installed.
+
+## Amendment (2026-11-29): the signature of a build is passed on
+
+A release may come with `<archive>.sig` beside each archive (bingle-3d's `docs/releases.md`: 89 bytes, an Ed25519
+signature in padded base64 and one line feed). The server reads it at start with the rest, holds it to a plain file
+of that size and form (anything else is left out, with a log line that never holds its content) and lists it as
+`signature` in `GET /api/client`, `version.API` 1.36.0. **The field is not the server's word**: the server holds no
+key and checks nothing, and only a client with the project's public key can tell whether it is genuine. Where the
+signature is checked is the client's, so a server that is taken over can offer a build but not a signed one.

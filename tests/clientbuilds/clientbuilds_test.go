@@ -3,12 +3,15 @@
 package clientbuilds_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -194,5 +197,85 @@ func TestOpen_SendsTheFileThatWasHashedAndNoOther(t *testing.T) {
 	_ = os.Chtimes(at, later, later)
 	if _, _, err := set.Open(linux); !errors.Is(err, clientbuilds.ErrChanged) {
 		t.Errorf("opening a file that changed: %v", err)
+	}
+}
+
+const goodSig = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+
+func loadLogged(t *testing.T, dir string) (*clientbuilds.Set, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	set, err := clientbuilds.Load(dir, "1.36.0", slog.New(slog.NewTextHandler(&buf, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = set.Close() })
+	return set, buf.String()
+}
+
+func TestLoad_ASignatureFileIsPassedOnAndABuildWithoutOneHasNone(t *testing.T) {
+	dir := t.TempDir()
+	put(t, dir, map[string]string{"0.0.2/" + linux: "l", "0.0.2/" + linux + ".sig": goodSig + "\n", "0.0.2/" + windows: "w"})
+	set, log := loadLogged(t, dir)
+	for _, b := range set.Builds() {
+		want := ""
+		if b.File == linux {
+			want = goodSig
+		}
+		if b.Signature != want {
+			t.Errorf("%s: signature %q", b.File, b.Signature)
+		}
+	}
+	if strings.Contains(log, "signature") {
+		t.Errorf("logged: %s", log)
+	}
+}
+
+func TestLoad_ASignatureFileThatIsNotASignatureIsLeftOutAndTheBuildStaysOffered(t *testing.T) {
+	secret := "SECRETCONTENT"
+	cases := map[string]string{
+		"too large":  secret + strings.Repeat("A", 1<<20),
+		"crlf":       goodSig + "\r\n",
+		"two lines":  goodSig + "\n" + secret + "\n",
+		"no newline": goodSig,
+		"not base64": strings.Repeat("!", 88) + "\n",
+		"short":      secret + "\n",
+		"spaces":     goodSig[:40] + " " + goodSig[41:] + "\n",
+	}
+	for name, body := range cases {
+		dir := t.TempDir()
+		put(t, dir, map[string]string{"0.0.2/" + linux: "l", "0.0.2/" + linux + ".sig": body})
+		set, log := loadLogged(t, dir)
+		bs := set.Builds()
+		if len(bs) != 1 || bs[0].Signature != "" {
+			t.Errorf("%s: %+v", name, bs)
+		}
+		if !strings.Contains(log, linux+".sig") || strings.Contains(log, secret) {
+			t.Errorf("%s: log %q", name, log)
+		}
+	}
+}
+
+func TestLoad_ASignatureThatIsALinkOrAFolderIsLeftOut(t *testing.T) {
+	dir, outside := t.TempDir(), t.TempDir()
+	put(t, outside, map[string]string{"sig": goodSig + "\n"})
+	put(t, dir, map[string]string{"0.0.2/" + linux: "l", "0.0.2/" + windows: "w"})
+	if err := os.Symlink(filepath.Join(outside, "sig"), filepath.Join(dir, "0.0.2", linux+".sig")); err != nil {
+		t.Skip("no links here:", err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "0.0.2", windows+".sig"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	set, log := loadLogged(t, dir)
+	if len(set.Builds()) != 2 {
+		t.Fatalf("%+v", set.Builds())
+	}
+	for _, b := range set.Builds() {
+		if b.Signature != "" {
+			t.Errorf("%s has %q", b.File, b.Signature)
+		}
+	}
+	if strings.Count(log, "not a plain file") != 2 || strings.Contains(log, goodSig) {
+		t.Errorf("log %q", log)
 	}
 }

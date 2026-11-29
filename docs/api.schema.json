@@ -1233,6 +1233,10 @@
           "description": "SHA256 is the hash of its contents, in lower-case hex, and its ETag.",
           "type": "string"
         },
+        "signature": {
+          "description": "Signature is the contents of the archive's \u003cfile\u003e.sig, when the folder has one in the form of a signature (88 base64 characters, no line end). The server checks nothing and holds no key: it passes on what the folder holds, and only a client with the project's public key can tell whether it is the project's.",
+          "type": "string"
+        },
         "size": {
           "description": "Size is its length in bytes.",
           "type": "integer"
@@ -5720,9 +5724,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.35.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.36.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.35.0",
+  "x-api-version": "1.36.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
