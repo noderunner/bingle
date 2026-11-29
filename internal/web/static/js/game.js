@@ -2364,7 +2364,7 @@ function renderFitted(seats, bottomSeat, seatStack) {
 
 	// What the player chooses from goes with the actions, and is pinned with them.
 	const choices = [players.querySelector(`#seat-${S.me.seat} .hand`), cardsPanel()];
-	if (!areas) choices.push(exchangePanel());
+	if (!areas) choices.push(dicePanel(), exchangePanel());
 
 	// The first in the column is what asks for the player's attention.
 	const first = [];
@@ -2517,6 +2517,8 @@ function renderMobile(seats, bottomSeat) {
 		if (gate) actions.append(gate);
 	}
 	if (onImpulse()) actions.append(impulseHeading(), h("p", { class: "impulse-text", id: "impulse-text" }, impulseText()));
+	const dice = dicePanel();
+	if (dice) actions.append(dice);
 	actions.append(moveBar());
 	for (const part of [unitInfoCard(), battlePanel(), exchangePanel()]) if (part) actions.append(part);
 
@@ -2582,6 +2584,9 @@ function renderMobileMap(myImpulse) {
 		const onMap = activeBuilder().options().some((o) => o.kind === "pos");
 		page.append(h("div", { class: "m-turn-note", id: "m-turn-note", role: "status" }, onMap ? tr("game.your_turn") : tr("game.your_turn_upright")));
 	}
+	// The dice say which pieces may move: the map alone cannot.
+	const dice = dicePanel();
+	if (dice) page.append(h("div", { class: "m-dice" }, dice));
 	root.append(page);
 	drawBoard(boardHost);
 	mobileHintOnce();
@@ -4481,6 +4486,30 @@ function addBotControlReady() {
 		return false;
 	}
 	return S.bots.length > 0;
+}
+
+/**
+ * The dice of the turn, when the view has them ({value, piece, used}): each
+ * die's number and the piece it moves, a used one dimmed.
+ */
+function dicePanel() {
+	const v = rulesetView();
+	if (!v || !Array.isArray(v.dice) || !v.dice.length) return null;
+	const color = colorOf(v.impulse_seat || S.game.impulse_seat);
+	const panel = h("div", { class: "dice-panel", id: "dice", role: "group", "aria-label": tr("game.dice") });
+	for (const d of v.dice) {
+		const look = d.piece ? pieceLook(d.piece) : null;
+		const label = tr(d.used ? "game.die_used" : "game.die", { value: d.value, piece: look ? look.label : "" });
+		panel.append(
+			h(
+				"span",
+				{ class: "dice-face" + (d.used ? " used" : ""), "data-value": d.value, "data-used": d.used ? "1" : "0", role: "img", "aria-label": label, title: label },
+				h("span", { class: "die", "aria-hidden": "true" }, String(d.value)),
+				look ? pieceIcon(look.shape, look.color || color, 22) : null
+			)
+		);
+	}
+	return panel;
 }
 
 // exchangePanel shows the contest being resolved (or the last one): both

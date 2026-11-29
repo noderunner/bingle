@@ -164,7 +164,8 @@ few ways that matter to an agent:
   strike answers with `respond/N`). `impulse_seat` / `impulse_seat` always says who.
 * **`state.ext.view`** is the derived picture of the position — `prompt` (what
   is being waited for), `tints`, `badges`, `seats[].counters` (Momentum, VP),
-  `contest` (both sides' dice once rolled) — and `state.ext.events` narrates
+  `contest` (both sides' dice once rolled), `dice` (the turn's dice in Grand Dice
+  Chess, `[{value, piece, used}]`) — and `state.ext.events` narrates
   the last decision. `board_text` shows the same as text. A multi-seat game
   (Cthulhu Wars, in a private build) also carries
   `state.ext.log` (what the latest decisions did, per seat and ply — read it to

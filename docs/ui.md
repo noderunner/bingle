@@ -398,6 +398,9 @@ analysis) and the game's `display` legend:
 * an **exchange panel**: both sides' dice with their success numbers and
   tallies, the opponent's commit as "committed in secret", and your failed
   dice as buttons while you may reroll;
+* a **dice panel** (`#dice`), from `view.dice` (`[{value, piece, used}]`): each die of the
+  turn with the icon of the piece it moves, a used one dimmed, in the impulse card (Grand
+  Dice Chess); a screen reader hears each die's number and piece;
 * a *History* tab narrating the last decision (next to the *Moves* tab), and a
   *Key* tab in the rules window that explains the tints and marks;
 * a flat decision list instead of paired moves.

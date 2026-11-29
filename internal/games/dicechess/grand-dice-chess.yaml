@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../docs/game-definition.schema.json
+id: grand-dice-chess
+name: Grand Dice Chess
+description: 'Chess on a 12×12 board with four kings a side, where four dice a turn say which pieces move. No check: take all four of the other kings to win.'
+version: 0.1.0
+designers: [Vadrya Pokshtya]
+engine: ruleset
+rules:
+  - 'Grand Dice Chess, by Vadrya Pokshtya, is played on a 12×12 board. Each side has 4 kings, 4 queens, 8 rooks, 8 bishops, 8 knights and 24 pawns, filling its six nearest ranks; the two walls of pawns meet in the middle. White moves first.'
+  - 'Each turn begins with four dice. A die says which kind of piece may move: 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king. Move one piece of that kind for each die, one move after another in any order. Two dice of a kind may move the same piece twice, or two pieces.'
+  - 'Any die may be left unused, except a pawn''s: a 1 must be used while one of your pawns can move. End the turn to leave the rest unused.'
+  - 'Pieces move and capture as in chess, but a pawn never moves two squares, so there is no en passant. A pawn reaching the last rank becomes a queen, rook, bishop or knight, and may move as one for a later die. There is no castling, no check and no checkmate: a king may stand where it can be taken, and is taken like any piece.'
+  - 'Take all four of the other side''s kings to win; the game ends at once. 20 moves in a row, White''s and Black''s together, with no capture and no pawn move draw the game.'
+guide:
+  tabs:
+    - {id: rules, title: Rules, file: rules.md}
+board:
+  generator: {type: grid, width: 12, height: 12, adjacency: orthogonal8, labels: algebraic}
+seats:
+  - {seat: 1, color: white, label: White}
+  - {seat: 2, color: black, label: Black}
+pieces:
+  king: {label: King, code: K, rules: 'Moves one square in any direction. Moved by a 6.'}
+  queen: {label: Queen, code: Q, rules: 'Moves any distance along a rank, file or diagonal. Moved by a 5.'}
+  rook: {label: Rook, code: R, rules: 'Moves any distance along a rank or file. Moved by a 4.'}
+  bishop: {label: Bishop, code: B, rules: 'Moves any distance along a diagonal. Moved by a 3.'}
+  knight: {label: Knight, code: N, rules: 'Jumps in an L, two squares one way and one the other. Moved by a 2.'}
+  pawn: {label: Pawn, code: P, rules: 'Moves one square forward and captures one square diagonally forward. Moved by a 1.'}
+turn_order:
+  type: round-robin
+  seats: [1, 2]
+win_condition: {type: ruleset}
+endings:
+  kings: by taking every king
+  quiet: with no capture and no pawn move in 20 moves
