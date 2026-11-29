@@ -762,7 +762,9 @@ function scores() {
 // Ruleset games (Courtfall): their rules are written in Go and a turn is a
 // sequence of small decisions. The server derives a view of every position —
 // terrain tints, unit badges, scoreboards, the pending decision and the dice
-// on the table — and sends it as state.ext.view.
+// on the table — and sends it as state.ext.view. An install pack's rules
+// publish one too (ADR 0147), which the page reads the same way, though it
+// draws a pack's game otherwise as it draws a declared one.
 // ---------------------------------------------------------------------------
 
 /** A game with one seat: there is no turn to hand on, so a move never waits for Submit. */
@@ -770,20 +772,15 @@ function playingAlone() {
 	return !!S.info && S.info.seats.length === 1;
 }
 
+/** The position's view (ext.view): a ruleset's or an install pack's, or null. */
 function rulesetView() {
-	if (!isRuleset()) return null;
 	const st = currentState();
 	return (st && st.ext && st.ext.view) || null;
 }
 
-/**
- * A seat's part of the position's view: a ruleset's, or the view an install pack's rules
- * publish in their position (ext.view.seats), which the page reads for the seats' strips
- * alone, since it draws a pack's game as it draws a declared one.
- */
+/** A seat's part of the position's view (ext.view.seats), for its strip. */
 function seatView(seat) {
-	const st = currentState();
-	const view = rulesetView() || (st && st.ext && st.ext.view) || null;
+	const view = rulesetView();
 	return (view && view.seats && view.seats[String(seat)]) || null;
 }
 
@@ -2239,7 +2236,8 @@ function impulseText() {
 		return page().queueReady ? page().queueReady(from) : tr("game.pieces_ready", { areas: from });
 	}
 	const b = activeBuilder();
-	if (!isRuleset()) return genericActingImpulse(b);
+	// A pack's view says what is asked, as a ruleset's does, until a choice is under way.
+	if (!isRuleset()) return said && !b.manualGestures().length ? said : genericActingImpulse(b);
 	return b.manualGestures().length ? rulesetStepImpulse(b, rv) : said || genericActingImpulse(b);
 }
 

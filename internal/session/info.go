@@ -70,7 +70,8 @@ type GameInfo struct {
 	// Seeded says the game is dealt from a seed (ADR 0136): send one as
 	// "seed" when creating a game to play that deal again.
 	Seeded bool `json:"seeded,omitempty"`
-	// Display is the legend for the tints and badges of a ruleset view.
+	// Display is the legend for the tints and badges of a ruleset's or an
+	// install pack's view (ext.view), and of a declared game's end_of_turn tints.
 	Display *DisplayDef `json:"display,omitempty"`
 	// CountLabels says what a count selection means after an action.
 	CountLabels map[string]string `json:"count_labels,omitempty"`
@@ -489,6 +490,11 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 		for _, a := range ri.Actions {
 			info.Actions = append(info.Actions, ActionDTO{ID: a.ID, Type: "ruleset", Label: a.Label, Hint: a.Hint, Source: a.Source, Impulse: a.Impulse})
 		}
+	} else if _, ok := state.RulesetOf(cg); ok {
+		// An install pack's rules describe nothing (ADR 0147), but they
+		// publish a view as a ruleset does, and its tints and badges are
+		// worded in the definition's display.
+		info.Display = displayOf(def.Display)
 	}
 
 	if op := def.TurnOrder.Opening; op != nil {

@@ -592,3 +592,7 @@ folder. To drop both removes the pack loader and `BINGLE_PACKS` too, and marks t
   games start afresh as `pack-hive-<version>` (no old ids are mapped), it gets a search state of its own as Zèrtz
   did, and a pack's look gains what Hive's page script drew: a piece's `glyph` and `edge_paint` on any shape, a
   `hex` shape, and the family's `picture` in the list of games.
+- 2026-11-28, **a pack's view is read as a ruleset's** (#411): the page reads the view a pack's rules publish
+  (`ext.view`: what the impulse asks, tints, badges, action labels) wherever it reads a ruleset's, and the API sends
+  a pack's game the legend of its definition's `display` (API 1.32.0). A pack's game is otherwise still drawn as a
+  declared one, since its rules cannot describe themselves.

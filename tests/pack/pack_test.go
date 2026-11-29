@@ -154,7 +154,7 @@ func TestABadPackIsRefused(t *testing.T) {
 			edit(t, dir, "game.yaml", "{seat: 1, color: black, label: Black}", "{seat: 1, color: black, label: Black, blend: [black, white]}")
 		}, `unknown field "blend"`},
 		{"a definition that hides its hands", func(t *testing.T, dir string) {
-			edit(t, dir, "game.yaml", "seats:\n", "display: {no_hands: true}\nseats:\n")
+			edit(t, dir, "game.yaml", "display:\n", "display:\n  no_hands: true\n")
 		}, `unknown field "no_hands"`},
 		{"a definition that is not a ruleset's", func(t *testing.T, dir string) { edit(t, dir, "game.yaml", "engine: ruleset\n", "") }, "engine: ruleset"},
 		{"a variant patched out of its family", func(t *testing.T, dir string) {
@@ -162,10 +162,10 @@ func TestABadPackIsRefused(t *testing.T) {
 		}, "changes the family"},
 		{"a variant named after another game", func(t *testing.T, dir string) { edit(t, dir, "game.yaml", "id: draughts-6", "id: checkers-6") }, "has to be named"},
 		{"a color that is not a color", func(t *testing.T, dir string) {
-			edit(t, dir, "web.yaml", "  no_hands: true", "  no_hands: true\n  tints:\n    last: {color: 'url(https://example.com/x)'}")
+			edit(t, dir, "web.yaml", "jumping: {paint: '#f2c94c'}", "jumping: {color: 'url(https://example.com/x)'}")
 		}, "not a color"},
 		{"a paint that is not a color", func(t *testing.T, dir string) {
-			edit(t, dir, "web.yaml", "  no_hands: true", "  no_hands: true\n  tints:\n    last: {paint: 'url(https://example.com/x)'}")
+			edit(t, dir, "web.yaml", "jumping: {paint: '#f2c94c'}", "jumping: {paint: 'url(https://example.com/x)'}")
 		}, "not a color"},
 		// A piece's edge paint is held to the pack's stricter form too.
 		{"an edge paint that is not a color", func(t *testing.T, dir string) {

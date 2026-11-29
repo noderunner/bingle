@@ -23,6 +23,9 @@ turn_order:
   type: round-robin
   seats: [1, 2]
 win_condition: {type: ruleset}
+display:
+  tints:
+    jumping: {label: Jumping, text: The piece that must jump again.}
 guide:
   tabs:
     - {id: rules, title: Rules, file: rules.md}

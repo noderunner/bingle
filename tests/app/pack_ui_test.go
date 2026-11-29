@@ -21,7 +21,9 @@ const packStepJS = `(function () {
 })()`
 
 // A game from an install pack (ADR 0147) is drawn and played in the page as
-// any other: the page knows nothing of where its rules came from.
+// any other: the page knows nothing of where its rules came from. What the
+// pack's rules publish as the position's view is read as a ruleset's: the
+// impulse card says what the view asks, and the game's info words its tints.
 func TestWebPack_APacksGameIsPlayedInThePage(t *testing.T) {
 	packs, _ := testdata.DraughtsPack(t)
 	cfg := newTestConfig(t)
@@ -49,6 +51,17 @@ func TestWebPack_APacksGameIsPlayedInThePage(t *testing.T) {
 	openGameAs(t, ctx, baseURL, created.RoomCode, testdata.DraughtsPackID, "Alice")
 	waitJS(t, ctx, "64 squares", `document.querySelectorAll('#board .cell').length === 64`, 15*time.Second)
 	waitJS(t, ctx, "24 men", `document.querySelectorAll('#board .piece').length === 24`, 5*time.Second)
+	waitJS(t, ctx, "the view's prompt", `document.querySelector('#impulse-card').textContent.includes('Move a piece, or jump.')`, 5*time.Second)
+	var info struct {
+		Display struct {
+			Tints map[string]struct {
+				Label string `json:"label"`
+			} `json:"tints"`
+		} `json:"display"`
+	}
+	if code := doJSON(t, "GET", baseURL+"/api/game-defs/"+testdata.DraughtsPackID, nil, &info); code != 200 || info.Display.Tints["jumping"].Label != "Jumping" {
+		t.Errorf("the pack's game info: %d, tints %+v", code, info.Display.Tints)
+	}
 	for i := 0; i < 200; i++ {
 		var what string
 		if err := runSteps(ctx, stepEvalTo(packStepJS, &what)); err != nil {
