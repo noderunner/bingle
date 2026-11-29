@@ -167,6 +167,10 @@ func TestABadPackIsRefused(t *testing.T) {
 		{"a paint that is not a color", func(t *testing.T, dir string) {
 			edit(t, dir, "web.yaml", "  no_hands: true", "  no_hands: true\n  tints:\n    last: {paint: 'url(https://example.com/x)'}")
 		}, "not a color"},
+		// A piece's edge paint is held to the pack's stricter form too.
+		{"an edge paint that is not a color", func(t *testing.T, dir string) {
+			edit(t, dir, "web.yaml", "man: {shape: disc}", "man: {shape: disc, edge_paint: 'oklch(0.7 0.1 200)'}")
+		}, "is not a color"},
 		{"a look with a script", func(t *testing.T, dir string) { edit(t, dir, "web.yaml", "board:", "script: draughts.js\nboard:") }, "names a script"},
 		{"a look with a style", func(t *testing.T, dir string) { edit(t, dir, "web.yaml", "board:", "style: draughts.css\nboard:") }, "names a style"},
 		{"a look that does not fit the game", func(t *testing.T, dir string) { edit(t, dir, "web.yaml", "man: {shape: disc}", "pawn: {shape: disc}") }, "pawn"},

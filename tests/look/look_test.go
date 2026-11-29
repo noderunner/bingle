@@ -104,6 +104,14 @@ func TestCheckCatchesAMistake(t *testing.T) {
 	for file, want := range map[string]string{
 		`{"seats":{"1":{"blend":["red","blue"]}},"pieces":{"stone":{"shape":"ring"}},"display":{"tints":{"hot":{"paint":"#f00"}}},"variants":{"g-big":{"board":{"style":"points"}}}}`: "",
 		`{"pieces":{"hoop":{"shape":"ring","holds":["stone"]}}}`: "",
+		// A piece may print a short glyph and edge its outline in a paint.
+		`{"pieces":{"stone":{"shape":"hex","glyph":"🐝","edge_paint":"#e0a800"}}}`: "",
+		`{"pieces":{"stone":{"glyph":"🕷️"}}}`:                                     "",
+		`{"pieces":{"stone":{"glyph":"ab cd"}}}`:                                  "not a short text mark",
+		`{"pieces":{"stone":{"glyph":"abcde"}}}`:                                  "not a short text mark",
+		`{"pieces":{"stone":{"glyph":"a\nb"}}}`:                                   "not a short text mark",
+		`{"pieces":{"stone":{"edge_paint":"url(x)"}}}`:                            "edge paint",
+		`{"variants":{"g-big":{"pieces":{"stone":{"edge_paint":"red;x"}}}}}`:      `variant "g-big": piece "stone": edge paint`,
 		// A mark's paint is a value to draw with (ADR 0154).
 		`{"display":{"tints":{"hot":{"paint":"rgb(255 0 0 / 50%)"}}}}`:         "",
 		`{"display":{"tints":{"hot":{"paint":"url(https://example.com/x)"}}}}`: "not a value to draw with",
@@ -385,6 +393,44 @@ func TestCheckHoldsBadgeIcons(t *testing.T) {
 		{`{"badges": {"won": {}}}`, "has no icon"},
 	} {
 		if err := look.Check([]byte(c.web), "icons", games); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want an error saying %q", c.web, err, c.want)
+		}
+	}
+}
+
+// The picture in the list of games is a picture among the game's files, and
+// the family's alone.
+func TestCheckHoldsTheListPicture(t *testing.T) {
+	def := `{"id": "pics", "name": "Pictures",
+	  "board": {"generator": {"type": "grid", "width": 3, "height": 3, "adjacency": "orthogonal4", "labels": "algebraic"}},
+	  "seats": [{"seat": 1, "color": "black"}, {"seat": 2, "color": "white"}],
+	  "pieces": {"stone": {}}, "turn_order": {"type": "round-robin", "seats": [1, 2]},
+	  "actions": [{"id": "place", "type": "place", "source": "supply"}],
+	  "variants": [{"id": "pics-big", "name": "Bigger", "board": {"generator": {"type": "grid", "width": 4, "height": 4, "adjacency": "orthogonal4", "labels": "algebraic"}}}],
+	  "win_condition": {"type": "none"}}`
+	cat := catalog.NewCatalog()
+	files := fstest.MapFS{"list.png": {Data: []byte("\x89PNG")}, "rules.md": {Data: []byte("# Rules")}}
+	if err := cat.RegisterModule(catalog.Module{ID: "pics", Definition: []byte(def), Assets: files}); err != nil {
+		t.Fatal(err)
+	}
+	games := map[string]*catalog.CompiledGame{}
+	for _, id := range []string{"pics", "pics-big"} {
+		cg, ok := cat.Get(id)
+		if !ok {
+			t.Fatalf("no %s", id)
+		}
+		games[id] = cg
+	}
+	if err := look.Check([]byte(`{"picture": "list.png"}`), "pics", games); err != nil {
+		t.Errorf("a good picture: %v", err)
+	}
+	for _, c := range []struct{ web, want string }{
+		{`{"picture": "nowhere.png"}`, "nowhere.png"},
+		{`{"picture": "rules.md"}`, "has to be a PNG"},
+		{`{"picture": "../list.png"}`, "has to be a PNG"},
+		{`{"variants": {"pics-big": {"picture": "list.png"}}}`, "the family's"},
+	} {
+		if err := look.Check([]byte(c.web), "pics", games); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v, want an error saying %q", c.web, err, c.want)
 		}
 	}

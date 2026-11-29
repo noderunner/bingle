@@ -118,6 +118,40 @@ export function offBoard(info) {
 	return new Set(names.flatMap((name) => (b.regions || {})[name] || []));
 }
 
+// Pieces the look marks: a glyph printed on the shape, or its outline in a
+// paint of its own. Each is drawn as the shape it names under a name of its own
+// (markedShape), so everything that draws a piece by its shape draws the mark.
+const marked = new Map();
+// The name each mark was given, by its shape, glyph and paint.
+const markNames = new Map();
+
+/** The shape, glyph and edge paint a name markPiece gave stands for (marked-1), or undefined. */
+export function markedShape(name) {
+	return marked.get(name);
+}
+
+/** A piece of the look with its glyph and edge paint folded into its shape's name. */
+function markPiece(p) {
+	if (!p.glyph && !p.edge_paint) return p;
+	const mark = { shape: p.shape || "disc", glyph: p.glyph || "", edge: p.edge_paint || "" };
+	const key = JSON.stringify([mark.shape, mark.glyph, mark.edge]);
+	if (!markNames.has(key)) {
+		markNames.set(key, `marked-${markNames.size + 1}`);
+		marked.set(markNames.get(key), mark);
+	}
+	return { ...p, shape: markNames.get(key) };
+}
+
+/** The family's picture in the list of games, as an image, when the look names one (and null when not). */
+export function listPicture(info) {
+	if (!info || !info.picture) return null;
+	const img = document.createElement("img");
+	img.src = info.picture;
+	img.alt = "";
+	img.loading = "lazy";
+	return img;
+}
+
 /** info with the look laid over it. info itself is not changed. */
 export function applyLook(info, file) {
 	const look = resolveLook(file, info.id);
@@ -127,11 +161,13 @@ export function applyLook(info, file) {
 		out.seats = info.seats.map((s) => (look.seats[s.seat] ? { ...s, ...look.seats[s.seat] } : s));
 	}
 	if (look.pieces && info.pieces) {
-		out.pieces = info.pieces.map((p) => (look.pieces[p.type] ? { ...p, ...look.pieces[p.type] } : p));
+		out.pieces = info.pieces.map((p) => (look.pieces[p.type] ? markPiece({ ...p, ...look.pieces[p.type] }) : p));
 	}
 	if (look.board) out.board = { ...info.board, ...look.board };
 	// What the game's page script alone reads (the look's data).
 	if (look.data) out.pageData = look.data;
+	// The family's picture in the list of games, among its own files.
+	if (look.picture) out.picture = `/api/game-defs/${encodeURIComponent(info.family || info.id)}/assets/${encodeURI(look.picture)}`;
 	if (look.board && look.board.areas && info.board) out.board = { ...out.board, ...areaBoard(info.board, look.board.areas) };
 	if (look.display) {
 		const display = { ...(info.display || {}) };

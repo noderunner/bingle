@@ -588,3 +588,7 @@ folder. To drop both removes the pack loader and `BINGLE_PACKS` too, and marks t
   server running a private build may fetch the art of its games, signed in or not. The checks of a client's folder
   moved out of `internal/pack` into `internal/clientfiles`, unchanged, so a module can offer an embedded folder
   (`clientfiles.FromFS`) held to the same limits, kinds and names as a pack's. The overlay's games embed theirs.
+- 2026-11-28, **Hive becomes a pack** (#411): the maintainer asked for it, so a second game moves after all. Its
+  games start afresh as `pack-hive-<version>` (no old ids are mapped), it gets a search state of its own as Zèrtz
+  did, and a pack's look gains what Hive's page script drew: a piece's `glyph` and `edge_paint` on any shape, a
+  `hex` shape, and the family's `picture` in the list of games.
