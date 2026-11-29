@@ -1,0 +1,12 @@
+# How the web page draws Tumbleweed (ADR 0124). The rules are in the definition; nothing
+# here changes them, and other clients draw the game their own way.
+board:
+  stacks: count
+pieces:
+  token: {shape: disc}
+display:
+  no_hands: true
+  tints:
+    last: {paint: '#c8dfa8'}
+    red-sees: {paint: '#f3d2c8'}
+    white-sees: {paint: '#eceae2'}

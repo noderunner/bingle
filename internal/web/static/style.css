@@ -518,6 +518,8 @@ dialog ul { padding-inline-start: 1.2rem; }
 .path-badge { fill: var(--accent); }
 .path-badge-text { fill: var(--accent-ink); font: 800 14px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .height-badge { fill: rgba(0, 0, 0, 0.72); }
+/* A stack drawn as its top piece with its height on it (a look's board.stacks: count). */
+.stack-count { fill: #1d1b18; stroke: #fff; stroke-width: 3px; paint-order: stroke; font-family: system-ui, sans-serif; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .height-badge-text { fill: #fff; font: 800 13px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .piece-body { stroke-width: 3; stroke-linejoin: round; }
 .piece-detail { fill: none; stroke-width: 2.5; stroke-linecap: round; }

@@ -935,7 +935,8 @@ pieces:
   red: {shape: disc}           # disc, square, flat, wall, cap, ring, diamond, triangle, cross, hex
   hoop: {shape: ring, holds: [red]}  # a red on a hoop is drawn in it, not as a pile
   queen: {shape: hex, glyph: 🐝, edge_paint: '#e0a800'}  # a mark printed on it, and its outline's paint
-board: {style: points, borders: {top: white}}   # art: guide/board.webp, a picture of the printed board
+board: {style: points, borders: {top: white}}   # stacks: count draws a stack as its top piece with its height
+                               # on it (Tumbleweed), not as a pile; art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
 # Regions drawn off the board: hidden ones are left out, and the supply's are rows of a card.
 #   board:

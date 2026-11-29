@@ -2,6 +2,14 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.163.0 - 2026-11-28
+
+### Bingle Core 0.163.0
+- Um jogo pode mostrar cada pilha como uma única peça com sua altura
+
+### Tumbleweed 0.1.0
+- Novo jogo: Tumbleweed, de Mike Zapawa
+
 ## 0.162.0 - 2026-11-28
 
 ### Bingle Core 0.162.0
