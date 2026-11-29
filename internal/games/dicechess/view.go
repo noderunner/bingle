@@ -107,9 +107,13 @@ func buildView(st *state.BoardState, d *Data) *View {
 		v.Prompt = "A draw: no capture and no pawn move in the last moves"
 		return v
 	}
-	name := sideLabel[d.Turn]
+	side, ok := sideOfSeat(d.Turn)
+	if !ok {
+		return v
+	}
+	name := sideLabel[side]
 	free := dieFree(d)
-	moves := decode(st).moves(uint8(d.Turn), free)
+	moves := decode(st).moves(side, free)
 	var kinds []string
 	for k := kPawn; k <= kKing; k++ {
 		if free[k] > 0 {

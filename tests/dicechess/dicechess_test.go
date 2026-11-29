@@ -638,3 +638,86 @@ func TestBots_EachPlaysALegalSelection(t *testing.T) {
 		t.Logf("%s: %s in %v", id, state.FormatMove(g, mv), time.Since(start).Round(time.Millisecond))
 	}
 }
+
+// The notation help's example is a whole first turn, played as one impulse.
+func TestNotation_TheExampleIsAWholeTurn(t *testing.T) {
+	g := game(t)
+	info, ok := state.DescribeRuleset(g)
+	if !ok {
+		t.Fatal("no description")
+	}
+	var example string
+	for _, line := range info.NotationHelp {
+		if _, rest, found := strings.Cut(line, "Example of a legal first turn: '"); found {
+			example = strings.TrimSuffix(rest, "'.")
+		}
+	}
+	if example == "" {
+		t.Fatalf("no example in %v", info.NotationHelp)
+	}
+	sels, err := state.ParseImpulse(g, example)
+	if err != nil {
+		t.Fatalf("%s: %v", example, err)
+	}
+	st, _ := state.InitialStateSeeded(g, 1)
+	if _, err := state.ApplyImpulse(g, st, white, sels); err != nil {
+		t.Errorf("%s is not a whole first turn: %v", example, err)
+	}
+	t.Log(example)
+}
+
+// Nothing out of range is acted on: a square off the board, a rank that
+// would wrap round in a byte (300 is 44, 268 is 12), a seat that is not
+// White's or Black's (258 is 2 in a byte), a die that is not 1 to 6.
+func TestOutOfRange_IsRefusedNotWrapped(t *testing.T) {
+	g := game(t)
+	st := build(t, g, white, []int{2, 4, 4, 6}, "wNb1 wRa1 bKl12 wKf1")
+	for _, sel := range []state.Selection{
+		{Action: "move", Piece: "knight", From: "b1", To: "c300"},
+		{Action: "move", Piece: "knight", From: "b1", To: "c268"},
+		{Action: "move", Piece: "rook", From: "a1", To: "a300"},
+		{Action: "move", Piece: "rook", From: "a1", To: "a268"},
+		{Action: "move", Piece: "rook", From: "a257", To: "a2"},
+		{Action: "move", Piece: "rook", From: "a1", To: "m1"},
+		{Action: "move", Piece: "rook", From: "a1", To: "a0"},
+	} {
+		if _, err := state.Apply(g, st, white, sel); err == nil {
+			t.Errorf("%s-%s is played", sel.From, sel.To)
+		}
+	}
+	for _, text := range []string{"Nb1-c300", "Nb1-c268", "Ra1-a300", "Ra1-a13"} {
+		if mv, err := state.ParseMove(g, text); err == nil {
+			if _, err := state.Apply(g, st, white, mv); err == nil {
+				t.Errorf("%s is played", text)
+			}
+		}
+	}
+	rs, _ := state.RulesetOf(g)
+	for _, seat := range []int{0, 3, 257, 258, -1, -255} {
+		if got := rs.Legal(g, st, seat); got != nil {
+			t.Errorf("seat %d has selections: %v", seat, got)
+		}
+		if _, err := rs.Apply(g, st, seat, state.Selection{Action: "move", Piece: "rook", From: "a1", To: "a2"}); err == nil {
+			t.Errorf("seat %d moves White's rook", seat)
+		}
+	}
+	// A position whose dice, turn or winner are out of range is not valid.
+	for _, ext := range []*dicechess.Data{
+		{Turn: white, Dice: []dicechess.Die{{Value: 7}, {Value: 1}, {Value: 1}, {Value: 1}}},
+		{Turn: white, Dice: []dicechess.Die{{Value: 262}, {Value: 1}, {Value: 1}, {Value: 1}}},
+		{Turn: 258, Dice: []dicechess.Die{{Value: 1}, {Value: 1}, {Value: 1}, {Value: 1}}},
+		{Turn: 0, Winner: 258},
+	} {
+		bad := st.Clone()
+		bad.SetExt(ext)
+		if err := state.Validate(g, bad); err == nil {
+			t.Errorf("%+v is valid", ext)
+		}
+	}
+	bad := state.NewBoardState()
+	bad.Set("a300", state.Occupant{Piece: "rook", Color: "white"})
+	bad.SetExt(&dicechess.Data{Turn: white, Dice: []dicechess.Die{{Value: 4}, {Value: 4}, {Value: 4}, {Value: 4}}})
+	if err := state.Validate(g, bad); err == nil {
+		t.Error("a rook on a300 is valid")
+	}
+}

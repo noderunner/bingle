@@ -228,9 +228,9 @@ var doneSelection = state.Selection{Action: actDone}
 
 // legal lists seat's selections in d: every move for a die still unused,
 // then the end of the turn unless a pawn's die must still be used.
-func (p *pos) legal(d *Data, seat int) []state.Selection {
+func (p *pos) legal(d *Data, side uint8) []state.Selection {
 	free := dieFree(d)
-	moves := p.moves(uint8(seat), free)
+	moves := p.moves(side, free)
 	out := make([]state.Selection, 0, len(moves)+1)
 	for _, m := range moves {
 		out = append(out, m.selection())
@@ -333,8 +333,8 @@ func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) er
 	if err != nil {
 		return err
 	}
-	if d.Turn < 0 || d.Turn > 2 {
-		return fmt.Errorf("dicechess: bad turn %d", d.Turn)
+	if d.Turn < 0 || d.Turn > 2 || d.Winner < 0 || d.Winner > 2 {
+		return fmt.Errorf("dicechess: bad turn %d or winner %d", d.Turn, d.Winner)
 	}
 	if d.Turn != 0 {
 		if len(d.Dice) != Dice {
@@ -361,10 +361,11 @@ func (rs *Ruleset) Validate(game *catalog.CompiledGame, st *state.BoardState) er
 // Legal lists seat's selections.
 func (rs *Ruleset) Legal(game *catalog.CompiledGame, st *state.BoardState, seat int) []state.Selection {
 	d, err := dataOf(st)
-	if err != nil || d.Turn == 0 || seat != d.Turn {
+	side, ok := sideOfSeat(seat)
+	if err != nil || !ok || seat != d.Turn {
 		return nil
 	}
-	return decode(st).legal(d, seat)
+	return decode(st).legal(d, side)
 }
 
 // Apply plays one selection: a piece's move for one of the dice, or the end
@@ -378,12 +379,16 @@ func (rs *Ruleset) Apply(game *catalog.CompiledGame, st *state.BoardState, seat 
 	if d.Turn == 0 {
 		return nil, fmt.Errorf("dicechess: the game is over")
 	}
+	side, ok := sideOfSeat(seat)
+	if !ok {
+		return nil, fmt.Errorf("dicechess: there is no seat %d", seat)
+	}
 	if seat != d.Turn {
 		return nil, fmt.Errorf("dicechess: it is %s's turn", sideLabel[d.Turn])
 	}
 	p := decode(st)
 	free := dieFree(d)
-	moves := p.moves(uint8(seat), free)
+	moves := p.moves(side, free)
 	nd := d.clone()
 	ns := st.Clone()
 	ns.SetPly(st.Ply() + 1)
@@ -424,7 +429,7 @@ func (rs *Ruleset) Apply(game *catalog.CompiledGame, st *state.BoardState, seat 
 		becomes = m.promo
 	}
 	taken := p.b[m.to]
-	p.b[m.to] = pc{kind: becomes, side: uint8(seat)}
+	p.b[m.to] = pc{kind: becomes, side: side}
 	p.b[m.from] = pc{}
 	ns.Remove(names[m.from])
 	ns.Set(names[m.to], state.Occupant{Piece: kindName[becomes], Color: sideColor[seat]})
@@ -439,7 +444,7 @@ func (rs *Ruleset) Apply(game *catalog.CompiledGame, st *state.BoardState, seat 
 	case taken.kind == kKing && p.kings(taken.side) == 0:
 		// The last king is taken: the game ends at once, whatever dice are left.
 		nd.Turn, nd.Winner, nd.Reason = 0, seat, "kings"
-	case len(p.moves(uint8(seat), dieFree(nd))) == 0:
+	case len(p.moves(side, dieFree(nd))) == 0:
 		nd.endTurn(seat)
 	}
 	return rs.finish(game, ns, nd, seat, res), nil

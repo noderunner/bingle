@@ -81,6 +81,32 @@ func (rs *Ruleset) Gestures(game *catalog.CompiledGame, mv state.Selection) []st
 	return out
 }
 
+// exampleTurn is a whole first turn from the start of seed 1: the first
+// selection offered each time, until the turn ends.
+func (rs *Ruleset) exampleTurn(game *catalog.CompiledGame) string {
+	st, err := rs.Start(game, 1)
+	if err != nil {
+		return ""
+	}
+	var parts []string
+	for range Dice + 1 {
+		moves := rs.Legal(game, st, white)
+		if len(moves) == 0 {
+			break
+		}
+		res, err := rs.Apply(game, st, white, moves[0])
+		if err != nil {
+			return ""
+		}
+		parts = append(parts, res.Notation)
+		if res.NextImpulseSeat != white || res.GameEnded {
+			return strings.Join(parts, "; ")
+		}
+		st = res.NewState
+	}
+	return ""
+}
+
 // Describe labels the decisions for clients.
 func (rs *Ruleset) Describe(game *catalog.CompiledGame) state.RulesetInfo {
 	info := state.RulesetInfo{
@@ -95,6 +121,9 @@ func (rs *Ruleset) Describe(game *catalog.CompiledGame) state.RulesetInfo {
 			"Pieces: K king, Q queen, R rook, B bishop, N knight.",
 		},
 		Actions: []state.RulesetAction{{ID: actDone, Label: "End turn", Hint: "Leave the dice that are left unused."}},
+	}
+	if turn := rs.exampleTurn(game); turn != "" {
+		info.NotationHelp = append(info.NotationHelp, "Example of a legal first turn: '"+turn+"'.")
 	}
 	for _, k := range promoKinds {
 		info.Actions = append(info.Actions, state.RulesetAction{

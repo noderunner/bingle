@@ -70,6 +70,19 @@ func sideOf(color string) uint8 {
 
 func other(seat int) int { return 3 - seat }
 
+// sideOfSeat is the side seat plays, and false for any number that is not
+// White's or Black's seat. Every seat number that reaches the board goes
+// through it, so none is narrowed to a side unchecked.
+func sideOfSeat(seat int) (uint8, bool) {
+	switch seat {
+	case white:
+		return white, true
+	case black:
+		return black, true
+	}
+	return 0, false
+}
+
 // cellName is a square's name: a file a–l and a rank 1–12.
 func cellName(g int) string {
 	return string(rune('a'+g%size)) + strconv.Itoa(g/size+1)
@@ -80,11 +93,11 @@ func cellOf(s string) (int, bool) {
 	if len(s) < 2 || len(s) > 3 || s[0] < 'a' || s[0] >= 'a'+size {
 		return 0, false
 	}
-	r, err := strconv.Atoi(s[1:])
+	r, err := strconv.ParseUint(s[1:], 10, 8)
 	if err != nil || r < 1 || r > size || s[1] == '0' {
 		return 0, false
 	}
-	return (r-1)*size + int(s[0]-'a'), true
+	return int(r-1)*size + int(s[0]-'a'), true
 }
 
 // Die is one of the four dice of the turn: its number (1 pawn, 2 knight, 3
