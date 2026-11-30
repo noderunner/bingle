@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | 게임 | Same word as game (one played): 한국어는 게임 종류와 한 판을 모두 '게임'이라 한다. |
 | game (one played) | 게임 | Same word as game (a kind): 한국어는 게임 종류와 한 판을 모두 '게임'이라 한다. |
 | room | 방 | 게임의 코드. |
+| seat code | 자리 코드 |  |
 | lobby | 로비 |  |
 | seat | 자리 |  |
 | bot | 봇 |  |

@@ -573,13 +573,14 @@ func TestFriends_ASeatKeptAtAnOpenTable(t *testing.T) {
 	}
 }
 
-// An invite-only game is on nobody's list, but its link works.
+// An invite-only game is on nobody's list, but its link and its seat code work (ADR 0173).
 func TestFriends_InviteOnlyIsOnNoList(t *testing.T) {
 	a, base := membersServer(t)
 	ana, bob, dan := member(t, a, base, "ana"), member(t, a, base, "bob"), member(t, a, base, "dan")
 	befriend(t, ana, bob, "bob", "ana")
 	var created struct {
 		RoomCode string `json:"room_code"`
+		SeatCode string `json:"seat_code"`
 	}
 	if code := ana.do("POST", "/api/games", map[string]any{"game_def_id": "tic-tac-toe", "player_name": "Ana", "invite_only": true}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
@@ -592,7 +593,7 @@ func TestFriends_InviteOnlyIsOnNoList(t *testing.T) {
 			}
 		}
 	}
-	// An invitation brings a friend, and a link anybody.
+	// An invitation brings a friend, and a link with its seat code anybody.
 	if code := friendPost(ana, "invite", map[string]any{"handle": "bob", "room": room}); code != 200 {
 		t.Errorf("Ana invites Bob: %d", code)
 	}
@@ -605,8 +606,11 @@ func TestFriends_InviteOnlyIsOnNoList(t *testing.T) {
 	if code := dan.do("GET", "/api/games/"+room, nil, &seen); code != 200 || !seen.InviteOnly {
 		t.Errorf("the link: %d %+v", code, seen)
 	}
-	if code := dan.do("POST", "/api/games/"+room+"/join", map[string]any{"player_name": "Dan"}, nil); code != 200 {
-		t.Errorf("Dan comes by the link: %d", code)
+	if code := dan.do("POST", "/api/games/"+room+"/join", map[string]any{"player_name": "Dan"}, nil); code != 403 {
+		t.Errorf("Dan sits by the link alone: %d, want 403", code)
+	}
+	if code := dan.do("POST", "/api/games/"+room+"/join", map[string]any{"player_name": "Dan", "seat_code": created.SeatCode}, nil); code != 200 {
+		t.Errorf("Dan comes by the link and the code: %d", code)
 	}
 }
 

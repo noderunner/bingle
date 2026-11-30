@@ -223,29 +223,40 @@ func (s *Store) GameInvites(ctx context.Context, to int64) ([]GameInvite, error)
 	return out, rows.Err()
 }
 
-// GameAccess says who may find a game: what its creator chose.
+// GameAccess says who may find a game: what its creator chose. SeatCode is what anybody not
+// invited gives to take an open seat in an invite-only game (ADR 0173), "" when none is needed.
 type GameAccess struct {
 	InviteOnly     bool
 	CreatorAccount int64
+	SeatCode       string
 }
 
 // SetGameAccess stores who may find a game.
 func (s *Store) SetGameAccess(ctx context.Context, gameID int64, a GameAccess) error {
 	_, err := s.exec(ctx, "SetGameAccess",
-		`INSERT INTO game_access (game_id, invite_only, creator_account) VALUES (?, ?, ?)
-		 ON CONFLICT (game_id) DO UPDATE SET invite_only = excluded.invite_only, creator_account = excluded.creator_account`,
-		gameID, a.InviteOnly, a.CreatorAccount)
+		`INSERT INTO game_access (game_id, invite_only, creator_account, seat_code) VALUES (?, ?, ?, ?)
+		 ON CONFLICT (game_id) DO UPDATE SET invite_only = excluded.invite_only, creator_account = excluded.creator_account,
+		 seat_code = excluded.seat_code`,
+		gameID, a.InviteOnly, a.CreatorAccount, a.SeatCode)
 	return err
 }
 
 // GameAccessOf reads who may find a game; with no row, anybody.
 func (s *Store) GameAccessOf(ctx context.Context, gameID int64) (GameAccess, error) {
 	var a GameAccess
-	err := s.queryRow(ctx, "GameAccessOf", `SELECT invite_only, creator_account FROM game_access WHERE game_id = ?`, gameID).Scan(&a.InviteOnly, &a.CreatorAccount)
+	err := s.queryRow(ctx, "GameAccessOf", `SELECT invite_only, creator_account, seat_code FROM game_access WHERE game_id = ?`, gameID).
+		Scan(&a.InviteOnly, &a.CreatorAccount, &a.SeatCode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return GameAccess{}, nil
 	}
 	return a, err
+}
+
+// InvitedTo reports whether an account has been invited to a game, whatever it answered.
+func (s *Store) InvitedTo(ctx context.Context, gameID, account int64) (bool, error) {
+	var n int
+	err := s.queryRow(ctx, "InvitedTo", `SELECT COUNT(*) FROM game_invites WHERE game_id = ? AND to_account = ?`, gameID, account).Scan(&n)
+	return n > 0, err
 }
 
 // SeatReservation is a seat kept for one account.

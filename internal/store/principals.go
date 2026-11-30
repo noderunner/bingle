@@ -77,6 +77,13 @@ func (s *Store) SetGameOwner(ctx context.Context, gameID int64, principalID stri
 	return err
 }
 
+// GameOwner returns the principal that made a game, "" when an anonymous client did.
+func (s *Store) GameOwner(ctx context.Context, gameID int64) (string, error) {
+	var id string
+	err := s.queryRow(ctx, "GameOwner", `SELECT owner_principal_id FROM games WHERE id = ?`, gameID).Scan(&id)
+	return id, err
+}
+
 // TourSeen reports whether the principal has skipped or finished the welcome
 // tour (ADR 0139). An unknown principal has not.
 func (s *Store) TourSeen(ctx context.Context, id string) (bool, error) {

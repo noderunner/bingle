@@ -221,7 +221,8 @@ export function installTopbar({ onRows = () => {}, manageTitle = true } = {}) {
 			const game = await api.game(code);
 			const seats = game.seats || [];
 			const mine = seats.some((s) => s.name && s.name.toLowerCase() === name.toLowerCase());
-			const free = seats.some((s) => !s.name && !(game.reservations || []).some((r) => r.seat === s.seat && !r.yours));
+			// An invite-only game that wants a seat code asks for it on its own page (ADR 0173).
+			const free = !game.seat_code_needed && seats.some((s) => !s.name && !(game.reservations || []).some((r) => r.seat === s.seat && !r.yours));
 			if (!mine && !free) {
 				await api.join(code, name, "spectator");
 			} else {

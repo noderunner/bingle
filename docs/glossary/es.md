@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | juego | El juego en sí (Tak); no la partida. |
 | game (one played) | partida | Una partida jugada; no el juego. |
 | room | sala | Same word as lobby: el código de una partida, y la sala de espera. |
+| seat code | código de asiento |  |
 | lobby | sala | Same word as room: la sala de espera de una partida. |
 | seat | asiento |  |
 | bot | bot |  |

@@ -13,6 +13,7 @@ Languages: [Español](es.md), [Français](fr.md), [Deutsch](de.md), [Português 
 | game (a kind) | `rating.game` | A kind of game: Tak, Hex, a variant of one. |
 | game (one played) | `batch.col_game` | One game played at a table, from its lobby to its end. |
 | room | `lobby.room` | A game's address: its room code, which a link or a friend's invitation carries. |
+| seat code | `lobby.seat_code` | Six digits that let somebody who was not invited take an open seat in an invite-only game (ADR 0173). |
 | lobby | `games.in_lobby` | Where a game waits for its players to take their seats before it starts. |
 | seat | `game.seat_n` | A place at a game's table, which a player, a bot or nobody holds: its turn in the order, its clock, its result (ADR 0154). |
 | bot | `game.bot` | A program that plays a seat. |

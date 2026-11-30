@@ -242,8 +242,8 @@ export const api = {
 	importGame: (body) => call("/api/games/import", { method: "POST", body }),
 	botMatch: (body) => call("/api/bot-matches", { method: "POST", body }),
 	game: (code) => call(`/api/games/${enc(code)}`),
-	join: (code, name, role = "player", seat) =>
-		call(`/api/games/${enc(code)}/join`, { method: "POST", body: { player_name: name, role, seat: seat || undefined } }),
+	join: (code, name, role = "player", seat, seatCode) =>
+		call(`/api/games/${enc(code)}/join`, { method: "POST", body: { player_name: name, role, seat: seat || undefined, seat_code: seatCode || undefined } }),
 	addBot: (code, name, bot, seat) =>
 		call(`/api/games/${enc(code)}/bots`, { method: "POST", body: { player_name: name, bot, seat: seat || undefined } }),
 	config: () => call("/api/config"),

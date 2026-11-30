@@ -1278,6 +1278,10 @@ dialog.help-dialog li { margin: 0.35rem 0; }
 .lobby-head h2 { margin: 0; flex: 1 1 12rem; }
 .lobby-invite { margin: 0.9rem 0 0.4rem; }
 .lobby-invite .share-row { margin-top: 0.3rem; }
+.lobby-invite .share-row + label { display: block; margin-block-start: 0.6rem; }
+.seat-code { font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
+.seat-code::placeholder { letter-spacing: normal; }
+.share-row input.seat-code { flex: 0 1 8rem; }
 .lobby-seats { list-style: none; margin: 0.8rem 0 0.4rem; padding: 0; display: grid; gap: 0.45rem; }
 .lobby-seat {
 	display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.5rem 0.7rem;
@@ -1293,6 +1297,7 @@ dialog.help-dialog li { margin: 0.35rem 0; }
 .lobby-bot-select { max-width: 9rem; }
 .lobby-join { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; align-items: center; }
 .lobby-join input { flex: 1 1 10rem; }
+.lobby-join input.seat-code { flex: 0 1 8rem; }
 .lobby-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.9rem; }
 .lobby-foot .grow { flex: 1; }
 .lobby-settings { margin: 0.7rem 0 0; }

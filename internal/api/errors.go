@@ -50,8 +50,10 @@ func statusForError(err error) int {
 		return http.StatusForbidden
 	case errors.Is(err, session.ErrNotScheduled):
 		return http.StatusConflict
-	case errors.Is(err, session.ErrSeatReserved), errors.Is(err, session.ErrBadReservation):
+	case errors.Is(err, session.ErrSeatReserved), errors.Is(err, session.ErrBadReservation), errors.Is(err, session.ErrSeatCode):
 		return http.StatusForbidden
+	case errors.Is(err, session.ErrSeatCodeTries):
+		return http.StatusTooManyRequests
 	case errors.Is(err, session.ErrFriendExists), errors.Is(err, session.ErrFriendLimit), errors.Is(err, session.ErrBlocking), errors.Is(err, session.ErrAlreadyRemoved):
 		return http.StatusConflict
 	case errors.Is(err, session.ErrFriendLater):

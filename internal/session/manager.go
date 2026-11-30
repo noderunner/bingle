@@ -73,6 +73,7 @@ type Manager struct {
 	connTimes   ConnectionTimes        // how those sockets are watched
 	rtWarned    realTimeWarned         // the real-time warnings already given (see realtime.go)
 	kicks       kickVotes              // the votes to replace a player (see takeover.go)
+	seatCodes   seatCodeTries          // the wrong seat codes given for each game (see seatcode.go)
 	presence    *presence.Presence     // who is here, their calls and each game's voice chat
 	notify      *notifier              // email notifications (nil when not set up; see EnableNotify)
 	translation *chatTranslation       // chat in each reader's language (nil when not set up; see EnableTranslate)

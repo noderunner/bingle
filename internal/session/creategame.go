@@ -49,6 +49,9 @@ type gameBeingMade struct {
 	// insertGame
 	game   store.Game
 	player store.Player
+
+	// saveAccess
+	seatCode string
 }
 
 // CreateGameWithOptions is CreateGame with a choice of seat and an optional
@@ -97,6 +100,7 @@ func (m *Manager) CreateGameWithOptions(ctx context.Context, opts CreateOptions)
 		Seat:     ng.player.Seat,
 		Color:    ng.player.Color,
 		Status:   ng.game.Status,
+		SeatCode: ng.seatCode,
 	}
 	if len(compiled.Definition.Seats) == 1 {
 		return m.startForOne(ctx, ng, result)
@@ -323,9 +327,11 @@ func (m *Manager) insertGame(ctx context.Context, opts CreateOptions, ng *gameBe
 // and the creator's seat.
 func (m *Manager) saveAccess(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
 	reserved, scheduled, game, player := ng.reserved, ng.scheduled, ng.game, ng.player
-	if err := m.saveGameAccess(ctx, game.ID, opts, reserved); err != nil {
+	seatCode, err := m.saveGameAccess(ctx, game.ID, opts, reserved)
+	if err != nil {
 		return err
 	}
+	ng.seatCode = seatCode
 	if opts.Schedule != nil {
 		if err := m.saveSchedule(ctx, game, opts.Schedule, scheduled); err != nil {
 			return err

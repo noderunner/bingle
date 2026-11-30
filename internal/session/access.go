@@ -71,34 +71,43 @@ func (m *Manager) checkReservations(ctx context.Context, opts CreateOptions, tak
 	return out, nil
 }
 
-// saveGameAccess records what the creator chose, and invites each friend a seat is kept for.
-func (m *Manager) saveGameAccess(ctx context.Context, gameID int64, opts CreateOptions, reserved map[int]store.Account) error {
+// saveGameAccess records what the creator chose, and invites each friend a seat is kept for. It
+// returns the seat code of an invite-only game.
+func (m *Manager) saveGameAccess(ctx context.Context, gameID int64, opts CreateOptions, reserved map[int]store.Account) (string, error) {
 	if !opts.InviteOnly && len(reserved) == 0 {
-		return nil
+		return "", nil
 	}
 	me := viewerAccount(ctx)
-	if err := m.store.SetGameAccess(ctx, gameID, store.GameAccess{InviteOnly: opts.InviteOnly, CreatorAccount: me}); err != nil {
-		return err
+	access := store.GameAccess{InviteOnly: opts.InviteOnly, CreatorAccount: me}
+	if opts.InviteOnly {
+		code, err := newSeatCode()
+		if err != nil {
+			return "", err
+		}
+		access.SeatCode = code
+	}
+	if err := m.store.SetGameAccess(ctx, gameID, access); err != nil {
+		return "", err
 	}
 	now := m.now().UTC()
 	for seat, other := range reserved {
 		if err := m.store.ReserveSeat(ctx, gameID, seat, other.ID); err != nil {
-			return err
+			return "", err
 		}
 		// The seat is kept all the same for somebody who takes no invitations: it is only not said.
 		settings, err := m.store.FriendSettings(ctx, other.ID)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if !settings.AcceptInvites {
 			continue
 		}
 		if err := m.store.AddGameInvite(ctx, gameID, other.ID, me, now); err != nil {
-			return err
+			return "", err
 		}
 		m.tellFriends(other.PrincipalID)
 	}
-	return nil
+	return access.SeatCode, nil
 }
 
 // reservedFor maps the kept seats of a game to their accounts.
@@ -122,26 +131,47 @@ func mayHaveSeat(ctx context.Context, reserved map[int]int64, seat int) error {
 	return nil
 }
 
-// GameReservations lists the kept seats of a game, as the one asking sees them.
-func (m *Manager) GameReservations(ctx context.Context, room string) ([]GameReservation, bool, error) {
+// GameAccessView is who a game is for, as the one asking sees it: the seats kept for friends, and
+// whether it is invite only. SeatCode is shown to its creator alone, and SeatCodeNeeded says the
+// one asking must give it to take an open seat (ADR 0173).
+type GameAccessView struct {
+	Reservations   []GameReservation
+	InviteOnly     bool
+	SeatCode       string
+	SeatCodeNeeded bool
+}
+
+// GameAccess says who a game is for, as the one asking sees it.
+func (m *Manager) GameAccess(ctx context.Context, room string) (GameAccessView, error) {
 	game, err := m.store.GetGame(ctx, canonRoom(room))
 	if err != nil {
-		return nil, false, err
+		return GameAccessView{}, err
 	}
 	access, err := m.store.GameAccessOf(ctx, game.ID)
 	if err != nil {
-		return nil, false, err
+		return GameAccessView{}, err
 	}
 	rows, err := m.store.SeatReservations(ctx, game.ID)
 	if err != nil {
-		return nil, false, err
+		return GameAccessView{}, err
 	}
 	me := viewerAccount(ctx)
-	out := make([]GameReservation, 0, len(rows))
+	out := GameAccessView{InviteOnly: access.InviteOnly, Reservations: make([]GameReservation, 0, len(rows))}
+	reserved := make(map[int]int64, len(rows))
 	for _, r := range rows {
-		out = append(out, GameReservation{Seat: r.Seat, Handle: r.Handle, Yours: me != 0 && r.AccountID == me})
+		out.Reservations = append(out.Reservations, GameReservation{Seat: r.Seat, Handle: r.Handle, Yours: me != 0 && r.AccountID == me})
+		reserved[r.Seat] = r.AccountID
 	}
-	return out, access.InviteOnly, nil
+	if access.SeatCode == "" {
+		return out, nil
+	}
+	if out.SeatCodeNeeded, err = m.needsSeatCode(ctx, game.ID, access, reserved); err != nil {
+		return GameAccessView{}, err
+	}
+	if m.isCreator(ctx, game.ID, access) {
+		out.SeatCode = access.SeatCode
+	}
+	return out, nil
 }
 
 // ReleaseSeat lets the host give up a seat kept for a friend who is not sitting there.

@@ -258,7 +258,7 @@ that account.
 | `POST /bot-matches` | `{game_def_id, bot_a, bot_b, delay_ms?}`: a two-player room where two built-in bots (`bot_a` seat 1, `bot_b` seat 2, ids from `GET /bots`) play each other at a watchable pace (`delay_ms` between moves, default 700, kept within 150 ms – 10 s); open it as a spectator (`/games/{code}/join` with role spectator, or the WebSocket). Stops when the game ends, after 2 minutes with nobody watching, or at the move cap; at most 12 run at once | `{room_code, status}` |
 | `POST /games/import` | `{text, game_def_id?, player1?, player2?}`: load a PTN document or a plain move list into a new room (full history; the rules engine validates every move, an illegal one is reported by number; a `[TPS]` header sets the start) | `{room_code, game_def_id, status, moves, players}` |
 | `GET /games/{code}` | | `{game_def_id, status, seats[{seat,color,name,label,bot}], impulse_seat, move_seq, winner_seat, drawn_seats?, all_lost?, end_reason, end_detail, move_time_seconds, clock?, impulse_deadline, server_time, draw_offer_seat, start_state?, start_impulse_seat?, seed?, start_chosen?, lobby?, host_seat?, invite_url}` |
-| `POST /games/{code}/join` | `{player_name, role: player\|spectator, seat?}`: `seat` asks for a particular open seat (`409` if taken); a player already seated keeps theirs | `{role, seat, color, status}` |
+| `POST /games/{code}/join` | `{player_name, role: player\|spectator, seat?, seat_code?}`: `seat` asks for a particular open seat (`409` if taken); a player already seated keeps theirs; `seat_code` is an invite-only game's (see *Seat codes*) | `{role, seat, color, status}` |
 | `POST /games/{code}/bots` | `{player_name, bot, seat?}`: a seated player fills the lowest open seat (or `seat`) of a **waiting** game with a built-in bot, named after the seat's faction/color and its kind (`Black Goat (MCTS)`); a game without a lobby starts when the last seat fills | `{seat, name, color, bot, status}`; `403` not seated, `409` full or already started |
 | `POST /games/{code}/start` | `{player_name}`: the **host** begins a game waiting in its lobby; every seat must be filled | `{status, lobby, host_seat, move_seq, impulse_seat}`; `403` not the host, `409` seats open / already started |
 | `POST /games/{code}/seat` | `{player_name, seat}`: before the game starts, move to an open seat | as `start`; `409` seat taken |
@@ -431,6 +431,13 @@ games, and friends-only games (`friends_only`, all seats held or kept) only to t
 (`reserved_for_you`). `open_seats` counts the seats this viewer could take. `GET /games/{code}` has `reservations` and `invite_only`. Taking a
 seat kept for somebody else is a `403`. `POST /games/{code}/release` with a `seat` is the host giving one up.
 
+**Seat codes** ([ADR 0173](decisions/0173-an-invite-only-game-has-a-seat-code.md)). An invite-only game has a `seat_code` of six digits,
+which `POST /games` returns and `GET /games/{code}` sends to its creator alone. Taking an open seat there (`POST /games/{code}/join`, the
+WebSocket, MCP's `join_game`) needs it as `seat_code`, except for the creator and the accounts invited to the game (a kept seat, or an
+invitation from the friends list or a schedule); `GET /games/{code}` says `seat_code_needed` to whoever must give it. Spaces in it are
+ignored. A missing or wrong code is a `403`, and after five wrong codes in 15 minutes the game takes none, not even the right one, with
+`429` until the window has passed. Watching and coming back to one's own seat need no code.
+
 **Scheduled games** ([ADR 0109](decisions/0109-scheduled-games.md)), for accounts and real-time games. `POST /games` takes `schedule`: `at` (RFC 3339) or `slots`
 (up to 20), within 30 days, and `invite`, a list of exact handles. `GET /games/{code}` then has `schedule` (`status`: `scheduled`, `polling`, `no_agreement`, `started`,
 `closed`; `start_at`, `decide_by`, `people`, `slots`). `POST /games/{code}/schedule/vote` takes `slot` and `on`; `/decide`, `/slots` and `/cancel` are its creator's.
@@ -516,7 +523,7 @@ that appear as buttons.
 | `GET /games/{code}/observe?player_name=` | decision context: `board_text`, `tps`, `state`, `legal_moves` (when it is your turn), `last_move`, `done`, `result`, `reward` (+1/−1/0), `seconds_left` |
 | `GET /games/{code}/export` | game record: moves + notation, initial/final state, result; `?format=ptn` for a PTN document (Tak) |
 
-## WebSocket `GET /ws/{code}?name=NAME&role=player|spectator[&only=voice]`
+## WebSocket `GET /ws/{code}?name=NAME&role=player|spectator[&only=voice][&seat_code=CODE]`
 
 Server-push only. With `only=voice` the socket belongs to a **voice call**, not to a page: it
 carries just `joined` and the `voice` and `rtc` events (below), is the only one that receives `rtc`, and does
@@ -554,7 +561,7 @@ flags.
 
 A client that misses events can always re-read `GET /games/{code}` and
 `/state`. Joining over the socket as a `player` with an unknown name takes an
-open seat (same rules as `POST …/join`).
+open seat (same rules as `POST …/join`, with an invite-only game's `seat_code` in the query).
 
 ## MCP
 

@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | اللعبة | اللعبة نفسها (Tak)، لا المباراة. |
 | game (one played) | المباراة | مباراة تُلعب، لا اللعبة نفسها. |
 | room | الغرفة | رمز المباراة. |
+| seat code | رمز المقعد |  |
 | lobby | الردهة |  |
 | seat | المقعد |  |
 | bot | روبوت |  |
