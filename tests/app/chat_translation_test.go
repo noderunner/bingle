@@ -7,7 +7,6 @@ package app_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -255,7 +254,7 @@ func TestChatTranslation_ADirectMessageIsTranslatedAndKept(t *testing.T) {
 	}
 
 	// It is kept with the message, and with no chat's lines.
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := openServerDB(dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}

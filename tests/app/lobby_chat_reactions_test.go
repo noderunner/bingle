@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -467,7 +466,7 @@ func TestReactionChoicesSavedByTheEarlierWayStillMean(t *testing.T) {
 		return created.RoomCode
 	}
 	legacy := func(room, raw string) {
-		db, err := sql.Open("sqlite", cfg.DBPath)
+		db, err := openServerDB(cfg.DBPath)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -5,7 +5,6 @@ package app_test
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/app"
@@ -32,7 +31,7 @@ func TestRenamedGame_ReversiBecomesOthello(t *testing.T) {
 	}
 	_ = a.Close()
 
-	db, err := sql.Open("sqlite", cfg.DBPath)
+	db, err := openServerDB(cfg.DBPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +56,7 @@ func TestRenamedGame_ReversiBecomesOthello(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = a.Close() })
 
-	db, err = sql.Open("sqlite", cfg.DBPath)
+	db, err = openServerDB(cfg.DBPath)
 	if err != nil {
 		t.Fatal(err)
 	}
