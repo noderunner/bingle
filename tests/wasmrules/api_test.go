@@ -95,7 +95,8 @@ func TestAModulesGameIsPlayedThroughTheAPI(t *testing.T) {
 			var made []string
 			for {
 				var next struct {
-					Complete bool `json:"complete"`
+					Complete bool             `json:"complete"`
+					State    *json.RawMessage `json:"state"`
 					Options  []struct {
 						Notation string `json:"notation"`
 					} `json:"options"`
@@ -103,6 +104,10 @@ func TestAModulesGameIsPlayedThroughTheAPI(t *testing.T) {
 				query := url.Values{"made": {strings.Join(made, "; ")}}.Encode()
 				call(http.MethodGet, game+"/selections?"+query, nil, &next)
 				if next.Complete {
+					// A pack has no chance: the position after the whole move comes with it.
+					if next.State == nil {
+						t.Fatalf("%s: move %d %v is whole and has no position", id, played, made)
+					}
 					break
 				}
 				if len(next.Options) == 0 || len(made) > 12 {

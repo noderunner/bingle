@@ -721,3 +721,47 @@ func TestOutOfRange_IsRefusedNotWrapped(t *testing.T) {
 		t.Error("a rook on a300 is valid")
 	}
 }
+
+// The selections query sends the position after a whole move only where the
+// last selection throws nothing (#447): a turn's last selection throws the
+// next seat's dice, so a complete turn carries none, whatever ends it, while
+// an open turn still does and a move that ends the game carries one.
+func TestSelectionsQuery_ACompleteTurnCarriesNoPosition(t *testing.T) {
+	g := game(t)
+	next := func(st *state.BoardState, made ...string) state.Selections {
+		t.Helper()
+		var sels []state.Selection
+		for _, m := range made {
+			mv, err := state.ParseMove(g, m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sels = append(sels, mv)
+		}
+		out, err := state.NextSelections(g, st, white, sels)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	// Ended by "done".
+	st := build(t, g, white, []int{5, 5, 5, 5}, "wRa1 bKl12 wKf1")
+	if out := next(st, "done"); !out.Complete || out.Position != nil {
+		t.Errorf("done: complete %v, position %v", out.Complete, out.Position != nil)
+	}
+	// Ended by the last die with a move left.
+	st = build(t, g, white, []int{2, 5, 5, 5}, "wNb1 bKl12 wKf1")
+	if out := next(st, "Nb1-c3"); !out.Complete || out.Position != nil {
+		t.Errorf("the last move: complete %v, position %v", out.Complete, out.Position != nil)
+	}
+	// Open: the turn goes on, and its position is the engine's.
+	st = build(t, g, white, []int{4, 4, 2, 2}, "wRa1 wNb1 bKl12 wKf1")
+	if out := next(st, "Ra1-a2"); out.Complete || out.Position == nil {
+		t.Errorf("an open turn: complete %v, position %v", out.Complete, out.Position != nil)
+	}
+	// Ended by the last king: no dice are thrown, so the position may be sent.
+	st = build(t, g, white, []int{4, 3, 6, 6}, "wRa1 bKa8 wKf1 wBk11 bKl12")
+	if out := next(st, "Ra1xa8", "Bk11xl12"); !out.Complete || out.Position == nil {
+		t.Errorf("taking the last king: complete %v, position %v", out.Complete, out.Position != nil)
+	}
+}

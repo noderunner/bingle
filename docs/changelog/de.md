@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.170.0 - 2026-11-29
+
+### Bingle Core 0.170.0
+- Die Bestätigungsvorschau zeigt das Brett nach dem ganzen Zug in jedem Spiel ohne Geheimnisse und Würfe; Tumbleweed, Fendo, Meridians und Mycelium zeigen, was ein Zug schlägt
+
 ## 0.169.0 - 2026-11-29
 
 ### Bingle Core 0.169.0

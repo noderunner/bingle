@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.170.0 - 2026-11-29
+
+### Bingle Core 0.170.0
+- L’aperçu de confirmation montre le plateau après le coup entier dans tout jeu sans secret ni hasard ; Tumbleweed, Fendo, Meridians et Mycelium montrent ce qu’un coup prend
+
 ## 0.169.0 - 2026-11-29
 
 ### Bingle Core 0.169.0

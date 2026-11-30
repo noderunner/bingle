@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"encoding/json"
+	"net/url"
 	"slices"
 	"testing"
 )
@@ -134,5 +136,94 @@ func TestREST_SelectionsListWhatTheyConvert(t *testing.T) {
 	// After d3, white's c3 outflanks d4 (now black) along the diagonal to e5.
 	if o := find(sim.Legal, "c3"); !slices.Equal(o.Converts, []string{"d4"}) || o.ConvertsTo["d4"] != "white" {
 		t.Errorf("simulated, c3 would convert %v to %v, want [d4] to white", o.Converts, o.ConvertsTo)
+	}
+}
+
+// The selections query for a whole move sends the position after it where the
+// game hides nothing and the move rolls and draws nothing (#447), as the asking
+// seat sees it, view included; none where it keeps a secret or draws.
+func TestREST_SelectionsOfAWholeMoveCarryThePositionAfterIt(t *testing.T) {
+	base := newRESTTestServer(t)
+	ana, bob := newGuestKey(t, base), newGuestKey(t, base)
+	type sels struct {
+		Options []struct {
+			Notation string `json:"notation"`
+		} `json:"options"`
+		Complete bool `json:"complete"`
+		State    *struct {
+			Cells map[string]json.RawMessage `json:"cells"`
+			Ext   struct {
+				View json.RawMessage `json:"view"`
+			} `json:"ext"`
+		} `json:"state"`
+	}
+	start := func(key, def string, two bool) string {
+		t.Helper()
+		var created createGameResponse
+		if code := doJSONAs(t, key, "POST", base+"/api/games", map[string]any{"game_def_id": def, "player_name": "Ana"}, &created); code != 200 {
+			t.Fatalf("create %s: %d", def, code)
+		}
+		game := base + "/api/games/" + created.RoomCode
+		if two {
+			if code := doJSONAs(t, bob, "POST", game+"/join", map[string]any{"player_name": "Bob"}, nil); code != 200 {
+				t.Fatalf("join: %d", code)
+			}
+		}
+		return game
+	}
+	ask := func(key, game, made string) sels {
+		t.Helper()
+		var out sels
+		if code := doJSONAs(t, key, "GET", game+"/selections?made="+url.QueryEscape(made), nil, &out); code != 200 {
+			t.Fatalf("selections %q: %d", made, code)
+		}
+		return out
+	}
+
+	// A game that hides nothing: Go's stone is a whole move, and its position has the stone.
+	game := start(ana, "go-9x9", true)
+	out := ask(ana, game, "e5")
+	if !out.Complete || out.State == nil || out.State.Cells["e5"] == nil {
+		t.Errorf("go e5: complete %v, state %+v, want the position with the stone", out.Complete, out.State)
+	}
+
+	// Fendo and Meridians attach a view: the position sent is the public copy, with it.
+	for _, def := range []string{"fendo", "meridians"} {
+		game := start(ana, def, true)
+		first := ask(ana, game, "")
+		if len(first.Options) == 0 {
+			t.Fatalf("%s: no options", def)
+		}
+		var found bool
+		for _, o := range first.Options {
+			out := ask(ana, game, o.Notation)
+			if !out.Complete {
+				continue
+			}
+			found = true
+			if out.State == nil || len(out.State.Ext.View) == 0 {
+				t.Errorf("%s %s: a whole move carries no position with its view: %+v", def, o.Notation, out.State)
+			}
+			break
+		}
+		if !found {
+			t.Errorf("%s: no first option is a whole move; the case was not tried", def)
+		}
+	}
+
+	// A game with a stock: a draw is a whole move and carries no position.
+	game = start(ana, "solitaire", false)
+	var draws int
+	for _, o := range ask(ana, game, "").Options {
+		out := ask(ana, game, o.Notation)
+		if out.Complete {
+			draws++
+			if out.State != nil {
+				t.Errorf("solitaire %s: a whole move carries the position", o.Notation)
+			}
+		}
+	}
+	if draws == 0 {
+		t.Error("solitaire: no first selection is a whole move; the case was not tried")
 	}
 }

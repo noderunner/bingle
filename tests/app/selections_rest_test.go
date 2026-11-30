@@ -55,8 +55,8 @@ func TestREST_SelectionsAndWholeImpulses(t *testing.T) {
 	if first.Seat != 1 || first.Ply != 0 || first.Complete || !first.has("red@e5") || len(first.State) == 0 {
 		t.Fatalf("the first selections: seat %d ply %d complete %v, %d options, state %d bytes", first.Seat, first.Ply, first.Complete, len(first.Options), len(first.State))
 	}
-	// The opening stone is a whole move by itself; the answer then shows no position.
-	if a := ask("red@e5"); !a.Complete || len(a.Options) != 0 || len(a.State) != 0 || len(a.Made) != 1 {
+	// The opening stone is a whole move by itself; Blooms hides nothing, so the answer shows the position after it.
+	if a := ask("red@e5"); !a.Complete || len(a.Options) != 0 || len(a.State) == 0 || len(a.Made) != 1 {
 		t.Fatalf("after the opening stone: %+v", a)
 	}
 	if code := move(map[string]any{"notation": "red@e5", "ply": 1}); code != 409 {

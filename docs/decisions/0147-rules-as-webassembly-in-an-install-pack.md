@@ -596,3 +596,9 @@ folder. To drop both removes the pack loader and `BINGLE_PACKS` too, and marks t
   (`ext.view`: what the impulse asks, tints, badges, action labels) wherever it reads a ruleset's, and the API sends
   a pack's game the legend of its definition's `display` (API 1.32.0). A pack's game is otherwise still drawn as a
   declared one, since its rules cannot describe themselves.
+
+## Amended 2026-11-29: a pack's game has no chance
+
+A pack bridges neither `HiddenInfo` nor `UndoGuard`, so the selections query (ADR 0142, amended) sends the position
+after a complete move for a pack's game: it is never "secret" and always "can take back". A pack's game is therefore
+one with no roll or draw inside it; a pack that needs chance must wait for `UndoGuard` to be bridged.

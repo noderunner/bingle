@@ -31,6 +31,8 @@ type eng struct {
 	colors [3]string
 	game   *catalog.CompiledGame
 	ev     []string
+	seen   []bool // scratch for fenceLegal's flood fill
+	queue  []int
 }
 
 func newEng(game *catalog.CompiledGame, st *state.BoardState, d *Data) *eng {
@@ -193,16 +195,44 @@ func (e *eng) fenceLegal(i, d int) bool {
 	}
 	e.setWall(i, j, true)
 	defer e.setWall(i, j, false)
+	// The same walk as areas, without keeping the areas: the search tries
+	// every fence of every move, so it must not allocate.
+	if e.seen == nil {
+		e.seen = make([]bool, len(e.occ))
+		e.queue = make([]int, 0, len(e.occ))
+	}
+	clear(e.seen)
 	open := 0
-	for _, a := range e.areas() {
-		switch n := a.count(); {
+	for i := range e.occ {
+		if e.seen[i] {
+			continue
+		}
+		e.seen[i] = true
+		e.queue = append(e.queue[:0], i)
+		n := 0
+		for k := 0; k < len(e.queue); k++ {
+			c := e.queue[k]
+			if e.occ[c] != 0 {
+				n++
+			}
+			for dir := 0; dir < 4; dir++ {
+				if nb := e.step(c, dir); nb >= 0 && !e.seen[nb] {
+					e.seen[nb] = true
+					e.queue = append(e.queue, nb)
+				}
+			}
+		}
+		switch {
 		case n == 0:
 			return false
 		case n > 1:
 			open++
+			if open > 1 {
+				return false
+			}
 		}
 	}
-	return open <= 1
+	return true
 }
 
 // legal lists the moves of the seat to move.

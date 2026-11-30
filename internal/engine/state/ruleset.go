@@ -75,6 +75,15 @@ type Open interface {
 	HidesNothing() bool
 }
 
+// TakesNothing is implemented by rulesets in which no selection takes a piece
+// off the board or turns one over (Fendo: pieces and fences are only added or
+// moved), so SelectionEffects has nothing to find and does not apply every
+// legal selection to look: in a game with many options that is a search of its
+// own.
+type TakesNothing interface {
+	TakesNothing() bool
+}
+
 // keepsSecrets is HasSecrets, except for a ruleset that says it hides nothing.
 func keepsSecrets(game *catalog.CompiledGame) bool {
 	if rs, ok := RulesetOf(game); ok {

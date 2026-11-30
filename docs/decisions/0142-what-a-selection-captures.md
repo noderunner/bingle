@@ -25,3 +25,18 @@ is played (`MoveResult.Captures`), but a played move sent only `captured`, the f
 - **A played move carries `captures` too**, beside `captured` (still the first, for the clients that read it),
   kept in `moves.captures`; a row from before has its `captured` alone. A move of several selections lists all of
   theirs.
+
+## Amended 2026-11-29: the position after a whole move
+
+The same test now decides a second field. The selections query sends `state`, the position after the selections made,
+when they are `complete` too (API 1.37.0), as the seat that made them sees it, where the game hides nothing
+(`state.Open`) and the selection that ends the impulse is one the seat could take back (`CanTakeBack`: no roll, no
+draw, no card turned up). It is the result `NextSelections` already holds from applying that selection, with the
+end-of-turn effects in it, so nothing is applied twice; it is absent in a game with secrets and after a selection
+that rolls or draws, as before. Grand Dice Chess says `Open` but its last selection of a turn throws the next seat's
+dice, which `CanTakeBack` refuses, so a complete turn gets no position there. The page reads its confirm preview from
+this instead of asking `simulate` and guessing from the notation; a game with secrets no longer previews, which is the
+price of the rule. Tumbleweed, Fendo, Meridians and Mycelium, which only attach a view, say `Open` and so also get
+`captures`. A pack (ADR 0147) bridges neither interface, so it always gets the position: a pack's game has no chance.
+A ruleset in which no selection takes or turns over a piece (Fendo) says so (`state.TakesNothing`), so that
+`captures` does not apply each of its many options to look: that was a search of its own for every query.

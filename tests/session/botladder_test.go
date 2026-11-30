@@ -90,7 +90,10 @@ func TestBotLadderKeepsApartFromPeople(t *testing.T) {
 	}
 
 	games := botladder.Games(w.cat)
-	sum, err := newLadder(w, nil, time.Minute).RunOnce(context.Background())
+	// The limit is only there so a run is not cut short; the test is about ratings
+	// staying apart, not about speed. A loaded two-core runner, with the other
+	// packages' tests beside it, can take far more than a minute for the same games.
+	sum, err := newLadder(w, nil, 15*time.Minute).RunOnce(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +131,7 @@ func TestBotLadderKeepsApartFromPeople(t *testing.T) {
 	}
 
 	// A second run moves the same ratings on, from where the first left them.
-	if _, err := newLadder(w, nil, time.Minute).RunOnce(context.Background()); err != nil {
+	if _, err := newLadder(w, nil, 15*time.Minute).RunOnce(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	again, _ := w.m.BotLadder(context.Background())
@@ -209,7 +212,7 @@ func TestBotLadderTimeLimit(t *testing.T) {
 // run that is given more than its own cap is held to its cap.
 func TestBotLadderKeepsWithinTheBatchCeilings(t *testing.T) {
 	w := newLadderWorld(t)
-	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 2, Limit: time.Minute, Strength: weak, Workers: 1, MaxPlies: 4}, nil)
+	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 2, Limit: 15 * time.Minute, Strength: weak, Workers: 1, MaxPlies: 4}, nil)
 	sum, err := l.RunOnce(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -245,7 +248,7 @@ func TestBotLadderOldestFirst(t *testing.T) {
 	if err := w.st.SetBotRatings(context.Background(), rows); err != nil {
 		t.Fatal(err)
 	}
-	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 1, Limit: time.Minute, Strength: weak}, nil)
+	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 1, Limit: 15 * time.Minute, Strength: weak}, nil)
 	sum, err := l.RunOnce(context.Background())
 	if err != nil {
 		t.Fatal(err)

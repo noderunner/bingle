@@ -1443,3 +1443,41 @@ func TestWebGame_EveryGameOpensDrawsAndTakesAFirstClick(t *testing.T) {
 		t.Errorf("uncaught JS exceptions: %v", jsErrors)
 	}
 }
+
+// The confirm preview shows the board after the whole move as the selections
+// query sends it (#447), without asking simulate: in the draughts capture the
+// man jumped is gone from e5 before Submit, which only the server's position
+// shows, since the pending move alone moves the capturing man.
+func TestWebGame_ConfirmPreviewComesFromTheSelectionsQuery(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	room := newTakRoom(t, baseURL, "draughts", "Alice")
+	joinRoom(t, baseURL, room, "Bob")
+	for _, m := range []struct{ who, mv string }{{"Alice", "c3-d4"}, {"Bob", "f6-e5"}} {
+		if code, out := moveNotation(t, baseURL, room, m.who, m.mv); code != 200 {
+			t.Fatalf("%s %s: %d %v", m.who, m.mv, code, out)
+		}
+	}
+	ctx, cancel := newChromedpContext(t, 40*time.Second)
+	defer cancel()
+	openGameAs(t, ctx, baseURL, room, "draughts", "Alice")
+	waitJS(t, ctx, "the capture is the only selectable man", `document.querySelectorAll('#board .cell.clickable').length === 1 && document.querySelector('#board .cell.clickable[data-position="d4"]')`, 10*time.Second)
+	// Log what the page asks the server.
+	var ok bool
+	if err := runSteps(ctx, stepEvalTo(`(function(){ window.__asked = []; var f = window.fetch; window.fetch = function (u) { window.__asked.push(String(u instanceof Request ? u.url : u)); return f.apply(this, arguments); }; return true; })()`, &ok)); err != nil || !ok {
+		t.Fatalf("log requests: %v", err)
+	}
+
+	clickCell(t, ctx, "d4")
+	waitJS(t, ctx, "the landing is offered", `document.querySelector('#board .cell.clickable[data-position="f6"]')`, 5*time.Second)
+	clickCell(t, ctx, "f6")
+	// Only the server's position has e5 empty and the man on f6.
+	waitJS(t, ctx, "the board after the capture", `!document.querySelector('#board svg .piece[data-position="e5"]') && document.querySelector('#board svg .piece[data-position="f6"]') && document.getElementById("submit-move")`, 10*time.Second)
+	if asked := evalString(t, ctx, `window.__asked.join(" ")`); strings.Contains(asked, "simulate") || !strings.Contains(asked, "/selections?made=") {
+		t.Errorf("the page asked %q: want the selections query and no simulate", asked)
+	}
+	var hist []map[string]any
+	doJSON(t, "GET", baseURL+"/api/games/"+room+"/moves", nil, &hist)
+	if len(hist) != 2 {
+		t.Errorf("the move was sent before Submit: %d moves", len(hist))
+	}
+}

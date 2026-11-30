@@ -9,10 +9,12 @@ import (
 )
 
 var (
-	_ state.HiddenInfo = (*Ruleset)(nil)
-	_ state.Heuristic  = (*Ruleset)(nil)
-	_ state.Describer  = (*Ruleset)(nil)
-	_ state.BotGuide   = (*Ruleset)(nil)
+	_ state.HiddenInfo   = (*Ruleset)(nil)
+	_ state.Open         = (*Ruleset)(nil)
+	_ state.TakesNothing = (*Ruleset)(nil)
+	_ state.Heuristic    = (*Ruleset)(nil)
+	_ state.Describer    = (*Ruleset)(nil)
+	_ state.BotGuide     = (*Ruleset)(nil)
 )
 
 // View is what clients draw beyond the pieces.
@@ -39,6 +41,13 @@ type CounterView struct {
 	Value int    `json:"value"`
 	Max   int    `json:"max,omitempty"`
 }
+
+// HidesNothing: Redact only attaches the view (state.Open).
+func (rs *Ruleset) HidesNothing() bool { return true }
+
+// TakesNothing: no selection takes a piece or turns one over, so no option
+// need be applied to find what it captures.
+func (rs *Ruleset) TakesNothing() bool { return true }
 
 // Redact attaches the derived view: Fendo has nothing to hide.
 func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, viewer int) *state.BoardState {

@@ -62,8 +62,11 @@ type Selections struct {
 	// ready to submit.
 	Complete bool
 	// Position is the position after the selections made, as the engine holds
-	// it (a caller redacts it for the seat). Nil when Complete: the selection
-	// that ends an impulse may roll or draw, and must not be tried in a query.
+	// it (a caller redacts it for the seat). When Complete it is the position
+	// after the whole impulse, and only where the game hides nothing and the
+	// selection that ends the impulse rolls and draws nothing (the test of
+	// SelectionEffects); otherwise nil, since that selection may show the seat
+	// what it could not know, and a query must not.
 	Position *BoardState
 }
 
@@ -80,7 +83,11 @@ func NextSelections(game *catalog.CompiledGame, st *BoardState, seat int, made M
 			if i < len(made)-1 {
 				return Selections{}, fmt.Errorf("selection %d: %w", i+2, ErrImpulseOver)
 			}
-			return Selections{Complete: true}, nil
+			out := Selections{Complete: true}
+			if !keepsSecrets(game) && CanTakeBack(game, cur, res.NewState) {
+				out.Position = res.NewState
+			}
+			return out, nil
 		}
 		cur = res.NewState
 	}
