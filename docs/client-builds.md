@@ -38,7 +38,8 @@ BINGLE_CLIENT_BUILDS=/srv/bingle/client ./bin/bingle
   the client's own light on its login screen is the check. A `release.json` that cannot be read, or that names
   another version than its folder, leaves the folder out.
 - The directory is read once, at start: each archive on offer is hashed then, and sent from the disk afterwards.
-  The server fetches nothing and never looks inside an archive. An archive may be up to 1 GiB, must be a plain
+  The server fetches nothing and never changes an archive (a player's copy with a setup file is written as it is
+  sent: *A build with the player's setup file*, below). An archive may be up to 1 GiB, must be a plain
   file (a link is not followed), and is not sent if it was written to after the server started: restart the server
   after changing the directory.
 - **A signature, if the folder has one.** Beside an archive, `<archive>.sig` (`bingle-3d-linux-x86_64.tar.gz.sig`)
@@ -165,6 +166,27 @@ Content-Type: application/json
 An administrator gets no code: the link opens without one, and the client signs in with the password and second
 factor. The browser and the client may hold the same seat at once, as two tabs may.
 
+## A build with the player's setup file
+
+The page's download buttons give a player a copy of the archive with their own setup file in it, beside the program
+(`bingle-3d-<platform>/bingle-3d-setup.toml`, mode 0600): unpack it, run the program, and it starts on this server
+as them ([ADR 0174](decisions/0174-a-downloaded-client-carries-its-players-setup-file.md)). The button asks
+`POST /api/client/download` with the archive's name, which makes the setup file as *Profile Configs* does (the same
+gates, counted against the same ten an hour) and answers with an address good once, within a minute; the browser
+downloads from it. Where that cannot be had, the button downloads the published archive.
+
+- **The copy is not the published build.** It claims no hash and no signature, and is never cached or sent in
+  ranges. What `GET /api/client` lists, and what a client fetches to update itself, is still the published archive,
+  byte for byte. Every published file in the copy is the published one.
+- **A zip's copy** is the published bytes up to the zip's directory, the setup file, and a new directory: a copy of
+  the file. **A tar.gz's copy** starts from the tar compressed again up to its end, which the server makes once per
+  archive in the background at start and keeps in `bingle/client-builds/` in the user's cache folder (by the
+  archive's hash, so a restart finds it made). For a 60 MB release that takes about two seconds; each copy then
+  takes a few tens of milliseconds and no memory to speak of. A copy asked for before its prefix is made waits for
+  it, up to 30 seconds.
+- **Nothing for an operator to do**, but leave room in the cache folder for one more file about the size of each
+  `.tar.gz` on offer. Files there for archives no longer offered can be deleted.
+
 ## The API
 
 | Method & path | Response |
@@ -172,6 +194,8 @@ factor. The browser and the client may hold the same seat at once, as two tabs m
 | `GET /api/client` | `{builds: [{platform, version, file, size, sha256, api?}]}`, in the order of their platforms |
 | `GET /api/client/files/{file}` | one build's archive, sent from the disk. Its `sha256` is its strong `ETag`: `If-None-Match` answers `304`, and `Range` and `If-Range` are served. Anyone who can reach the server may fetch it |
 | `POST /api/client/setup` | the setup file, `application/toml`, `Cache-Control: no-store` |
+| `POST /api/client/download` | with `{file}`: `{url, setup}`, where to download that build with the asker's setup file in it (`setup` true, good once within a minute), or the published archive for somebody the file would not name. The same gates as the setup file; `404` for a build not on offer |
+| `GET /api/client/download/{ticket}` | the build with the setup file in it, an attachment, `Cache-Control: no-store`, no ETag and no ranges; `404` once used or after a minute; `503` while a tar's prefix is still being made after 30 seconds |
 | `POST /auth/login` | with `{code}`: `{token, expires, me}`; `401` for a code that was spent, is too old or was never one |
 | `POST /api/client/code` | `{code}`: a link's one-time code, for the player who asks, from the page; `403` for an administrator and an API token, `429` past 30 an hour |
 | `POST /auth/client` | with `{code}`: `{token, expires, me}` for an account's code, `{guest_key}` for a guest's; `401` for a code that was spent, is too old or was never one |

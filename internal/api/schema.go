@@ -43,6 +43,9 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api/client", response: reflect.TypeFor[clientBuildsResponse]()},
 	{route: "GET /api/client/files/{file}", media: "application/octet-stream"},
 	{route: "POST /api/client/setup", media: "application/toml"},
+	// A build with the asker's setup file beside the program (ADR 0174).
+	{route: "POST /api/client/download", request: reflect.TypeFor[clientDownloadRequest](), response: reflect.TypeFor[clientDownloadResponse]()},
+	{route: "GET /api/client/download/{ticket}", media: "application/octet-stream"},
 	// A link that opens the client at a game (ADR 0163): its one-time code.
 	{route: "POST /api/client/code", response: reflect.TypeFor[auth.ClientCode]()},
 	{route: "GET /api/bots", response: reflect.TypeFor[[]bots.Info]()},

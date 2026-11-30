@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -66,6 +68,13 @@ func (a *App) loadClientBuilds(cfg config.Config) (err error) {
 	for _, b := range a.clientBuilds.Builds() {
 		a.log.Info("client build on offer", "platform", b.Platform, "version", b.Version, "file", b.File)
 	}
+	// A copy of a tar with a player's setup file in it starts from its
+	// prefix, made once in the background (issue #475).
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = os.TempDir()
+	}
+	a.clientBuilds.Prepare(filepath.Join(cache, "bingle", "client-builds"))
 	return nil
 }
 

@@ -3,7 +3,7 @@
 // comes with the menu written out (templates/brand.html.tmpl); this opens and closes it,
 // moves through it with the keys a menu takes, and fetches the setup file.
 
-import { downloadSetup, setupLabel } from "./client-setup.js";
+import { downloadSetup, downloadsWithSetup, setupLabel } from "./client-setup.js";
 
 const button = document.getElementById("brand-menu-button");
 const menu = document.getElementById("brand-menu");
@@ -65,6 +65,7 @@ if (button && menu) {
 	});
 	// A download leaves the page where it is, so the menu closes behind it.
 	for (const link of menu.querySelectorAll("a[download]")) link.addEventListener("click", () => close(false));
+	downloadsWithSetup(menu);
 
 	setup?.addEventListener("click", () => {
 		close(false);

@@ -1,6 +1,8 @@
 # 0151. The server offers the 3D client, and a setup file that carries no session
 
-Status: accepted (2026-11-26), for #309. It builds on [ADR 0138](0138-a-native-client-signs-in-with-a-session-token.md)
+Status: accepted (2026-11-26), for #309; its "never looks inside an archive" is replaced by
+[ADR 0174](0174-a-downloaded-client-carries-its-players-setup-file.md), which adds a copy of an archive with the
+player's setup file in it. It builds on [ADR 0138](0138-a-native-client-signs-in-with-a-session-token.md)
 (a native client's session), [0067](0067-principals-and-guest-keys.md) (guest keys),
 [0065](0065-the-connection-must-be-secure.md) (the certificate a server makes for itself) and
 [0110](0110-branding.md) (an instance's own name).
@@ -21,7 +23,7 @@ becomes, and what a file that lands in a downloads folder may carry.
   for each version holding that release's archives unrenamed: the version is the folder's name, since the archives
   do not say it. It is read once at start, each archive on offer hashed then and sent from the disk as a pack's
   client files are (its hash a strong ETag, ranges served). The server fetches nothing, and never looks inside an
-  archive.
+  archive (since ADR 0174 it writes a copy of one with a setup file in it, leaving the archive as it is).
 - **For each platform, the newest version that has it and that can use this server.** A release may come with a
   `release.json` naming the API it was made for; such a release is offered only by a server of the same major
   version whose minor has reached it, which is the client's own rule. A release without one is offered as it is:
