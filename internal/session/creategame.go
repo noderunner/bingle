@@ -197,7 +197,7 @@ func (m *Manager) keepSeats(ctx context.Context, compiled *catalog.CompiledGame,
 	}
 	var scheduled []store.Account
 	if opts.Schedule != nil {
-		scheduled, err = m.checkSchedule(ctx, opts, len(compiled.Definition.Seats)-len(takenSeats)-len(reserved))
+		scheduled, err = m.checkSchedule(ctx, opts, len(compiled.Definition.Seats)-len(takenSeats)-len(reserved), reserved)
 		if err != nil {
 			return err
 		}
