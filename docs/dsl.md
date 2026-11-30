@@ -182,7 +182,7 @@ pieces:
   color belongs to one seat at most and is not also in `extra_colors`.
 * **How a game looks is not in the definition** but in the game's `web.yaml`
   ([ADR 0124](decisions/0124-the-server-says-what-things-are-clients-decide-how-they-look.md), and
-  *A game's look* in [ui.md](ui.md)): a seat's blend, a board's borders, the cards' back,
+  *A game's look* in [ui.md](ui.md)): a seat's blend, a board's borders and rim, the cards' back,
   `no_hands`, and what a tint, a badge or a suit is painted in (`paint`,
   [ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)) and a badge's
   glyph. The definition cannot hold these: a definition that names `blend`, `borders`,

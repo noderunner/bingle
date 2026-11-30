@@ -105,7 +105,7 @@ func TestWebHexGrid_AnyHexGameCanUseIt(t *testing.T) {
 	clickSel(t, ctx, "#open-options")
 	waitJS(t, ctx, "the option in Hex", `document.getElementById("opt-hex-style") !== null`, 10*time.Second)
 	setHexStyle(t, ctx, "grid")
-	waitJS(t, ctx, "the edges", `document.querySelectorAll("#board circle.cell-bg.edge-red").length > 0 && document.querySelectorAll("#board circle.cell-bg.edge-blue").length > 0`, 10*time.Second)
+	waitJS(t, ctx, "the edges", `document.querySelectorAll("#board path.board-rim[data-color='red']").length === 1 && document.querySelectorAll("#board path.board-rim[data-color='blue']").length === 1 && document.querySelectorAll("#board circle.cell-bg").length === 0`, 10*time.Second)
 
 	// A free board (the Table fixture's) is no board to draw either way.
 	for _, def := range []string{"test-table", "go-9x9"} {

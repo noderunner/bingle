@@ -114,6 +114,10 @@ type Board struct {
 	Style string `json:"style,omitempty"`
 	// Borders tints board edges: region name -> seat color.
 	Borders map[string]string `json:"borders,omitempty"`
+	// Rim draws a line along the outer edge of a board of hexagons, on the
+	// sides of the region's cells that face off the board: region name ->
+	// the color whose line it is (a seat's goal). The cells stay plain.
+	Rim map[string]string `json:"rim,omitempty"`
 	// Art is a picture of the printed board, a path among the game's own
 	// files, for the game's page script to draw it behind an areas board (the
 	// shared page draws no areas board itself). A variant names its own.
@@ -421,6 +425,9 @@ func mergeBoard(base, variant *Board) *Board {
 	if variant.Marked != nil {
 		out.Marked = variant.Marked
 	}
+	if variant.Rim != nil {
+		out.Rim = variant.Rim
+	}
 	return &out
 }
 
@@ -539,6 +546,20 @@ func (f File) check(cg *catalog.CompiledGame) error {
 		}
 		if err := f.Board.checkApart(cg, colors); err != nil {
 			return err
+		}
+		if len(f.Board.Rim) > 0 && cg.Board.Kind() != "hex" {
+			return fmt.Errorf("rim: a rim is drawn on a board of hexagons only")
+		}
+		for region, color := range f.Board.Rim {
+			if _, ok := cg.Board.Region(region); !ok && def.Board.Regions[region] == nil {
+				return fmt.Errorf("rim %q is not a region of the board", region)
+			}
+			if !colors[color] {
+				return fmt.Errorf("rim %q is %q, which is not a color of the game's", region, color)
+			}
+			if _, ok := f.Board.Borders[region]; ok {
+				return fmt.Errorf("region %q is in both borders and rim: a region is filled or lined, not both", region)
+			}
 		}
 		for _, region := range f.Board.Marked {
 			if _, ok := cg.Board.Region(region); !ok && def.Board.Regions[region] == nil {
