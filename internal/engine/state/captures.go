@@ -23,6 +23,11 @@ func SelectionEffects(game *catalog.CompiledGame, st *BoardState, seat int, mv S
 	if keepsSecrets(game) {
 		return nil, nil
 	}
+	if rs, ok := RulesetOf(game); ok {
+		if t, ok := rs.(TakesNothing); ok && t.TakesNothing() {
+			return nil, nil
+		}
+	}
 	res, err := Apply(game, st, seat, mv)
 	if err != nil || !CanTakeBack(game, st, res.NewState) {
 		return nil, nil

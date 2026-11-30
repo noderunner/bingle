@@ -38,3 +38,5 @@ dice, which `CanTakeBack` refuses, so a complete turn gets no position there. Th
 this instead of asking `simulate` and guessing from the notation; a game with secrets no longer previews, which is the
 price of the rule. Tumbleweed, Fendo, Meridians and Mycelium, which only attach a view, say `Open` and so also get
 `captures`. A pack (ADR 0147) bridges neither interface, so it always gets the position: a pack's game has no chance.
+A ruleset in which no selection takes or turns over a piece (Fendo) says so (`state.TakesNothing`), so that
+`captures` does not apply each of its many options to look: that was a search of its own for every query.
