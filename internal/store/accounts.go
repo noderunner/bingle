@@ -492,6 +492,16 @@ func (s *Store) MergePrincipal(ctx context.Context, from, into string) error {
 			return err
 		}
 	}
+	// A seat holder's answers to a game's times, and the creator having stopped waiting for
+	// them, go with them (ADR 0175); an answer both had is kept once.
+	for _, table := range []string{"slot_principal_votes", "schedule_dropped_seats"} {
+		if _, err := tx.exec(ctx, "MergePrincipal."+table, `UPDATE OR IGNORE `+table+` SET principal_id = ? WHERE principal_id = ?`, into, from); err != nil {
+			return err
+		}
+		if _, err := tx.exec(ctx, "MergePrincipal."+table+".left", `DELETE FROM `+table+` WHERE principal_id = ?`, from); err != nil {
+			return err
+		}
+	}
 	// Whoever has seen the welcome tour on either side has seen it (ADR 0139).
 	if _, err := tx.exec(ctx, "MergePrincipal.tour",
 		`UPDATE principals SET tour_seen_at = (SELECT tour_seen_at FROM principals WHERE id = ?) WHERE id = ? AND tour_seen_at = ''`, from, into); err != nil {

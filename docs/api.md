@@ -443,6 +443,10 @@ ignored. A missing or wrong code is a `403`, and after five wrong codes in 15 mi
 **Scheduled games** ([ADR 0109](decisions/0109-scheduled-games.md)), for accounts and real-time games. `POST /games` takes `schedule`: `at` (RFC 3339) or `slots`
 (up to 20), within 30 days, and `invite`, a list of exact handles. `GET /games/{code}` then has `schedule` (`status`: `scheduled`, `polling`, `no_agreement`, `started`,
 `closed`; `start_at`, `decide_by`, `people`, `slots`). `POST /games/{code}/schedule/vote` takes `slot` and `on`; `/decide`, `/slots` and `/cancel` are its creator's.
+A muster counts everybody holding a seat at its table besides those invited ([ADR 0175](decisions/0175-a-muster-counts-everybody-at-its-table.md)): such a
+seat holder, a guest who came with the seat code above all, may `vote` too, is listed in `people` with `seated` and the `name` they sit under
+(in place of a `handle`), and is no longer counted once they leave their seat. Somebody who sits down after a time was agreed sets `status` back
+to `polling` until they answer; `slots` are listed only while `status` is `polling` or `no_agreement`.
 `GET /games/{code}/schedule.ics` is its calendar file. The game never starts by itself: from its time on, any seated player can `POST /games/{code}/start`.
 In place of `at` or `slots`, `schedule` (and `/slots`) can take `zone`, an IANA time zone, with `local_at` or `local_slots`: wall times with no zone
 of their own (`2026-03-29T14:30`), read in that zone as RFC 5545 reads a calendar's local time ([ADR 0171](decisions/0171-a-players-time-zone.md)). A time that

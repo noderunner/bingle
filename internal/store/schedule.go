@@ -74,11 +74,17 @@ type Slot struct {
 	At time.Time
 	// Voters are the accounts that can make it.
 	Voters map[int64]bool
+	// PrincipalVoters are the others that can make it, by principal: those holding a seat with
+	// no invitation (ADR 0175).
+	PrincipalVoters map[string]bool
 }
 
 // ReplaceSlots offers these times for a game instead of any before, with nobody's answers.
 func (s *Store) ReplaceSlots(ctx context.Context, gameID int64, times []time.Time) error {
 	if _, err := s.exec(ctx, "ReplaceSlots.votes", `DELETE FROM slot_votes WHERE slot_id IN (SELECT id FROM game_slots WHERE game_id = ?)`, gameID); err != nil {
+		return err
+	}
+	if _, err := s.exec(ctx, "ReplaceSlots.principalVotes", `DELETE FROM slot_principal_votes WHERE slot_id IN (SELECT id FROM game_slots WHERE game_id = ?)`, gameID); err != nil {
 		return err
 	}
 	if _, err := s.exec(ctx, "ReplaceSlots.slots", `DELETE FROM game_slots WHERE game_id = ?`, gameID); err != nil {
@@ -112,6 +118,7 @@ func (s *Store) SlotsOf(ctx context.Context, gameID int64) ([]Slot, error) {
 			return nil, err
 		}
 		slot.Voters = map[int64]bool{}
+		slot.PrincipalVoters = map[string]bool{}
 		out = append(out, slot)
 	}
 	_ = rows.Close()
@@ -134,7 +141,70 @@ func (s *Store) SlotsOf(ctx context.Context, gameID int64) ([]Slot, error) {
 			}
 		}
 	}
-	return out, votes.Err()
+	if err := votes.Err(); err != nil {
+		return nil, err
+	}
+	others, err := s.query(ctx, "SlotsOf.principalVotes", `SELECT v.slot_id, v.principal_id FROM slot_principal_votes v JOIN game_slots g ON g.id = v.slot_id WHERE g.game_id = ?`, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = others.Close() }()
+	for others.Next() {
+		var slot int64
+		var principal string
+		if err := others.Scan(&slot, &principal); err != nil {
+			return nil, err
+		}
+		for i := range out {
+			if out[i].ID == slot {
+				out[i].PrincipalVoters[principal] = true
+			}
+		}
+	}
+	return out, others.Err()
+}
+
+// SetPrincipalVote says whether a principal holding a seat can make a time.
+func (s *Store) SetPrincipalVote(ctx context.Context, slotID int64, principal string, on bool) error {
+	var err error
+	if on {
+		_, err = s.exec(ctx, "SetPrincipalVote.on", `INSERT OR IGNORE INTO slot_principal_votes (slot_id, principal_id) VALUES (?, ?)`, slotID, principal)
+	} else {
+		_, err = s.exec(ctx, "SetPrincipalVote.off", `DELETE FROM slot_principal_votes WHERE slot_id = ? AND principal_id = ?`, slotID, principal)
+	}
+	return err
+}
+
+// ForgetPrincipalVotes takes back every time a principal said it could make in a game: it has
+// left its seat.
+func (s *Store) ForgetPrincipalVotes(ctx context.Context, gameID int64, principal string) error {
+	_, err := s.exec(ctx, "ForgetPrincipalVotes",
+		`DELETE FROM slot_principal_votes WHERE principal_id = ? AND slot_id IN (SELECT id FROM game_slots WHERE game_id = ?)`, principal, gameID)
+	return err
+}
+
+// DropSeat records that a game's creator stopped waiting for a seat holder's answer.
+func (s *Store) DropSeat(ctx context.Context, gameID int64, principal string) error {
+	_, err := s.exec(ctx, "DropSeat", `INSERT OR IGNORE INTO schedule_dropped_seats (game_id, principal_id) VALUES (?, ?)`, gameID, principal)
+	return err
+}
+
+// DroppedSeats are the seat holders a game's creator stopped waiting for, by principal.
+func (s *Store) DroppedSeats(ctx context.Context, gameID int64) (map[string]bool, error) {
+	rows, err := s.query(ctx, "DroppedSeats", `SELECT principal_id FROM schedule_dropped_seats WHERE game_id = ?`, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]bool{}
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			return nil, err
+		}
+		out[p] = true
+	}
+	return out, rows.Err()
 }
 
 // SetVote says whether an account can make a time.

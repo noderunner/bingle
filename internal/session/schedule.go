@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/i18n"
 	"github.com/noderunner/bingle/internal/mail"
 	"github.com/noderunner/bingle/internal/store"
@@ -340,9 +341,15 @@ type GameSlotView struct {
 	Past  bool   `json:"past,omitempty"`
 }
 
-// GamePersonView is somebody invited, as a page shows them.
+// GamePersonView is somebody a muster counts, as a page shows them: an account invited, or
+// somebody else holding a seat (ADR 0175).
 type GamePersonView struct {
+	// Handle is an invited account's handle; empty for a seat holder.
 	Handle string `json:"handle"`
+	// Name is the name a seat holder with no invitation sits under.
+	Name string `json:"name,omitempty"`
+	// Seated says they are counted for holding a seat, with no invitation: a guest who came with the seat code, say.
+	Seated bool   `json:"seated,omitempty"`
 	Status string `json:"status"`
 	// Answered says they have said which times they can make.
 	Answered bool `json:"answered,omitempty"`
@@ -378,8 +385,9 @@ func (m *Manager) GameSchedule(ctx context.Context, room string) (*GameScheduleV
 		return nil, err
 	}
 	me := viewerAccount(ctx)
+	principal := auth.IDFrom(ctx)
 	out := &GameScheduleView{Status: sched.Status, StartAt: sched.StartAt, DecideBy: sched.DecideBy, Creator: creator.Handle, Mine: me != 0 && me == sched.CreatorAccount, People: []GamePersonView{}}
-	invited, err := m.store.InviteesOf(ctx, game.ID)
+	voters, err := m.musterVoters(ctx, game.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -387,25 +395,34 @@ func (m *Manager) GameSchedule(ctx context.Context, room string) (*GameScheduleV
 	if err != nil {
 		return nil, err
 	}
-	answered := func(id int64) bool {
-		for _, slot := range slots {
-			if slot.Voters[id] {
-				return true
-			}
+	var self *voter
+	for i, v := range voters {
+		if (me != 0 && v.account == me) || (v.seated && principal != "" && v.principal == principal) {
+			self = &voters[i]
 		}
-		return false
-	}
-	now := m.now()
-	for _, v := range invited {
-		if v.Account.ID == sched.CreatorAccount {
+		if v.account != 0 && v.account == sched.CreatorAccount {
 			continue
 		}
-		out.People = append(out.People, GamePersonView{Handle: v.Account.Handle, Status: v.Status, Answered: answered(v.Account.ID)})
-		out.CanVote = out.CanVote || (me != 0 && v.Account.ID == me && (v.Status == store.InvitePending || v.Status == store.InviteAccepted))
+		person := GamePersonView{Handle: v.name, Status: v.status, Answered: v.answered(slots)}
+		if v.seated {
+			person = GamePersonView{Name: v.name, Seated: true, Status: v.status, Answered: person.Answered}
+		}
+		out.People = append(out.People, person)
 	}
-	out.CanVote = out.CanVote || out.Mine
-	for _, slot := range slots {
-		out.Slots = append(out.Slots, GameSlotView{ID: slot.ID, At: slot.At.Format(time.RFC3339), Count: len(slot.Voters), Mine: me != 0 && slot.Voters[me], Past: !slot.At.After(now)})
+	out.CanVote = out.Mine || (self != nil && self.counted())
+	// The times are shown while they are being answered; once one is agreed it is the game's.
+	if sched.Status == store.SchedPolling || sched.Status == store.SchedNoAgreement {
+		now := m.now()
+		counted := countedOf(voters)
+		for _, slot := range slots {
+			n := 0
+			for _, v := range counted {
+				if v.can(slot) {
+					n++
+				}
+			}
+			out.Slots = append(out.Slots, GameSlotView{ID: slot.ID, At: slot.At.Format(time.RFC3339), Count: n, Mine: self != nil && self.can(slot), Past: !slot.At.After(now)})
+		}
 	}
 	return out, nil
 }
@@ -443,8 +460,9 @@ func (m *Manager) loadSchedule(ctx context.Context, room string) (store.Game, st
 	return game, sched, err
 }
 
-// VoteSlot says whether the account me can make a time. Saying so accepts an invitation still open.
-func (m *Manager) VoteSlot(ctx context.Context, me store.Account, room string, slotID int64, on bool) error {
+// VoteSlot says whether the one asking can make a time: an account invited (saying so accepts an
+// invitation still open), or anybody holding a seat in the game (ADR 0175).
+func (m *Manager) VoteSlot(ctx context.Context, room string, slotID int64, on bool) error {
 	room = canonRoom(room)
 	unlock := m.lockRoom(ctx, room)
 	defer unlock()
@@ -455,23 +473,18 @@ func (m *Manager) VoteSlot(ctx context.Context, me store.Account, room string, s
 	if sched.Status != store.SchedPolling && sched.Status != store.SchedNoAgreement {
 		return ErrNotScheduled
 	}
-	invited, err := m.store.InviteesOf(ctx, game.ID)
+	voters, err := m.musterVoters(ctx, game.ID)
 	if err != nil {
 		return err
 	}
-	ok := false
-	for _, v := range invited {
-		if v.Account.ID == me.ID && (v.Status == store.InvitePending || v.Status == store.InviteAccepted) {
-			ok = true
-			if v.Status == store.InvitePending {
-				if _, err := m.store.AnswerGameInvite(ctx, game.ID, me.ID, store.InviteAccepted); err != nil {
-					return err
-				}
-				m.tellFriends(me.PrincipalID)
-			}
+	me, principal := viewerAccount(ctx), auth.IDFrom(ctx)
+	var self *voter
+	for i, v := range voters {
+		if v.counted() && ((me != 0 && v.account == me) || (v.seated && principal != "" && v.principal == principal)) {
+			self = &voters[i]
 		}
 	}
-	if !ok {
+	if self == nil {
 		return ErrNotInvited
 	}
 	slots, err := m.store.SlotsOf(ctx, game.ID)
@@ -490,7 +503,18 @@ func (m *Manager) VoteSlot(ctx context.Context, me store.Account, room string, s
 	if !found {
 		return fmt.Errorf("%w: no such time", ErrBadSchedule)
 	}
-	if err := m.store.SetVote(ctx, slotID, me.ID, on); err != nil {
+	if self.account != 0 {
+		if self.status == store.InvitePending {
+			if _, err := m.store.AnswerGameInvite(ctx, game.ID, self.account, store.InviteAccepted); err != nil {
+				return err
+			}
+			m.tellFriends(self.principal)
+		}
+		err = m.store.SetVote(ctx, slotID, self.account, on)
+	} else {
+		err = m.store.SetPrincipalVote(ctx, slotID, self.principal, on)
+	}
+	if err != nil {
 		return err
 	}
 	if err := m.resolveSchedule(ctx, game, sched); err != nil {
@@ -507,7 +531,7 @@ func (m *Manager) resolveSchedule(ctx context.Context, game store.Game, sched st
 	if sched.Status != store.SchedPolling && sched.Status != store.SchedNoAgreement {
 		return nil
 	}
-	invited, err := m.store.InviteesOf(ctx, game.ID)
+	voters, err := m.musterVoters(ctx, game.ID)
 	if err != nil {
 		return err
 	}
@@ -515,18 +539,9 @@ func (m *Manager) resolveSchedule(ctx context.Context, game store.Game, sched st
 	if err != nil {
 		return err
 	}
-	var counted []store.Invitee
-	for _, v := range invited {
-		if v.Status == store.InvitePending || v.Status == store.InviteAccepted {
-			counted = append(counted, v)
-		}
-	}
+	counted := countedOf(voters)
 	for _, v := range counted {
-		answered := false
-		for _, slot := range slots {
-			answered = answered || slot.Voters[v.Account.ID]
-		}
-		if !answered {
+		if !v.answered(slots) {
 			return nil
 		}
 	}
@@ -537,7 +552,7 @@ func (m *Manager) resolveSchedule(ctx context.Context, game store.Game, sched st
 		}
 		all := true
 		for _, v := range counted {
-			all = all && slot.Voters[v.Account.ID]
+			all = all && v.can(slot)
 		}
 		if all {
 			return m.fixSchedule(ctx, game, sched, slot.At, counted)
@@ -550,7 +565,7 @@ func (m *Manager) resolveSchedule(ctx context.Context, game store.Game, sched st
 }
 
 // fixSchedule makes a time the game's time, and tells everybody's calendar.
-func (m *Manager) fixSchedule(ctx context.Context, game store.Game, sched store.Schedule, at time.Time, counted []store.Invitee) error {
+func (m *Manager) fixSchedule(ctx context.Context, game store.Game, sched store.Schedule, at time.Time, counted []voter) error {
 	sched.Status = store.SchedScheduled
 	sched.StartAt = at.UTC().Format(time.RFC3339)
 	sched.DecideBy = ""
@@ -558,22 +573,28 @@ func (m *Manager) fixSchedule(ctx context.Context, game store.Game, sched store.
 	if err := m.store.SaveSchedule(ctx, sched); err != nil {
 		return err
 	}
-	if err := m.store.ReplaceSlots(ctx, game.ID, nil); err != nil {
-		return err
-	}
+	// The times and their answers are kept: somebody who sits down later opens the vote again
+	// (seatTakenInMuster). A seat holder with no account sees the time in the lobby.
 	for _, v := range counted {
-		// Somebody who answers has accepted.
-		if _, err := m.store.AnswerGameInvite(ctx, game.ID, v.Account.ID, store.InviteAccepted); err != nil {
-			return err
-		}
-		if err := m.store.SetInviteNotice(ctx, game.ID, v.Account.ID, "a time has been set. Open the game to see it."); err != nil {
-			return err
-		}
-		if m.blocks(ctx, v.Account.ID, sched.CreatorAccount) {
+		if v.account == 0 {
 			continue
 		}
-		m.tellFriends(v.Account.PrincipalID)
-		m.sendCalendar(ctx, game, sched, v.Account)
+		// Somebody who answers has accepted.
+		if _, err := m.store.AnswerGameInvite(ctx, game.ID, v.account, store.InviteAccepted); err != nil {
+			return err
+		}
+		if err := m.store.SetInviteNotice(ctx, game.ID, v.account, "a time has been set. Open the game to see it."); err != nil {
+			return err
+		}
+		if m.blocks(ctx, v.account, sched.CreatorAccount) {
+			continue
+		}
+		a, err := m.store.AccountByID(ctx, v.account)
+		if err != nil {
+			return err
+		}
+		m.tellFriends(a.PrincipalID)
+		m.sendCalendar(ctx, game, sched, a)
 	}
 	return nil
 }
@@ -612,7 +633,7 @@ func (m *Manager) DecideSchedule(ctx context.Context, me store.Account, room str
 	if sched.Status != store.SchedPolling && sched.Status != store.SchedNoAgreement {
 		return ErrNotScheduled
 	}
-	invited, err := m.store.InviteesOf(ctx, game.ID)
+	voters, err := m.musterVoters(ctx, game.ID)
 	if err != nil {
 		return err
 	}
@@ -620,20 +641,20 @@ func (m *Manager) DecideSchedule(ctx context.Context, me store.Account, room str
 	if err != nil {
 		return err
 	}
-	for _, v := range invited {
-		if v.Status != store.InvitePending && v.Status != store.InviteAccepted {
+	for _, v := range countedOf(voters) {
+		if v.answered(slots) {
 			continue
 		}
-		answered := false
-		for _, slot := range slots {
-			answered = answered || slot.Voters[v.Account.ID]
-		}
-		if !answered {
-			if _, err := m.store.AnswerGameInvite(ctx, game.ID, v.Account.ID, store.InviteDropped); err != nil {
+		if v.seated {
+			if err := m.store.DropSeat(ctx, game.ID, v.principal); err != nil {
 				return err
 			}
-			m.tellFriends(v.Account.PrincipalID)
+			continue
 		}
+		if _, err := m.store.AnswerGameInvite(ctx, game.ID, v.account, store.InviteDropped); err != nil {
+			return err
+		}
+		m.tellFriends(v.principal)
 	}
 	if err := m.resolveSchedule(ctx, game, sched); err != nil {
 		return err
@@ -723,7 +744,9 @@ func (m *Manager) closeSchedule(ctx context.Context, game store.Game, sched stor
 	if sched.Status == store.SchedStarted || sched.Status == store.SchedClosed || game.Status != "waiting" {
 		return ErrNotScheduled
 	}
-	hadTime := sched.Status == store.SchedScheduled
+	// A time was sent to calendars if one was agreed, even if somebody new has opened the vote
+	// again since (it is kept in StartAt).
+	hadTime := sched.Status == store.SchedScheduled || sched.StartAt != ""
 	sched.Status = store.SchedClosed
 	sched.IcsSeq++
 	if err := m.store.SaveSchedule(ctx, sched); err != nil {

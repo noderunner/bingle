@@ -12,7 +12,8 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// A game set up for later (ADR 0109): each route is for an account, about the room in its path.
+// A game set up for later (ADR 0109): each route is for an account, about the room in its path,
+// but the vote, which anybody holding a seat may give (ADR 0175).
 
 // scheduleRequest is the body of the routes.
 type scheduleRequest struct {
@@ -40,11 +41,19 @@ func scheduleRoute(w http.ResponseWriter, r *http.Request, act func(store.Accoun
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// handleScheduleVote implements POST /games/{code}/schedule/vote: whether I can make a time.
+// handleScheduleVote implements POST /games/{code}/schedule/vote: whether I can make a time. An
+// account invited may answer, and so may anybody holding a seat in the game, a guest included
+// (ADR 0175): who is asking is the session's to say.
 func (h *handlers) handleScheduleVote(w http.ResponseWriter, r *http.Request) {
-	scheduleRoute(w, r, func(me store.Account, room string, req scheduleRequest) error {
-		return h.mgr.VoteSlot(r.Context(), me, room, req.Slot, req.On)
-	})
+	var req scheduleRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if err := h.mgr.VoteSlot(r.Context(), chi.URLParam(r, "code"), req.Slot, req.On); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // handleScheduleDecide implements POST /games/{code}/schedule/decide: the creator stops waiting.
