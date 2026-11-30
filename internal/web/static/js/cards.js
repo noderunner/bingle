@@ -18,7 +18,7 @@
 // the game's page script draws one (info.page.choiceIcon), else its words; a
 // box that has been crossed off shows the player who crossed it.
 
-import { h, store } from "./util.js";
+import { h, store, gameDrawn } from "./util.js";
 import { cardFaceSvg, isClassicSuit } from "./card-art.js";
 import { backSvg, currentCardSet, setFace, setSuitName } from "./card-sets.js";
 import { t as tr } from "./i18n.js";
@@ -449,7 +449,7 @@ export function cardTable(ctx) {
  */
 export function choiceIcon(desc, ctx, size) {
 	const draw = ctx.info && ctx.info.page && ctx.info.page.choiceIcon;
-	return draw && desc ? draw(desc, ctx, size) : null;
+	return draw && desc ? gameDrawn(draw(desc, ctx, size)) : null;
 }
 
 /**

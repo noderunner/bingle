@@ -7,7 +7,7 @@
 // again (openTour).
 
 import { listPicture } from "./look.js";
-import { h, store, brandName } from "./util.js";
+import { h, store, brandName, gameDrawn } from "./util.js";
 import { api, whoAmI } from "./api.js";
 import { renderBoard } from "./render.js";
 import { rateBars } from "./charts.js";
@@ -243,7 +243,7 @@ async function drawGallery(host) {
 			gallery.append(h("div", { class: "game-card" }, slot, h("div", { class: "game-card-title" }, lead.name.replace(/\s*\(.*\)$/, ""))));
 			try {
 				const gi = await info(lead.id);
-				const icon = gi.page && gi.page.listIcon ? gi.page.listIcon() : listPicture(gi);
+				const icon = gi.page && gi.page.listIcon ? gameDrawn(gi.page.listIcon()) : listPicture(gi);
 				if (icon) slot.append(icon);
 				else renderBoard(slot, gi, { cells: gi.preview || gi.start.cells, flipped: false, interactive: false, showCoords: false, preview: true }, {});
 			} catch (_) {

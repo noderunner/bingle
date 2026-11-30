@@ -117,8 +117,9 @@ const plainEnglish = `((sel) => {
 	const dates = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?$|^(Mon|Tues?|Wed(nes)?|Thu(rs)?|Fri|Sat(ur)?|Sun)(day)?$|^[AP]M$/;
 	const keep = /^(Ana|Bingle|GitHub|API|bingle|Buchholz|v?[0-9.]+|[A-Z0-9]{4,8}|bgg_…|https?:\/\/\S+|\[Size .*)$/s;
 	// A board's or a card table's picture is the renderer's to describe (the game page's part).
-	// A rules guide is a game's own content (#253), the welcome tour's sample of one too.
-	const pictures = ".tour-rules .md";
+	// A rules guide is a game's own content (#253), the welcome tour's sample of one too,
+	// and so is whatever a game's page script draws, which the page marks [data-game-script].
+	const pictures = ".tour-rules .md, [data-game-script]";
 	const accented = /[\u00C0-\u024F\u1E00-\u1EFF]/;
 	const words = (text) => text.split(/[\s·,:()\[\]]+/);
 	// A plain English word: not accented, not a handle, not the games' own (window.__content).

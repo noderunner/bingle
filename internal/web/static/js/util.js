@@ -47,6 +47,16 @@ export function s(tag, attrs, ...children) {
 	return el;
 }
 
+/**
+ * Marks what a game's own page script drew: an element one of its exports returned,
+ * or one the page handed it to fill. Its words are the game's own, not the page's
+ * (docs/languages.md), and the translation tests leave them as they are. Returns node.
+ */
+export function gameDrawn(node) {
+	if (node instanceof Element) node.setAttribute("data-game-script", "");
+	return node;
+}
+
 export function clear(el) {
 	while (el.firstChild) el.removeChild(el.firstChild);
 	return el;

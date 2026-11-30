@@ -5,7 +5,7 @@
 
 import { listPicture } from "./look.js";
 import { CARD_SETS, cardSetById, setPreview, useCardSet } from "./card-sets.js";
-import { h, clear, store, rememberGame, rememberedGames, lastName, toast } from "./util.js";
+import { h, clear, store, rememberGame, rememberedGames, lastName, toast, gameDrawn } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
 import { rulesIcon } from "./ui-icons.js";
 import { mountAnalysis, openBotGuide } from "./analysis.js";
@@ -266,7 +266,7 @@ async function renderTester() {
 	try {
 		const info = await gameInfo(document.getElementById("game_def_id").value);
 		if (!info.page || !info.page.mountTester) throw new Error("the game has no animation tester");
-		info.page.mountTester(document.getElementById("setup-tester"), info);
+		info.page.mountTester(gameDrawn(document.getElementById("setup-tester")), info);
 	} catch (err) {
 		testerShown = false;
 		console.error("the animation tester failed:", err);
@@ -1040,7 +1040,7 @@ function renderSlots(info) {
 	if (layoutBox) layoutBox.classList.toggle("with-picker", !!picker);
 	const variants = document.getElementById("setup-variants");
 	if (variants) variants.hidden = !!picker;
-	if (picker) field.append(picker.el);
+	if (picker) field.append(gameDrawn(picker.el));
 	field.append(h("div", { class: "section-head" }, h("h3", {}, t("setup.seats"))));
 	const rows = h("div", { class: "stack" });
 	const remember = () => {
@@ -1085,7 +1085,7 @@ function renderSlots(info) {
 	if (!picker) for (const node of boolOptions(info)) field.append(node);
 	oppField.before(field);
 	if (picker) {
-		document.getElementById("other-options").append(picker.swapCards);
+		document.getElementById("other-options").append(gameDrawn(picker.swapCards));
 		picker.setLayout(info);
 		paintSeatFactions();
 	} else {
@@ -1272,7 +1272,7 @@ async function renderGallery() {
 				const slot = card.querySelector(".game-card-preview");
 				const info = await gameInfo(lead.id);
 				// A game whose board makes a poor picture draws its own, in its page script (ADR 0124).
-				const icon = info.page && info.page.listIcon ? info.page.listIcon() : listPicture(info);
+				const icon = info.page && info.page.listIcon ? gameDrawn(info.page.listIcon()) : listPicture(info);
 				if (icon) {
 					slot.append(icon);
 					return;

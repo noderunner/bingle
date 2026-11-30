@@ -4,7 +4,7 @@
 // them. Games without their own guide get one generated from their
 // definition by the server, so every game gets the same window.
 
-import { h, clear, store } from "./util.js";
+import { h, clear, store, gameDrawn } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
 import { renderMarkdown } from "./markdown.js";
 import { pieceIcon, legendMarker } from "./render.js";
@@ -220,9 +220,9 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 			},
 			seat: (n) => seatNode(info, n),
 			// The game's page script draws its own marks; a swatch is every game's.
-			marker: (kind, arg) => (info.page && info.page.legendMarker ? info.page.legendMarker(kind, arg, info) : legendMarker(kind, arg)),
+			marker: (kind, arg) => (info.page && info.page.legendMarker ? gameDrawn(info.page.legendMarker(kind, arg, info)) : legendMarker(kind, arg)),
 			// A picture the game draws itself, such as its map (ADR 0124: the server draws none).
-			figure: (name) => (info.page && info.page.guideFigure ? info.page.guideFigure(name, info) : null),
+			figure: (name) => (info.page && info.page.guideFigure ? gameDrawn(info.page.guideFigure(name, info)) : null),
 			onTab: (id, anchor) => activate(id, anchor, false),
 			onAnchor: (id) => {
 				const el = document.getElementById(`rules-${page.id}-md-${id}`);
