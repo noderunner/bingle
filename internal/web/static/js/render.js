@@ -985,7 +985,10 @@ function hexRim(b, place, flipped, info) {
 
 function renderHexBoard(host, info, view, handlers) {
 	const b = info.board;
-	const M = 34;
+	// With a rim the labels inside the frame stand clear of its line, and the frame's margin grows by as much,
+	// so each keeps the room it has without one.
+	const rimRoom = b.rim && Object.keys(b.rim).length ? RIM_WIDTH * 0.8 : 0;
+	const M = 34 + rimRoom;
 	// The "hex grid" style: the spaces are the points of a triangular lattice, as on a Go board.
 	const grid = hasHexStyles(info) && (view.hexStyle || defaultHexStyle(info)) === "grid";
 	// A "free" board (Hive) has no board to draw: only the tiles on the table
@@ -1189,8 +1192,6 @@ function renderHexBoard(host, info, view, handlers) {
 	// carries the letters). The labels hug the outline of any hex layout.
 	if (view.showCoords !== false && !free) {
 		const hexagonal = b.width > 0 && b.positions.length < b.width * b.height;
-		// Inside the frame, the labels stand clear of the rim's line.
-		const rimRoom = b.rim && Object.keys(b.rim).length ? RIM_WIDTH * 0.8 : 0;
 		const topOfColumn = new Map();
 		const endOfRow = new Map();
 		for (const p of b.positions) {

@@ -178,3 +178,79 @@ func TestWebHexRim_BrandubhKeepsItsFilledCells(t *testing.T) {
 		}
 	}
 }
+
+// coordRoomJS is the least room, in the picture's units, between a coordinate label and the
+// edge of the board's viewBox, over every label, and how many there are.
+const coordRoomJS = `(function () {
+	var svg = document.getElementById("board-svg"), v = svg.viewBox.baseVal, least = 1e9, n = 0;
+	svg.querySelectorAll(".coord").forEach(function (t) {
+		var b = t.getBBox();
+		n++;
+		least = Math.min(least, b.x - v.x, b.y - v.y, v.x + v.width - (b.x + b.width), v.y + v.height - (b.y + b.height));
+	});
+	return JSON.stringify({least: least, n: n});
+})()`
+
+// Every coordinate label lies inside the picture with room to spare, on a board with a rim
+// (whose frame grows to make room for it) and on one without, in either view and on the hex grid.
+func TestWebHexRim_NoCoordinateIsClippedByTheFrame(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	ctx, cancel := newChromedpContext(t, 120*time.Second)
+	defer cancel()
+	room := func(what string) {
+		t.Helper()
+		var r struct {
+			Least float64
+			N     int
+		}
+		if err := json.Unmarshal([]byte(evalString(t, ctx, coordRoomJS)), &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.N == 0 || r.Least < 6 {
+			t.Errorf("%s: %d labels, the closest %.1f units from the edge of the picture, want at least 6", what, r.N, r.Least)
+		}
+	}
+	for _, def := range []string{"hex-7", "hex-11", "yavalath"} {
+		openNewGame(t, ctx, baseURL, def)
+		waitJS(t, ctx, def+": labels", `document.querySelectorAll("#board .coord").length > 0`, 20*time.Second)
+		room(def)
+		clickSel(t, ctx, "#open-options")
+		waitJS(t, ctx, "flip", `document.getElementById("flip-board") !== null`, 10*time.Second)
+		clickSel(t, ctx, "#flip-board")
+		room(def + " flipped")
+		if def == "hex-7" {
+			setHexStyle(t, ctx, "grid")
+			waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 49`, 10*time.Second)
+			room(def + " on the grid")
+		}
+	}
+}
+
+// The pointer finds the cell under it on the board whose frame grew for the rim, in both views.
+func TestWebHexRim_APointerFindsTheCellUnderIt(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	ctx, cancel := newChromedpContext(t, 120*time.Second)
+	defer cancel()
+	openNewGame(t, ctx, baseURL, "hex-7")
+	waitJS(t, ctx, "the board", `document.querySelectorAll("#board .cell").length === 49`, 20*time.Second)
+	const find = `(function () {
+		var bad = [];
+		document.querySelectorAll("#board .cell").forEach(function (g) {
+			var r = g.querySelector(".cell-hit").getBoundingClientRect();
+			var hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+			var at = hit && hit.closest(".cell");
+			if (!at || at.getAttribute("data-position") !== g.getAttribute("data-position")) bad.push(g.getAttribute("data-position"));
+		});
+		return bad.join(",");
+	})()`
+	if got := evalString(t, ctx, find); got != "" {
+		t.Errorf("cells whose middle is another's: %s", got)
+	}
+	clickSel(t, ctx, "#open-options")
+	waitJS(t, ctx, "flip", `document.getElementById("flip-board") !== null`, 10*time.Second)
+	clickSel(t, ctx, "#flip-board")
+	clickSel(t, ctx, "#open-options")
+	if got := evalString(t, ctx, find); got != "" {
+		t.Errorf("flipped, cells whose middle is another's: %s", got)
+	}
+}
