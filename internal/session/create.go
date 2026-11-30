@@ -29,6 +29,8 @@ type CreateGameResult struct {
 	Status   string
 	// BotMoves are moves bots already played because they move first.
 	BotMoves []MoveOutcome
+	// SeatCode is what a guest gives to take an open seat in an invite-only game (ADR 0173).
+	SeatCode string
 }
 
 // SeatInfo describes one seat a game definition declares: its number, the

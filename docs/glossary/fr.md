@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | jeu | Le jeu lui-même (Tak) ; pas la partie. |
 | game (one played) | partie | Une partie jouée ; pas le jeu. |
 | room | salle | Le code d’une partie. |
+| seat code | code de place |  |
 | lobby | salon |  |
 | seat | place |  |
 | bot | bot |  |

@@ -114,6 +114,8 @@ type createGameResponse struct {
 	Color    string      `json:"color"`
 	Status   string      `json:"status"`
 	BotMoves []wire.Move `json:"bot_moves,omitempty"`
+	// SeatCode is the six digits anybody not invited gives to take an open seat in an invite-only game (ADR 0173): its creator sends them with the link.
+	SeatCode string `json:"seat_code,omitempty"`
 }
 
 // handleCreateGame implements POST /games: decode {"game_def_id",
@@ -195,6 +197,7 @@ func (h *handlers) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 		Color:    result.Color,
 		Status:   result.Status,
 		BotMoves: wire.MovesFromOutcomes(result.BotMoves),
+		SeatCode: result.SeatCode,
 	})
 }
 
@@ -261,8 +264,12 @@ type getGameResponse struct {
 	// Reservations are the seats kept for friends, and InviteOnly says lists do not show the game.
 	Reservations []session.GameReservation `json:"reservations,omitempty"`
 	InviteOnly   bool                      `json:"invite_only,omitempty"`
-	Schedule     *session.GameScheduleView `json:"schedule,omitempty"`
-	InviteURL    string                    `json:"invite_url,omitempty"`
+	// SeatCode is the code of an invite-only game, sent to its creator alone (ADR 0173).
+	SeatCode string `json:"seat_code,omitempty"`
+	// SeatCodeNeeded says the one asking must give seat_code to POST /games/{code}/join to take an open seat: it is an invite-only game, and they neither made it nor were invited.
+	SeatCodeNeeded bool                      `json:"seat_code_needed,omitempty"`
+	Schedule       *session.GameScheduleView `json:"schedule,omitempty"`
+	InviteURL      string                    `json:"invite_url,omitempty"`
 
 	// Retired: this server no longer offers the game, GameName is what it
 	// was called. The answer is then a record: the seats, the result and
@@ -326,7 +333,7 @@ func (h *handlers) handleGetGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	listTitle, tags := h.mgr.GameListLabel(snapshot.GameDefID)
-	reservations, inviteOnly, err := h.mgr.GameReservations(r.Context(), code)
+	access, err := h.mgr.GameAccess(r.Context(), code)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -337,21 +344,23 @@ func (h *handlers) handleGetGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := getGameResponse{
-		Schedule:     schedule,
-		Reservations: reservations,
-		InviteOnly:   inviteOnly,
-		ListTitle:    listTitle,
-		Tags:         tags,
-		GameDefID:    snapshot.GameDefID,
-		Status:       snapshot.Status,
-		Seats:        seats,
-		ImpulseSeat:  snapshot.ImpulseSeat,
-		MoveSeq:      snapshot.MoveSeq,
-		WinnerSeat:   snapshot.WinnerSeat,
-		DrawnSeats:   snapshot.DrawnSeats,
-		AllLost:      snapshot.AllLost,
-		EndReason:    snapshot.EndReason,
-		EndDetail:    snapshot.EndDetail,
+		Schedule:       schedule,
+		Reservations:   access.Reservations,
+		InviteOnly:     access.InviteOnly,
+		SeatCode:       access.SeatCode,
+		SeatCodeNeeded: access.SeatCodeNeeded,
+		ListTitle:      listTitle,
+		Tags:           tags,
+		GameDefID:      snapshot.GameDefID,
+		Status:         snapshot.Status,
+		Seats:          seats,
+		ImpulseSeat:    snapshot.ImpulseSeat,
+		MoveSeq:        snapshot.MoveSeq,
+		WinnerSeat:     snapshot.WinnerSeat,
+		DrawnSeats:     snapshot.DrawnSeats,
+		AllLost:        snapshot.AllLost,
+		EndReason:      snapshot.EndReason,
+		EndDetail:      snapshot.EndDetail,
 
 		Rated:         snapshot.Rated,
 		CardSet:       snapshot.CardSet,
@@ -392,6 +401,8 @@ type joinGameRequest struct {
 	// Seat optionally asks for a particular open seat (a player already at
 	// the table keeps theirs).
 	Seat int `json:"seat,omitempty"`
+	// SeatCode is the seat code of an invite-only game, needed to take an open seat there by anybody who neither made it nor was invited (ADR 0173).
+	SeatCode string `json:"seat_code,omitempty"`
 }
 
 // joinGameResponse is POST /games/{code}/join's 200 response body, from
@@ -435,7 +446,7 @@ func (h *handlers) handleJoinGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.mgr.JoinGameAt(r.Context(), code, req.PlayerName, role, req.Seat)
+	result, err := h.mgr.JoinGameAt(r.Context(), code, req.PlayerName, role, req.Seat, req.SeatCode)
 	if err != nil {
 		writeError(w, err)
 		return

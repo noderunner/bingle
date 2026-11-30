@@ -54,13 +54,14 @@ var ErrNameIsABot = errors.New("session: that name belongs to a bot in this game
 // Errors from the underlying store (e.g. store.ErrNotFound for an unknown
 // room code) are propagated unwrapped, as GetState does.
 func (m *Manager) JoinGame(ctx context.Context, roomCode, name string, role Role) (JoinResult, error) {
-	return m.JoinGameAt(ctx, roomCode, name, role, 0)
+	return m.JoinGameAt(ctx, roomCode, name, role, 0, "")
 }
 
 // JoinGameAt is JoinGame with a choice of seat: a player taking a new seat sits
 // at seat (when it is open) instead of the first open one. A player already
-// seated keeps their seat.
-func (m *Manager) JoinGameAt(ctx context.Context, roomCode, name string, role Role, wantSeat int) (JoinResult, error) {
+// seated keeps their seat. seatCode is the seat code of an invite-only game,
+// which a new player needs unless they made it or were invited (ADR 0173).
+func (m *Manager) JoinGameAt(ctx context.Context, roomCode, name string, role Role, wantSeat int, seatCode string) (JoinResult, error) {
 	roomCode = canonRoom(roomCode)
 	unlock := m.lockRoom(ctx, roomCode)
 	defer unlock()
@@ -116,6 +117,9 @@ func (m *Manager) JoinGameAt(ctx context.Context, roomCode, name string, role Ro
 
 	reserved, err := m.reservedFor(ctx, game.ID)
 	if err != nil {
+		return JoinResult{}, err
+	}
+	if err := m.checkSeatCode(ctx, game, reserved, seatCode); err != nil {
 		return JoinResult{}, err
 	}
 	// A seat kept for this person comes first, and a seat kept for anybody else not at all.

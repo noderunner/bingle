@@ -352,6 +352,9 @@ var columnMigrations = []struct{ table, column, ddl string }{
 	// ended the batch before its games were played ('' when none did).
 	{"batches", "owner", "TEXT NOT NULL DEFAULT ''"},
 	{"batches", "limit_hit", "TEXT NOT NULL DEFAULT ''"},
+	// seat_code: what a guest gives to take an open seat in an invite-only game (ADR 0173); ''
+	// for every other game, and for those made before, which need none.
+	{"game_access", "seat_code", "TEXT NOT NULL DEFAULT ''"},
 }
 
 func addMissingColumns(db *sql.DB) error {

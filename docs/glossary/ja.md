@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | ゲーム | ゲームそのもの（Tak など）。一局は「対局」。 |
 | game (one played) | 対局 | 一局。ゲームそのものは「ゲーム」。 |
 | room | ルーム | 対局のコード。 |
+| seat code | 席コード |  |
 | lobby | ロビー |  |
 | seat | 席 |  |
 | bot | ボット |  |

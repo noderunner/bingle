@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.173.0 - 2026-11-30
+
+### Bingle Core 0.173.0
+- Partidas só com convite têm um código do lugar: convidados precisam dele para ocupar um lugar
+
 ## 0.172.1 - 2026-11-30
 
 ### Bingle Core 0.172.1

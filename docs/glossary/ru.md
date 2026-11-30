@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | Игра | Сама игра (Tak); не партия. |
 | game (one played) | Партия | Сыгранная партия; не сама игра. |
 | room | Комната | Код партии. |
+| seat code | Код места |  |
 | lobby | лобби |  |
 | seat | Место |  |
 | bot | бот |  |

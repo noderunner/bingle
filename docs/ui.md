@@ -365,6 +365,9 @@ lists those blocked (`#blocked-box`, `#blocked-list`, *Unblock* is `[data-unbloc
 In the setup, a signed-in player can keep a seat for a friend: in the seat's list under *Reserve for a friend* (`.slot-select`, value `friend:<handle>`), or
 for a table of two under *A friend* (`#reserve-friend`). *Invite only* (`#invite-only`) keeps a game off every list. In the lobby a kept seat has `[data-reserved]`, the host
 can give it up (`[data-act="release"]`), and a visitor with no seat to take sees `#lobby-all-reserved`. ([ADR 0107](decisions/0107-who-can-find-a-game.md))
+An invite-only game's lobby shows its creator the **seat code** under the link (`#seat-code`, *Copy code* `#copy-seat-code`). A visitor who
+needs it types it beside their name (`#lobby-seat-code`, or `#gate-seat-code` at a table of two with no lobby), where the *Open in client*
+link is then left out; the top bar's *Join* sends them to the game to watch, and to type it there. ([ADR 0173](decisions/0173-an-invite-only-game-has-a-seat-code.md))
 
 In every chat a player's handle is a badge (`.handle-badge[data-handle]`). To a signed-in player it offers a friend request (`#friend-pop`,
 `#friend-pop-send`, or `#friend-pop-accept` if they have asked); it does nothing for a friend, for yourself, or for a guest.

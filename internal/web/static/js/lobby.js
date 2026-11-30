@@ -116,6 +116,11 @@ function scheduleBox(ctx) {
 	return box;
 }
 
+/** The field where somebody not invited to an invite-only game types its seat code (ADR 0173). */
+export function seatCodeInput(id) {
+	return h("input", { type: "text", id, class: "seat-code", inputmode: "numeric", autocomplete: "off", maxlength: "9", placeholder: t("lobby.seat_code"), "aria-label": t("lobby.seat_code") });
+}
+
 export function lobbyCard(ctx) {
 	const { info, game, me, bots } = ctx;
 	const seats = info.seats;
@@ -163,6 +168,14 @@ export function lobbyCard(ctx) {
 				: null
 		)
 	);
+	// An invite-only game's seat code, which its creator sends with the link (ADR 0173).
+	if (game.seat_code) {
+		const codeField = h("input", { type: "text", readonly: true, value: game.seat_code, id: "seat-code", class: "seat-code", onclick: (ev) => ev.target.select() });
+		invite.append(
+			h("label", { for: "seat-code", class: "small muted" }, t("lobby.seat_code")),
+			h("div", { class: "share-row" }, codeField, h("button", { id: "copy-seat-code", onclick: () => ctx.actions.copy(codeField, "game.code_copied") }, t("lobby.copy_code")))
+		);
+	}
 	card.append(invite);
 
 	// The table.
@@ -242,18 +255,26 @@ export function lobbyCard(ctx) {
 		// A seat kept for this person comes first.
 		const yours = (sd) => (game.reservations || []).some((r) => r.seat === sd.seat && r.yours);
 		for (const sd of [...free].sort((a, b) => Number(yours(b)) - Number(yours(a)))) seatSel.append(h("option", { value: String(sd.seat) }, yours(sd) ? t("lobby.reserved_label", { label: sd.label }) : sd.label));
+		// Somebody not invited to an invite-only game gives its seat code (ADR 0173).
+		const seatCode = game.seat_code_needed ? seatCodeInput("lobby-seat-code") : null;
 		const join = () => {
 			const n = name.value.trim();
 			if (!n) {
 				name.focus();
 				return;
 			}
-			ctx.actions.take(Number(seatSel.value), n);
+			if (seatCode && !seatCode.value.trim()) {
+				seatCode.focus();
+				return;
+			}
+			ctx.actions.take(Number(seatSel.value), n, seatCode ? seatCode.value : undefined);
 		};
-		name.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter") join();
-		});
-		row.append(name, seatSel, h("button", { class: "primary", id: "lobby-take", onclick: join }, t("lobby.take")), clientLink(ctx.code, "join"));
+		for (const input of [name, seatCode].filter(Boolean)) {
+			input.addEventListener("keydown", (ev) => {
+				if (ev.key === "Enter") join();
+			});
+		}
+		row.append(...[name, seatSel, seatCode, h("button", { class: "primary", id: "lobby-take", onclick: join }, t("lobby.take")), seatCode ? null : clientLink(ctx.code, "join")].filter(Boolean));
 		card.append(row);
 	}
 

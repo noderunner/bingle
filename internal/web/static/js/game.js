@@ -18,7 +18,7 @@ import { installTopbar } from "./topbar.js";
 import { notifyHidden, notifyOn, setNotify } from "./browser-notify.js";
 import { mountGameNotify, applyProfileDefault } from "./notify-ui.js";
 import { LAYOUTS, isMobileLayout, isLandscape, layoutChoice, setLayoutChoice, mobileShell, onScreenChange } from "./mobile.js";
-import { lobbyCard } from "./lobby.js";
+import { lobbyCard, seatCodeInput } from "./lobby.js";
 import { hoverCard, hideHoverCard } from "./tooltip.js";
 import { createOptionsWindow } from "./options.js";
 import { cardTable, choiceGrid, choiceIcon, hideCardZoom } from "./cards.js";
@@ -2786,20 +2786,20 @@ function lobbyContext() {
 		lastName: lastName(),
 		busy: S.lobbyBusy,
 		actions: {
-			copy: async (field) => {
+			copy: async (field, copied = "game.link_copied") => {
 				const link = field.value;
 				try {
 					await navigator.clipboard.writeText(link);
-					toast(tr("game.link_copied"));
+					toast(tr(copied));
 				} catch (_) {
 					field.select();
 					document.execCommand && document.execCommand("copy");
 					toast(tr("game.link_selected"));
 				}
 			},
-			take: (seat, name) =>
+			take: (seat, name, seatCode) =>
 				done(async () => {
-					await api.join(code, name, "player", seat);
+					await api.join(code, name, "player", seat, seatCode);
 					rememberGame(code, S.game.game_def_id, name);
 					resolveIdentity();
 					restartSocket();
@@ -3931,14 +3931,20 @@ function identityGate() {
 
 	if (open && S.game.status === "waiting") {
 		const input = h("input", { type: "text", id: "gate-name", placeholder: tr("game.your_name"), value: lastName(), maxlength: 32, autocomplete: "nickname" });
+		// Somebody not invited to an invite-only game gives its seat code (ADR 0173).
+		const seatCode = S.game.seat_code_needed ? seatCodeInput("gate-seat-code") : null;
 		const join = async () => {
 			const name = input.value.trim();
 			if (!name) {
 				input.focus();
 				return;
 			}
+			if (seatCode && !seatCode.value.trim()) {
+				seatCode.focus();
+				return;
+			}
 			try {
-				await api.join(code, name, "player");
+				await api.join(code, name, "player", undefined, seatCode ? seatCode.value : undefined);
 				rememberGame(code, S.game.game_def_id, name);
 				await refreshGame();
 				restartSocket();
@@ -3947,11 +3953,20 @@ function identityGate() {
 				toast(err.message, "error");
 			}
 		};
-		input.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter") join();
-		});
+		for (const field of [input, seatCode].filter(Boolean)) {
+			field.addEventListener("keydown", (ev) => {
+				if (ev.key === "Enter") join();
+			});
+		}
 		card.append(
-			h("div", { class: "row" }, input, h("button", { class: "primary", id: "gate-join", onclick: join }, tr("game.play_as", { seat: seatLabel(open.seat) })), clientLink(code, "join")),
+			h(
+				"div",
+				{ class: "row" },
+				input,
+				seatCode,
+				h("button", { class: "primary", id: "gate-join", onclick: join }, tr("game.play_as", { seat: seatLabel(open.seat) })),
+				seatCode ? null : clientLink(code, "join")
+			),
 			h("p", { class: "small muted" }, tr("game.or_watch"))
 		);
 	}

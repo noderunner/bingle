@@ -1,6 +1,7 @@
 # 0107. Reserved seats, friends-only games and invite-only games
 
-Status: accepted (2026-11-04); changes one sentence of [ADR 0058](0058-all-games-who-is-here-and-the-icons.md)
+Status: accepted (2026-11-04); changes one sentence of [ADR 0058](0058-all-games-who-is-here-and-the-icons.md). Its "an invitation or the link is the way in" is replaced by [ADR 0173](0173-an-invite-only-game-has-a-seat-code.md): an
+invite-only game's link lets anybody watch, and its seat code, sent with it, lets them sit.
 
 ## Context
 

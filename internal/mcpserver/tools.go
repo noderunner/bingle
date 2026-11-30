@@ -210,6 +210,7 @@ func addJoinGame(s *server.MCPServer, mgr *session.Manager) {
 			mcp.WithString("room_code", mcp.Required(), mcp.Description("The room code of the game to join.")),
 			mcp.WithString("player_name", mcp.Required(), mcp.Description("Display name of the player/spectator joining.")),
 			mcp.WithString("role", mcp.Description(`Either "player" or "spectator"; defaults to "player" if omitted.`)),
+			mcp.WithString("seat_code", mcp.Description("The six-digit seat code of an invite-only game, which its creator sends with the link: needed to take an open seat there unless you made the game or were invited to it.")),
 		),
 		handleJoinGame(mgr),
 	)
@@ -247,6 +248,7 @@ func handleJoinGame(mgr *session.Manager) server.ToolHandlerFunc {
 			return mcp.NewToolResultError("player_name is required: " + err.Error()), nil
 		}
 		rawRole := request.GetString("role", "")
+		seatCode := request.GetString("seat_code", "")
 
 		if strings.TrimSpace(roomCode) == "" {
 			return mcp.NewToolResultError("room_code is required"), nil
@@ -265,7 +267,7 @@ func handleJoinGame(mgr *session.Manager) server.ToolHandlerFunc {
 			return mcp.NewToolResultError(fmt.Sprintf("invalid role %q", rawRole)), nil
 		}
 
-		result, err := mgr.JoinGame(ctx, roomCode, playerName, role)
+		result, err := mgr.JoinGameAt(ctx, roomCode, playerName, role, 0, seatCode)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}

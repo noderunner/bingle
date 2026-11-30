@@ -1572,6 +1572,10 @@
         "seat": {
           "type": "integer"
         },
+        "seat_code": {
+          "description": "SeatCode is the six digits anybody not invited gives to take an open seat in an invite-only game (ADR 0173): its creator sends them with the link.",
+          "type": "string"
+        },
         "status": {
           "type": "string"
         }
@@ -2855,6 +2859,14 @@
         "schedule": {
           "$ref": "#/$defs/GameScheduleView"
         },
+        "seat_code": {
+          "description": "SeatCode is the code of an invite-only game, sent to its creator alone (ADR 0173).",
+          "type": "string"
+        },
+        "seat_code_needed": {
+          "description": "SeatCodeNeeded says the one asking must give seat_code to POST /games/{code}/join to take an open seat: it is an invite-only game, and they neither made it nor were invited.",
+          "type": "boolean"
+        },
         "seats": {
           "items": {
             "$ref": "#/$defs/GetGameSeat"
@@ -3243,6 +3255,10 @@
         "seat": {
           "description": "Seat optionally asks for a particular open seat (a player already at the table keeps theirs).",
           "type": "integer"
+        },
+        "seat_code": {
+          "description": "SeatCode is the seat code of an invite-only game, needed to take an open seat there by anybody who neither made it nor was invited (ADR 0173).",
+          "type": "string"
         }
       },
       "required": [
@@ -5751,9 +5767,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.38.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.39.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.38.0",
+  "x-api-version": "1.39.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

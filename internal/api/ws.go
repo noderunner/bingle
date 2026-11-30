@@ -48,7 +48,8 @@ func (h *handlers) handleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.mgr.JoinGame(r.Context(), code, name, role)
+	// A new player at an invite-only game gives its seat code (ADR 0173).
+	result, err := h.mgr.JoinGameAt(r.Context(), code, name, role, 0, r.URL.Query().Get("seat_code"))
 	if err != nil {
 		http.Error(w, err.Error(), statusForError(err))
 		return

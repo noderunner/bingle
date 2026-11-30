@@ -10,6 +10,7 @@ term, its note says `Same word as` that term.
 | game (a kind) | 游戏 | 游戏本身（如 Tak）；不是一局。 |
 | game (one played) | 对局 | 下的一局；不是游戏本身。 |
 | room | 房间 | 对局的代码。 |
+| seat code | 座位码 |  |
 | lobby | 大厅 |  |
 | seat | 座位 |  |
 | bot | 机器人 |  |
