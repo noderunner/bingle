@@ -129,6 +129,17 @@ func TestMCP_PlayTakVsBotWithObservations(t *testing.T) {
 		t.Errorf("list_selections = seat %d, %d moves; observation had %d", lm.Seat, len(lm.Moves), len(obs.LegalMoves))
 	}
 
+	// A whole move sent to list_selections carries the position after it where the game hides nothing.
+	var whole struct {
+		Complete bool            `json:"complete"`
+		State    json.RawMessage `json:"state"`
+	}
+	res = callTool(t, c, "list_selections", map[string]any{"room_code": created.RoomCode, "made": lm.Moves[0].Notation})
+	decodeToolResult(t, res, &whole)
+	if !whole.Complete || len(whole.State) == 0 {
+		t.Errorf("list_selections of a whole move: complete %v, state %d bytes", whole.Complete, len(whole.State))
+	}
+
 	// A move stands once the bot has replied; then export.
 	res = callTool(t, c, "undo_move", map[string]any{"room_code": created.RoomCode, "player_name": "Agent"})
 	if !res.IsError {

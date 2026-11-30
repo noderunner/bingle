@@ -29,14 +29,16 @@ type SelectionsView struct {
 	Complete bool
 	MayEnd   bool
 	// State is the position after the selections made as the seat may see it;
-	// empty when Complete, or when the asker may not see the seat's choices.
+	// empty when the asker may not see the seat's choices, and, when Complete,
+	// in a game with secrets and after a last selection that rolls or draws.
 	State string
 }
 
 // Selections answers the selections query for roomCode's impulse seat: the
 // options after the selections made (text, joined by "; "; empty for the
 // first). It is answered on the same terms as legal moves (ADR 0112) and plays
-// nothing that ends the impulse, so it cannot show a roll or a draw early.
+// nothing that ends the impulse in a game with secrets or one that rolls or
+// draws, so it cannot show a roll or a draw early.
 func (m *Manager) Selections(ctx context.Context, roomCode, made string, ply *int) (SelectionsView, error) {
 	roomCode = canonRoom(roomCode)
 	game, err := m.loadGame(ctx, roomCode, false)

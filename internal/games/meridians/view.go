@@ -9,6 +9,7 @@ import (
 
 var (
 	_ state.HiddenInfo = (*Ruleset)(nil)
+	_ state.Open       = (*Ruleset)(nil)
 	_ state.Heuristic  = (*Ruleset)(nil)
 	_ state.Describer  = (*Ruleset)(nil)
 )
@@ -40,6 +41,9 @@ type CounterView struct {
 	Label string `json:"label"`
 	Value int    `json:"value"`
 }
+
+// HidesNothing: Redact only attaches the view (state.Open).
+func (rs *Ruleset) HidesNothing() bool { return true }
 
 // Redact attaches the derived view; Meridians has nothing to hide.
 func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, viewer int) *state.BoardState {

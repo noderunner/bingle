@@ -10,6 +10,7 @@ import (
 
 var (
 	_ state.HiddenInfo = (*Ruleset)(nil)
+	_ state.Open       = (*Ruleset)(nil)
 	_ state.Heuristic  = (*Ruleset)(nil)
 	_ state.Describer  = (*Ruleset)(nil)
 	_ state.BotGuide   = (*Ruleset)(nil)
@@ -39,6 +40,9 @@ type CounterView struct {
 	Value int    `json:"value"`
 	Max   int    `json:"max,omitempty"`
 }
+
+// HidesNothing: Redact only attaches the view (state.Open).
+func (rs *Ruleset) HidesNothing() bool { return true }
 
 // Redact attaches the derived view: Fendo has nothing to hide.
 func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, viewer int) *state.BoardState {

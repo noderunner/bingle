@@ -847,11 +847,6 @@ function countLabel(b) {
 	return isRuleset() ? labels[""] || tr("game.choose") : tr("game.pick_up");
 }
 
-/** Moves whose outcome depends on dice are not previewed. */
-function previewable(notation) {
-	return !isRuleset() || !/^(respond|reroll|keep)|[*^]/.test(notation);
-}
-
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
@@ -880,7 +875,7 @@ function afterBuilderChange() {
 		return;
 	}
 	render();
-	if (done && needsConfirm() && previewable(done.notation)) requestPreview(done.notation);
+	if (done && needsConfirm()) requestPreview(done.notation);
 }
 
 /** A button says what it does, so pressing it is the decision: End turn is a Submit. */
@@ -909,19 +904,24 @@ async function askIfFinal(notation) {
 		return;
 	}
 	S.finalMove = notation;
+	showPreview(notation, view);
+}
+
+/** The board after a whole move, as the selections query sends it: absent where it could show a roll or a draw. */
+function showPreview(notation, view) {
+	if (view && view.complete && view.state) S.preview = { notation, cells: view.state.cells };
 	render();
-	if (previewable(notation)) requestPreview(notation);
 }
 
 async function requestPreview(notation) {
 	const token = ++S.previewToken;
+	const groups = [...(S.pending ? S.pending.groups : []), [notation]];
 	try {
-		const sim = await api.simulate(code, [...pendingSelections(), notation]);
+		const view = await api.selections(code, pendingNotation(groups), S.game.ply);
 		if (token !== S.previewToken) return;
 		const complete = S.builder.complete();
 		if (!complete || complete.notation !== notation) return;
-		S.preview = { notation, cells: sim.state.cells };
-		render();
+		showPreview(notation, view);
 	} catch (_) {
 		/* the preview is a nicety; submitting still works */
 	}

@@ -146,3 +146,9 @@ games. Then the DSL gains impulses of several selections, the first addition of 
 - A dummy answers at once and a person after a pause: the one tell left, as at a table.
 - Bots work from the selections query instead of a full list of legal moves. Their branching and the training action
   spaces stay as they are, since a selection is what a move is today.
+
+## Amended 2026-11-29: a query may show a whole move
+
+"A query never plays a selection that rolls or draws" still holds. The selections query now also sends the position
+after a complete move, but only where the game hides nothing and its last selection rolls and draws nothing
+(ADR 0142, amended).
