@@ -1822,125 +1822,139 @@ function addSelection(sel) {
 	S.moves.push({ ...sel, seq: sel.ply });
 }
 
+/**
+ * A move event as it comes. Some of it is the server's latest, whatever the
+ * board shows: the clocks, the turn's deadline, the server's time. The rest is a
+ * position to show (showMove).
+ */
+async function receiveMove(d) {
+	if (d.seq !== S.rows + 1 || !S.state) {
+		if (d.seq <= S.moves.length) return; // already applied (our own move's echo)
+		await refreshGame();
+		notifyIfMyImpulse(true);
+		render();
+		return;
+	}
+	S.game.impulse_deadline = d.impulse_deadline || "";
+	S.game.clock = d.clock || null;
+	S.game.draw_offer_seat = null; // any move withdraws an offer
+	if (S.game.real_time) S.game.real_time.wait = null; // and a move restarts the wait
+	noteServerTime(d.server_time);
+	await showMove(d);
+}
+
+/** Shows the position a move event brought: the board, the log, the impulse card, the result. */
+async function showMove(d) {
+	addSelection({
+		seat: d.seat,
+		color: d.color,
+		from: d.from,
+		to: d.to,
+		captured: d.captured,
+		action: d.action,
+		piece: d.piece,
+		count: d.count,
+		path: d.path,
+		drops: d.drops,
+		aim: d.aim,
+		notation: d.notation,
+		auto: !!d.auto,
+		auto_play: !!d.auto_play,
+		locked: !!d.locked,
+		ply: d.ply,
+		created_at: new Date().toISOString(),
+	});
+	S.state = d.state;
+	// In a game against oneself the seat that acts changes with the turn.
+	S.game.impulse_seat = d.impulse_seat;
+	S.game.status = d.status;
+	syncMe();
+	// The broadcast position is the public one: a player's own
+	// secrets (the values of hidden tokens) come from their own view.
+	if (isRuleset() && S.me.seat && S.me.name) {
+		try {
+			const own = await api.state(code, null, S.me.name);
+			if (own && own.state && own.ply === (d.ends_impulse ? d.ply : d.ply - 1)) S.state = own.state;
+		} catch (_) {
+			/* the public position is still right; only private details are missing */
+		}
+	}
+	S.game.status = d.status;
+	S.game.impulse_seat = d.impulse_seat;
+	S.game.ply = d.ends_impulse ? d.ply : d.ply - 1;
+	S.game.move_seq = S.game.ply;
+	S.game.winner_seat = d.winner_seat;
+	S.game.drawn_seats = d.drawn_seats || [];
+	S.game.all_lost = !!d.all_lost;
+	S.game.end_reason = d.end_reason;
+	S.game.end_detail = d.end_detail;
+	if (S.game.real_time && S.game.real_time.first_move) await refreshGame(); // the other player's deadline starts
+	S.viewCache.clear();
+	await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
+	if (!d.game_ended && d.ends_impulse && d.impulse_seat === d.seat && S.info.seats.length > 1 && !isRuleset()) {
+		// The next seat had no legal move and was skipped. (A ruleset's
+		// turn is a run of decisions by the same seat: nothing to say.)
+		const other = S.info.seats.find((x) => x.seat !== d.seat);
+		if (other) toast(tr("game.passes", { who: seatName(other.seat) || seatLabel(other.seat) }));
+	}
+	notifyIfMyImpulse(true);
+	render();
+}
+
 async function onEvent(env) {
 	if (!env || !S.info) return;
 	S.lastHeard = Date.now();
 	// The voice chat's own events (who is in the call, and the messages for our seat).
 	if (voiceEvent(env, code)) return;
 	if (env.type === "move") {
-		const d = env.data || {};
-		if (d.seq === S.rows + 1 && S.state) {
-			addSelection({
-				seat: d.seat,
-				color: d.color,
-				from: d.from,
-				to: d.to,
-				captured: d.captured,
-				action: d.action,
-				piece: d.piece,
-				count: d.count,
-				path: d.path,
-				drops: d.drops,
-				aim: d.aim,
-				notation: d.notation,
-				auto: !!d.auto,
-				auto_play: !!d.auto_play,
-				locked: !!d.locked,
-				ply: d.ply,
-				created_at: new Date().toISOString(),
-			});
-			S.state = d.state;
-			// In a game against oneself the seat that acts changes with the turn.
-			S.game.impulse_seat = d.impulse_seat;
-			S.game.status = d.status;
-			syncMe();
-			// The broadcast position is the public one: a player's own
-			// secrets (the values of hidden tokens) come from their own view.
-			if (isRuleset() && S.me.seat && S.me.name) {
-				try {
-					const own = await api.state(code, null, S.me.name);
-					if (own && own.state && own.ply === (d.ends_impulse ? d.ply : d.ply - 1)) S.state = own.state;
-				} catch (_) {
-					/* the public position is still right; only private details are missing */
-				}
-			}
-			S.game.status = d.status;
-			S.game.impulse_seat = d.impulse_seat;
-			S.game.ply = d.ends_impulse ? d.ply : d.ply - 1;
-			S.game.move_seq = S.game.ply;
-			S.game.winner_seat = d.winner_seat;
-			S.game.drawn_seats = d.drawn_seats || [];
-			S.game.all_lost = !!d.all_lost;
-			S.game.end_reason = d.end_reason;
-			S.game.end_detail = d.end_detail;
-			S.game.impulse_deadline = d.impulse_deadline || "";
-			S.game.clock = d.clock || null;
-			S.game.draw_offer_seat = null; // any move withdraws an offer
-			if (S.game.real_time) S.game.real_time.wait = null; // and a move restarts the wait
-			if (S.game.real_time && S.game.real_time.first_move) await refreshGame(); // the other player's deadline starts
-			noteServerTime(d.server_time);
-			S.viewCache.clear();
-			await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
-			if (!d.game_ended && d.ends_impulse && d.impulse_seat === d.seat && S.info.seats.length > 1 && !isRuleset()) {
-				// The next seat had no legal move and was skipped. (A ruleset's
-				// turn is a run of decisions by the same seat: nothing to say.)
-				const other = S.info.seats.find((x) => x.seat !== d.seat);
-				if (other) toast(tr("game.passes", { who: seatName(other.seat) || seatLabel(other.seat) }));
-			}
-		} else if (d.seq > S.moves.length) {
+		await receiveMove(env.data || {});
+	} else if (env.type === "joined") {
+		S.connected = new Set((env.data && env.data.connected) || []);
+		paintConnections();
+		// A move played between loading the game and this socket's subscribing
+		// came as no event: the game is loaded again.
+		if (env.data && env.data.move_seq > S.rows) {
 			await refreshGame();
-		} else {
-			return; // already applied (our own move's echo)
+			render();
 		}
-		notifyIfMyImpulse(true);
-			render();
-		} else if (env.type === "joined") {
-			S.connected = new Set((env.data && env.data.connected) || []);
-			paintConnections();
-			// A move played between loading the game and this socket's subscribing
-			// came as no event: the game is loaded again.
-			if (env.data && env.data.move_seq > S.rows) {
-				await refreshGame();
-				render();
-			}
-		} else if (env.type === "connection") {
-			const d = env.data || {};
-			if (!S.connected) return;
-			if (d.connected) S.connected.add(d.seat);
-			else S.connected.delete(d.seat);
-			paintConnections();
-		} else if (env.type === "next_game") {
-			const d = env.data || {};
-			if (S.me.name && String(d.player || "").toLowerCase() === S.me.name.toLowerCase() && d.room_code !== code) showNextGame(d.room_code);
-		} else if (env.type === "kick_vote") {
-			if (!S.game.real_time) return;
-			S.game.real_time.kick_votes = (env.data && env.data.votes) || [];
-			paintKickVotes();
-		} else if (env.type === "seat_replaced") {
-			const d = env.data || {};
-			const mine = isMine(d.seat);
-			const why = d.reason === "timeout" ? "time" : "vote";
-			toast(mine ? tr(`game.bot_took_yours_${why}`) : tr(`game.bot_took_${why}`, { name: d.name }), mine ? "error" : undefined);
-			await refreshGame();
-			render();
-		} else if (env.type === "slow_turn") {
-			if (!S.game.real_time) return;
-			const d = env.data || {};
-			S.game.real_time.wait = { seat: d.seat, stage: d.stage };
-			paintSlowTurn();
-			if (isMine(d.seat)) {
-				toast(d.stage >= 2 ? tr("game.table_can_bot") : tr("game.table_waiting"));
-				lastNotifiedSeq = -1;
-				notifyIfMyImpulse(true);
-			}
-		} else if (env.type === "chat") {
-			const line = env.data || {};
-			receiveChat(line, { mine: !!S.me.name && String(line.name || "").toLowerCase() === S.me.name.toLowerCase(), seen: chatOnScreen() });
-			paintMobileBadges();
-		} else if (env.type === "chat_translation") {
-			receiveTranslation(env.data);
-		} else if (env.type === "state") {
-			if (env.data && env.data.reason === "draw-offer") toast(tr("game.draw_offered"));
+	} else if (env.type === "connection") {
+		const d = env.data || {};
+		if (!S.connected) return;
+		if (d.connected) S.connected.add(d.seat);
+		else S.connected.delete(d.seat);
+		paintConnections();
+	} else if (env.type === "next_game") {
+		const d = env.data || {};
+		if (S.me.name && String(d.player || "").toLowerCase() === S.me.name.toLowerCase() && d.room_code !== code) showNextGame(d.room_code);
+	} else if (env.type === "kick_vote") {
+		if (!S.game.real_time) return;
+		S.game.real_time.kick_votes = (env.data && env.data.votes) || [];
+		paintKickVotes();
+	} else if (env.type === "seat_replaced") {
+		const d = env.data || {};
+		const mine = isMine(d.seat);
+		const why = d.reason === "timeout" ? "time" : "vote";
+		toast(mine ? tr(`game.bot_took_yours_${why}`) : tr(`game.bot_took_${why}`, { name: d.name }), mine ? "error" : undefined);
+		await refreshGame();
+		render();
+	} else if (env.type === "slow_turn") {
+		if (!S.game.real_time) return;
+		const d = env.data || {};
+		S.game.real_time.wait = { seat: d.seat, stage: d.stage };
+		paintSlowTurn();
+		if (isMine(d.seat)) {
+			toast(d.stage >= 2 ? tr("game.table_can_bot") : tr("game.table_waiting"));
+			lastNotifiedSeq = -1;
+			notifyIfMyImpulse(true);
+		}
+	} else if (env.type === "chat") {
+		const line = env.data || {};
+		receiveChat(line, { mine: !!S.me.name && String(line.name || "").toLowerCase() === S.me.name.toLowerCase(), seen: chatOnScreen() });
+		paintMobileBadges();
+	} else if (env.type === "chat_translation") {
+		receiveTranslation(env.data);
+	} else if (env.type === "state") {
+		if (env.data && env.data.reason === "draw-offer") toast(tr("game.draw_offered"));
 		await refreshGame();
 		if (env.data && env.data.reason === "undo") S.viewSeq = null;
 		notifyIfMyImpulse(true);
