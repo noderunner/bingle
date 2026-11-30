@@ -169,6 +169,58 @@ func TestCheckCatchesAMistake(t *testing.T) {
 	}
 }
 
+// A rim is a line along the outer edge of a board of hexagons: it names regions of the
+// board and colors of the game, takes no region that is filled as well, and is refused
+// on a board of squares. A variant keeps the family's.
+func TestCheckHoldsARim(t *testing.T) {
+	cat := catalog.NewCatalog()
+	hexSrc := `{"id":"h","name":"H","board":{"generator":{"type":"hex","width":5,"height":5}},
+		"seats":[{"seat":1,"color":"red"},{"seat":2,"color":"blue"}],"pieces":{"stone":{"movement":{}}},
+		"turn_order":{"type":"round-robin","seats":[1,2]},"actions":[{"id":"place","type":"place","pieces":["stone"]}],
+		"win_condition":{"type":"none"},"variants":[{"id":"h-big","patch":{"board":{"generator":{"width":7,"height":7}}}}]}`
+	if err := cat.RegisterModule(catalog.Module{ID: "h", Definition: []byte(hexSrc)}); err != nil {
+		t.Fatal(err)
+	}
+	games := map[string]*catalog.CompiledGame{}
+	for _, id := range []string{"h", "h-big"} {
+		cg, ok := cat.Get(id)
+		if !ok {
+			t.Fatalf("no %s", id)
+		}
+		games[id] = cg
+	}
+	for file, want := range map[string]string{
+		`{"board":{"rim":{"top":"red"}}}`:                             "",
+		`{"board":{"rim":{"top":"red"},"borders":{"bottom":"blue"}}}`: "",
+		`{"variants":{"h-big":{"board":{"rim":{"top":"blue"}}}}}`:     "",
+		`{"board":{"rim":{"moat":"red"}}}`:                            `rim "moat" is not a region`,
+		`{"board":{"rim":{"top":"pink"}}}`:                            `which is not a color of the game's`,
+		`{"board":{"rim":{"top":"red"},"borders":{"top":"red"}}}`:     "both borders and rim",
+		`{"variants":{"h-big":{"board":{"rim":{"top":"pink"}}}}}`:     `variant "h-big"`,
+	} {
+		if err := look.Check([]byte(file), "h", games); (want == "") != (err == nil) || (want != "" && !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: got %v, want %q", file, err, want)
+		}
+	}
+}
+
+// A board of squares has no rim to draw.
+func TestCheckRefusesARimOnSquares(t *testing.T) {
+	cat := catalog.NewCatalog()
+	src := `{"id":"g","name":"G","board":{"generator":{"type":"grid","width":3,"height":3,"adjacency":"orthogonal4"}},
+		"seats":[{"seat":1,"color":"red"},{"seat":2,"color":"blue"}],"pieces":{"stone":{"movement":{}}},
+		"turn_order":{"type":"round-robin","seats":[1,2]},"actions":[{"id":"place","type":"place","pieces":["stone"]}],
+		"win_condition":{"type":"none"}}`
+	if err := cat.RegisterModule(catalog.Module{ID: "g", Definition: []byte(src)}); err != nil {
+		t.Fatal(err)
+	}
+	cg, _ := cat.Get("g")
+	err := look.Check([]byte(`{"board":{"rim":{"top":"red"}}}`), "g", map[string]*catalog.CompiledGame{"g": cg})
+	if err == nil || !strings.Contains(err.Error(), "hexagons only") {
+		t.Errorf("got %v, want a refusal: hexagons only", err)
+	}
+}
+
 // A map of areas is the look's: an outline for every position, in a canvas,
 // each variant with its own.
 func TestCheckCatchesAnAreaMap(t *testing.T) {

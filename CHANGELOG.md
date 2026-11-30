@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.171.0 - 2026-11-29
+
+### Bingle Core 0.171.0
+- Hex shows each player's goal sides as lines along the board's edge, not as colored cells
+
 ## 0.170.0 - 2026-11-29
 
 ### Bingle Core 0.170.0

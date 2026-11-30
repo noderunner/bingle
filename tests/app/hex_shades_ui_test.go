@@ -26,7 +26,7 @@ func TestWebHexBoard_ThreeShadesCloseTogether(t *testing.T) {
 			if (/^color\(/.test(f)) n = n.map(function (v) { return v * 255; });
 			return [n[0], n[1], n[2], (n.length > 3 ? n[3] : 1) * 255];
 		}
-		function pick(cls) { return paint(document.querySelector('#board ' + sel + '.cell-bg.' + cls + ':not([class*="edge-"])')); }
+		function pick(cls) { return paint(document.querySelector('#board ' + sel + '.cell-bg.' + cls)); }
 		function gap(a, b) { return Math.max.apply(null, a.map(function (v, i) { return Math.abs(v - b[i]); })); }
 		var l = pick("light"), d = pick("dark");
 		if (sel === "rect") return JSON.stringify({gap: gap(l, d), distinct: true});

@@ -957,6 +957,9 @@ pieces:
 board: {style: points, borders: {top: white}}   # stacks: count draws a stack as its top piece with its height
                                # on it (Tumbleweed), not as a pile; art: guide/board.webp, a picture of the printed board
                                # among the game's own files, for its page script to draw an areas board on
+# A board of hexagons with a line along its outer edge in a color, region by region (Hex's goal sides),
+# not cells filled with it (borders fills the region's cells).
+#   board: {rim: {top: red, left: blue}}
 # A board of squares as a plain grid, not a chequered one, with the squares of its marked
 # regions in the board's other paint (where a printed board marks the pieces' start).
 #   board: {plain: true, marked: [start]}
@@ -1028,6 +1031,14 @@ chequered board alternates. `board.marked` names regions whose squares are in th
 (`.cell-bg.dark`), as a printed board marks the squares its pieces start on. Both are the board
 theme's paints, so the marks follow the theme the player chooses. `look.Check` takes marked
 regions only on a plain board, and only regions of the game.
+
+**A rim.** A look's `board.rim` draws the outer edge of a board of hexagons in colors: a region's name to a color, as `borders`
+is, but a line (`path.board-rim[data-color]`, one per color) along the sides of the region's cells that face off the
+board, and the cells stay as plain as the rest. A cell in two regions (a corner) gives each of its sides to the region
+whose direction from the middle of the board is closest to the side's, so a corner shows both colors. The line is
+the paint the stones of that color have (`colorPaint`), on every theme, on the hex grid style as on cells, and
+the board turned the other way up. `look.Check` takes a rim on a board of hexagons only, its regions of the board
+and its colors the game's, and a region in `borders` is not in `rim` as well.
 
 **A piece of its own color in the hand.** A piece type with a `color` of its own (a stone that is
 nobody's, or one of a seat's several) is drawn in that color in the hand, as it is where it is

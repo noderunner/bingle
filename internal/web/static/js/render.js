@@ -7,7 +7,7 @@ import { h, s, clear } from "./util.js";
 import { frameDecor, stoneMarks, installThemes, currentTheme } from "./themes.js";
 import { onNavigate } from "./nav.js";
 import { t as tr, lang } from "./i18n.js";
-import { classWord, colorClass, colorName, paintWord } from "./paint.js";
+import { classWord, colorClass, colorName, colorPaint, paintWord } from "./paint.js";
 import { markedShape, offBoard } from "./look.js";
 
 export const CELL = 80;
@@ -906,9 +906,89 @@ function hexLattice(positions, place) {
 	return d.join("");
 }
 
+const RIM_WIDTH = 18; // the line along a board's outer edge, in the picture's units (a cell is CELL = 80)
+
+/**
+ * The lines the look's `rim` draws along the outer edge of a board of hexagons: for each
+ * color, one path of a segment for every side of a cell, in a region the rim names, that
+ * faces off the board. A cell in two such regions (a corner) gives each side to the region
+ * whose outward direction, from the middle of the board to the region's cells, is closest to
+ * the side's own. The line lies outside the cells' sides, on the hex grid style's points as well, so it covers nothing.
+ */
+function hexRim(b, place, flipped, info) {
+	const apothem = CELL / 2;
+	const rim = Object.entries(b.rim || {});
+	if (!rim.length) return [];
+	const colOf = (p) => Math.round(p.x * 2);
+	const rowOf = (p) => Math.round(p.y / HEX_ROW);
+	const present = new Set(b.positions.map((p) => `${colOf(p)},${rowOf(p)}`));
+	const byId = new Map(b.positions.map((p) => [p.id, p]));
+	const centre = { x: 0, y: 0 };
+	for (const p of b.positions) {
+		const c = place(p);
+		centre.x += c.x / b.positions.length;
+		centre.y += c.y / b.positions.length;
+	}
+	// Each region: the cells it holds, and the unit vector pointing from the board's middle to them.
+	const regions = rim.map(([region, color]) => {
+		const ids = (b.regions || {})[region] || [];
+		const mid = { x: 0, y: 0 };
+		for (const id of ids) {
+			const c = place(byId.get(id));
+			mid.x += c.x / ids.length;
+			mid.y += c.y / ids.length;
+		}
+		const len = Math.hypot(mid.x - centre.x, mid.y - centre.y) || 1;
+		return { color, ids: new Set(ids), dir: { x: (mid.x - centre.x) / len, y: (mid.y - centre.y) / len } };
+	});
+	const sign = flipped ? -1 : 1;
+	const paths = new Map();
+	for (const p of b.positions) {
+		const holding = regions.filter((r) => r.ids.has(p.id));
+		if (!holding.length) continue;
+		const c = place(p);
+		for (const [dc, dr] of [[2, 0], [1, 1], [-1, 1], [-2, 0], [-1, -1], [1, -1]]) {
+			if (present.has(`${colOf(p) + dc},${rowOf(p) + dr}`)) continue;
+			const dx = sign * dc * 0.5;
+			const dy = sign * dr * HEX_ROW;
+			const len = Math.hypot(dx, dy);
+			const n = { x: dx / len, y: dy / len };
+			let owner = holding[0];
+			for (const r of holding) if (r.dir.x * n.x + r.dir.y * n.y > owner.dir.x * n.x + owner.dir.y * n.y) owner = r;
+			// The side's corners are at +-30 degrees of its direction, round the cell's centre. The line
+			// is a band along the side, its ends cut at the angle that joins it to the band of the
+			// next side, a turn of 60 degrees one way or the other.
+			const reach = apothem / Math.cos(Math.PI / 6);
+			const a = Math.atan2(n.y, n.x);
+			const corner = (turn) => ({ x: c.x + reach * Math.cos(a + turn), y: c.y + reach * Math.sin(a + turn) });
+			const p1 = corner(-Math.PI / 6);
+			const p2 = corner(Math.PI / 6);
+			const u = { x: -n.y, y: n.x };
+			const t = RIM_WIDTH * Math.tan(Math.PI / 6);
+			const pt = (q, along) => `${(q.x + n.x * RIM_WIDTH + u.x * along).toFixed(2)} ${(q.y + n.y * RIM_WIDTH + u.y * along).toFixed(2)}`;
+			const d = paths.get(owner.color) || [];
+			d.push(`M${p1.x.toFixed(2)} ${p1.y.toFixed(2)}L${p2.x.toFixed(2)} ${p2.y.toFixed(2)}L${pt(p2, t)}L${pt(p1, -t)}Z`);
+			paths.set(owner.color, d);
+		}
+	}
+	return [...paths].map(([color, d]) =>
+		s("path", {
+			class: "board-rim",
+			d: d.join(""),
+			"data-color": color,
+			"aria-hidden": "true",
+			fill: colorPaint(color, info),
+			"pointer-events": "none",
+		})
+	);
+}
+
 function renderHexBoard(host, info, view, handlers) {
 	const b = info.board;
-	const M = 34;
+	// With a rim the labels inside the frame stand clear of its line, and the frame's margin grows by as much,
+	// so each keeps the room it has without one.
+	const rimRoom = b.rim && Object.keys(b.rim).length ? RIM_WIDTH * 0.8 : 0;
+	const M = 34 + rimRoom;
 	// The "hex grid" style: the spaces are the points of a triangular lattice, as on a Go board.
 	const grid = hasHexStyles(info) && (view.hexStyle || defaultHexStyle(info)) === "grid";
 	// A "free" board (Hive) has no board to draw: only the tiles on the table
@@ -952,12 +1032,6 @@ function renderHexBoard(host, info, view, handlers) {
 		return { x: M + ox + x * CELL + CELL / 2, y: M + oy + y * CELL + HEX_R };
 	};
 
-	// Which border region (if any) colors each cell.
-	const edgeOf = new Map();
-	for (const [region, color] of Object.entries(b.borders || {})) {
-		for (const id of (b.regions || {})[region] || []) edgeOf.set(id, color);
-	}
-
 	const strip = free ? 0 : stripFor(view.showCoords !== false);
 	const svg = s("svg", {
 		id: "board-svg",
@@ -977,6 +1051,8 @@ function renderHexBoard(host, info, view, handlers) {
 		const d = hexLattice(b.positions, place);
 		svg.append(s("path", { class: "hex-backing", d, fill: "none", "stroke-width": CELL * 0.86, "stroke-linecap": "round" }), s("path", { class: "grid-line hex-lattice", d, fill: "none" }));
 	}
+
+	if (!free) for (const rim of hexRim(b, place, flipped, info)) svg.append(rim);
 
 	const pieceDefs = new Map(info.pieces.map((p) => [p.type, p]));
 	const lastMove = new Set(view.lastMove || []);
@@ -1006,21 +1082,20 @@ function renderHexBoard(host, info, view, handlers) {
 		g.append(s("title", {}, free ? describeStack(info, stack) : tr("board.at", { at: p.id, what: describeStack(info, stack) })));
 
 		const shade = ["light", "mid", "dark"][(((p.x - p.y / 2) % 3) + 3) % 3 | 0];
-		const edge = edgeOf.get(p.id);
 		const tint = tints[p.id];
 		const tintDef = tint && legend.tints ? legend.tints[tint] : null;
 		// A mark that fills a space: the hexagon of a cell, or the disc round a point.
 		const mark = (cls, r) => (grid ? s("circle", { class: cls, cx: pt.x, cy: pt.y, r: r * 0.85 }) : s("polygon", { class: cls, points: hexPoints(pt.x, pt.y, r) }));
 		const spaceAttrs = {
-			class: `cell-bg ${free ? "free-slot" : grid ? "light" : shade}` + (edge ? ` edge-${paintWord(edge, info)}` : "") + (tint ? ` tint tint-${classWord(tint)}` : ""),
+			class: `cell-bg ${free ? "free-slot" : grid ? "light" : shade}` + (tint ? ` tint tint-${classWord(tint)}` : ""),
 			stroke: "var(--board-line)",
 			"stroke-width": 1.5,
 			style: tintDef && tintDef.paint ? `fill: color-mix(in srgb, ${tintDef.paint} 78%, var(--board-light))` : null,
 			"data-tint": tint || null,
 		};
 		if (grid) {
-			// A plain point is a dot on the lattice; only a tint or a player's edge needs a disc.
-			if (edge || tint) g.append(s("circle", { ...spaceAttrs, cx: pt.x, cy: pt.y, r: tint ? HEX_R * 0.72 : HEX_R * 0.4 }));
+			// A plain point is a dot on the lattice; only a tint needs a disc.
+			if (tint) g.append(s("circle", { ...spaceAttrs, cx: pt.x, cy: pt.y, r: tint ? HEX_R * 0.72 : HEX_R * 0.4 }));
 			g.append(s("circle", { class: "grid-point", cx: pt.x, cy: pt.y, r: CELL * 0.09 }));
 		} else if (!free || !stack.length) {
 			g.append(s("polygon", { ...spaceAttrs, points: hexPoints(pt.x, pt.y, HEX_R) }));
@@ -1129,12 +1204,12 @@ function renderHexBoard(host, info, view, handlers) {
 		}
 		for (const [letter, pt] of topOfColumn) {
 			if (strip) svg.append(s("text", { class: "coord coord-out", x: pt.x - CELL * 0.36, y: -strip / 2 }, letter));
-			else svg.append(s("text", { class: "coord", x: pt.x - CELL * 0.36, y: pt.y - CELL * 0.62 }, letter));
+			else svg.append(s("text", { class: "coord", x: pt.x - CELL * 0.36, y: pt.y - CELL * 0.62 - rimRoom }, letter));
 		}
 		for (const [row, pt] of endOfRow) {
 			// Outside the frame the numbers stand level with their row, at the side where they sit inside.
 			if (strip) svg.append(s("text", { class: "coord coord-out", x: hexagonal ? width + strip / 2 : -strip / 2, y: pt.y }, row));
-			else svg.append(s("text", { class: "coord", x: pt.x + (hexagonal ? CELL : -CELL) * 0.72, y: pt.y }, row));
+			else svg.append(s("text", { class: "coord", x: pt.x + (hexagonal ? CELL * 0.72 + rimRoom : -CELL * 0.72 - rimRoom), y: pt.y }, row));
 		}
 	}
 

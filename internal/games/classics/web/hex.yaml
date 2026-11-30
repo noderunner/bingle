@@ -1,6 +1,6 @@
 # How the web page draws Hex (11×11) (ADR 0124). The rules are in the definition; nothing
 # here changes them, and other clients draw the game their own way.
 board:
-  borders: {top: red, bottom: red, left: blue, right: blue}
+  rim: {top: red, bottom: red, left: blue, right: blue}
 pieces:
   stone: {shape: disc}
