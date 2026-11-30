@@ -125,7 +125,7 @@ func askSetup(t *testing.T, c *http.Client, base string, page bool, bearer strin
 // A server that was not given a directory of builds is as it always was.
 func TestClientDownloads_WithoutADirectoryNothingChanges(t *testing.T) {
 	base := newRESTTestServer(t)
-	for _, c := range []struct{ method, path string }{{"GET", "/api/client"}, {"GET", "/api/client/files/" + windowsBuild}, {"POST", "/api/client/setup"}} {
+	for _, c := range []struct{ method, path string }{{"GET", "/api/client"}, {"GET", "/api/client/files/" + windowsBuild}, {"POST", "/api/client/setup"}, {"POST", "/api/client/download"}, {"GET", "/api/client/download/x"}} {
 		req, _ := http.NewRequest(c.method, base+c.path, nil)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -215,8 +215,8 @@ func TestClientDownloads_EveryPageHasTheMenuOnItsLogo(t *testing.T) {
 			`<a class="brand-name" href="/">Bingle</a>`,
 			`<a role="menuitem" tabindex="-1" id="brand-menu-home" href="/">Home</a>`,
 			`>Download Game Client</span>`,
-			`<a class="button client-download" role="menuitem" tabindex="-1" href="/api/client/files/` + linuxBuild + `" download title="0.0.2" aria-label="Linux 0.0.2"><svg class="platform-icon"`,
-			`<a class="button client-download" role="menuitem" tabindex="-1" href="/api/client/files/` + windowsBuild + `" download title="0.0.3" aria-label="Windows 0.0.3"><svg class="platform-icon"`,
+			`<a class="button client-download" role="menuitem" tabindex="-1" data-file="` + linuxBuild + `" href="/api/client/files/` + linuxBuild + `" download title="0.0.2" aria-label="Linux 0.0.2"><svg class="platform-icon"`,
+			`<a class="button client-download" role="menuitem" tabindex="-1" data-file="` + windowsBuild + `" href="/api/client/files/` + windowsBuild + `" download title="0.0.3" aria-label="Windows 0.0.3"><svg class="platform-icon"`,
 			`fill="currentColor"`,
 			`</svg>0.0.2</a>`,
 			`</svg>0.0.3</a>`,
@@ -260,8 +260,8 @@ func TestClientDownloads_TheQuickSetupPageHasTheStepsOfEachPlatform(t *testing.T
 		`<title>Bingle — Client Quick Setup</title>`,
 		`<h1>Client Quick Setup</h1>`,
 		`<h2>Windows</h2>`, `<h2>Linux</h2>`,
-		`<a class="button client-download" href="/api/client/files/` + windowsBuild + `" download title="0.0.3"`,
-		`<a class="button client-download" href="/api/client/files/` + linuxBuild + `" download title="0.0.2"`,
+		`<a class="button client-download" data-file="` + windowsBuild + `" href="/api/client/files/` + windowsBuild + `" download title="0.0.3"`,
+		`<a class="button client-download" data-file="` + linuxBuild + `" href="/api/client/files/` + linuxBuild + `" download title="0.0.2"`,
 		`<code>` + windowsBuild + `</code>`,
 		`<code>tar -xzf ` + linuxBuild + `</code>`,
 		`<code>bingle-3d.exe</code>`, `<code>./bingle-3d</code>`,

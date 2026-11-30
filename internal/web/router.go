@@ -127,7 +127,7 @@ func clientDownload(b clientBuild, role string) template.HTML {
 	if role != "" {
 		attrs = ` role="` + e(role) + `" tabindex="-1"`
 	}
-	return template.HTML(`<a class="button client-download"` + attrs + ` href="/api/client/files/` + e(url.PathEscape(b.File)) + `" download title="` + e(b.Version) + `" aria-label="` + e(label) + `">` + inner + `</a>`) //nolint:gosec // every value is escaped
+	return template.HTML(`<a class="button client-download"` + attrs + ` data-file="` + e(b.File) + `" href="/api/client/files/` + e(url.PathEscape(b.File)) + `" download title="` + e(b.Version) + `" aria-label="` + e(label) + `">` + inner + `</a>`) //nolint:gosec // every value is escaped
 }
 
 // platformNames are the names of the platforms bingle-3d is built for. They

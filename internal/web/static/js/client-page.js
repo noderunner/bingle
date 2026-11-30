@@ -2,7 +2,7 @@
 // each section's profile configs button makes the setup file for whoever is signed in.
 
 import { whoAmI } from "./api.js";
-import { downloadSetup, platform, setupLabel } from "./client-setup.js";
+import { downloadSetup, downloadsWithSetup, platform, setupLabel } from "./client-setup.js";
 import { ensureName, nameIsMadeUp, setLastName } from "./util.js";
 
 const page = document.getElementById("quick-setup");
@@ -24,4 +24,5 @@ if (page) {
 		})
 		.catch(() => {});
 	for (const button of buttons) button.addEventListener("click", downloadSetup);
+	downloadsWithSetup(page);
 }

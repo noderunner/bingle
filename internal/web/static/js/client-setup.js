@@ -29,6 +29,31 @@ export async function downloadSetup() {
 	}
 }
 
+/**
+ * A build's download link, taken over: the archive the player gets holds their own setup file
+ * beside the program, from an address good once (#475). Where it cannot be had, the link goes
+ * to the published archive as it always has.
+ */
+export function downloadsWithSetup(root) {
+	for (const link of root.querySelectorAll("a.client-download[data-file]")) {
+		link.addEventListener("click", async (ev) => {
+			ev.preventDefault();
+			let url = link.href;
+			try {
+				url = (await api.clientDownload(link.dataset.file)).url;
+			} catch (err) {
+				console.warn("the download with a setup file:", err);
+			}
+			const go = document.createElement("a");
+			go.href = url;
+			go.download = "";
+			document.body.append(go);
+			go.click();
+			go.remove();
+		});
+	}
+}
+
 /** The platform the client is built for that this computer is, "windows" or "linux", or "" for any other. */
 export function platform() {
 	const hint = navigator.userAgentData?.platform || navigator.userAgent || "";

@@ -165,21 +165,17 @@ func (rs *Resolver) serverAddress(r *http.Request) (string, bool) {
 	return scheme + "://" + u.Host, true
 }
 
-// HandleClientSetup is POST /api/client/setup: a setup file for whoever
-// asks. A signed-in account gets its name and a sign-in code, a guest its
-// key, and anybody else the server's address alone.
-//
-// It is a POST, never cached, and refused to an API token. Being a
-// state-changing request outside /auth, the middleware has already refused
-// an account whose password must be changed and an administrator who has no
-// second factor yet, as it refuses a sign-in's other doings.
-func (rs *Resolver) HandleClientSetup(w http.ResponseWriter, r *http.Request) {
+// ClientSetup makes the setup file for whoever asks r: a signed-in account
+// gets its name and a sign-in code (counted against its setups an hour), a
+// guest its key, and anybody else the server's address alone. A status other
+// than 0 is the refusal to send instead, with its words: an API token, too
+// many files, an address that cannot be told.
+func (rs *Resolver) ClientSetup(r *http.Request) (file SetupFile, status int, refusal string) {
 	server, ok := rs.serverAddress(r)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "auth: the request does not say which address it came to")
-		return
+		return SetupFile{}, http.StatusBadRequest, "auth: the request does not say which address it came to"
 	}
-	file := SetupFile{Server: server}
+	file = SetupFile{Server: server}
 	// The certificate is the one this connection was made with: bingle's own.
 	if rs.certificate != nil && r.TLS != nil {
 		file.CertificateSHA256 = rs.certificate()
@@ -187,17 +183,14 @@ func (rs *Resolver) HandleClientSetup(w http.ResponseWriter, r *http.Request) {
 	p, known := From(r.Context())
 	switch {
 	case known && p.Scopes != nil:
-		writeError(w, http.StatusForbidden, ErrSetupNeedsSession.Error())
-		return
+		return SetupFile{}, http.StatusForbidden, ErrSetupNeedsSession.Error()
 	case known && p.Account != nil && rs.accounts != nil:
 		if !rs.setups.allow(strconv.FormatInt(p.Account.ID, 10), rs.now()) {
-			writeError(w, http.StatusTooManyRequests, "auth: too many setup files; try again later")
-			return
+			return SetupFile{}, http.StatusTooManyRequests, "auth: too many setup files; try again later"
 		}
 		code, err := rs.accounts.NewSignInCode(r.Context(), *p.Account, rs.transport.PeerIP(r))
 		if err != nil {
-			rs.fail(w, err)
-			return
+			return SetupFile{}, http.StatusInternalServerError, "auth: a setup file cannot be made just now"
 		}
 		file.Name, file.SignInCode = cmp.Or(p.Account.DisplayName, p.Account.Handle), code
 	case known:
@@ -205,6 +198,28 @@ func (rs *Resolver) HandleClientSetup(w http.ResponseWriter, r *http.Request) {
 		if _, key, ok := cookieGuest(r); ok {
 			file.GuestKey = key
 		}
+	}
+	return file, 0, ""
+}
+
+// Personal reports whether the file says who the player is: an account's
+// sign-in code, or a guest's key.
+func (f SetupFile) Personal() bool {
+	return f.SignInCode != "" || f.GuestKey != ""
+}
+
+// HandleClientSetup is POST /api/client/setup: a setup file for whoever
+// asks (ClientSetup).
+//
+// It is a POST, never cached, and refused to an API token. Being a
+// state-changing request outside /auth, the middleware has already refused
+// an account whose password must be changed and an administrator who has no
+// second factor yet, as it refuses a sign-in's other doings.
+func (rs *Resolver) HandleClientSetup(w http.ResponseWriter, r *http.Request) {
+	file, status, refusal := rs.ClientSetup(r)
+	if status != 0 {
+		writeError(w, status, refusal)
+		return
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/toml")

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/noderunner/bingle/internal/auth"
 )
 
 // menuState is what the menu looks like to a player: open or not, and where the keys are.
@@ -156,4 +158,38 @@ func TestWebClientMenu_OnAPhoneTheMenuIsTheWayHome(t *testing.T) {
 	}
 	clickSel(t, ctx, "#brand-menu-home")
 	waitJS(t, ctx, "the main page", `location.pathname === "/"`, 15*time.Second)
+}
+
+// A build's button asks for the player's own copy, with their setup file beside the program
+// (ADR 0174), and downloads it from the address it is given.
+func TestWebClientMenu_ABuildsButtonDownloadsThePlayersOwnCopy(t *testing.T) {
+	_, base, ana := realClientServer(t)
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	signInChrome(t, ctx, base, ana.cookie(auth.SessionCookie))
+	if err := runSteps(ctx, stepViewport(1400, 900), stepNavigate(base+"/profile")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the bar", `document.getElementById("brand-menu-button") !== null`, 20*time.Second)
+	// The download the page starts is caught, not made: where it goes is what is checked.
+	evalString(t, ctx, `(() => { HTMLAnchorElement.prototype.click = function () { window.__went = this.getAttribute("href"); }; return "ok"; })()`)
+	clickSel(t, ctx, "#brand-menu-button")
+	// A click as a player's is, an event (the element's own click() is the one caught above).
+	evalString(t, ctx, `(() => { document.querySelector('#brand-menu a[data-file="`+linuxBuild+`"]').dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true})); return "ok"; })()`)
+	waitJS(t, ctx, "the download", `typeof window.__went === "string"`, 10*time.Second)
+	went := evalString(t, ctx, `window.__went`)
+	if !strings.HasPrefix(went, "/api/client/download/") {
+		t.Fatalf("the button went to %q", went)
+	}
+	resp, body := fetchBuild(t, base, went, "")
+	if resp.StatusCode != 200 {
+		t.Fatalf("the download: %d", resp.StatusCode)
+	}
+	setup := setupOf(t, string(unpack(t, linuxBuild, body)["bingle-3d-linux-x86_64/"+auth.SetupFileName]))
+	if setup["name"] != "ana" || !strings.HasPrefix(setup["sign_in_code"], auth.SignInCodePrefix) {
+		t.Errorf("the setup file in the download: %v", setup)
+	}
+	if got := evalString(t, ctx, menuState); !strings.HasPrefix(got, "closed") {
+		t.Errorf("the menu stays open: %q", got)
+	}
 }

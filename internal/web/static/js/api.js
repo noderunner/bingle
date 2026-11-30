@@ -180,6 +180,8 @@ export const api = {
 	guestKey: () => call("/api/guest/key"),
 	// The bingle-3d client's setup file, made for this server and whoever asks (ADR 0151).
 	clientSetup: () => call("/api/client/setup", { method: "POST", file: true }),
+	// Where to download a build: with the player's own setup file in it, or as published (#475).
+	clientDownload: (file) => call("/api/client/download", { method: "POST", body: { file } }),
 	// A code for a link that opens the client at a game, good once for a minute (ADR 0163).
 	clientCode: () => call("/api/client/code", { method: "POST" }),
 	adoptGuest: (key) => call("/api/guest/adopt", { method: "POST", body: { key } }),

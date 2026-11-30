@@ -1287,6 +1287,33 @@
       ],
       "type": "object"
     },
+    "ClientDownloadRequest": {
+      "description": "clientDownloadRequest is POST /client/download's body.",
+      "properties": {
+        "file": {
+          "description": "File is the archive's name, as GET /client lists it.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ClientDownloadResponse": {
+      "description": "clientDownloadResponse is POST /client/download's answer.",
+      "properties": {
+        "setup": {
+          "description": "Setup says the archive at URL holds the asker's setup file.",
+          "type": "boolean"
+        },
+        "url": {
+          "description": "URL is where to download the archive: one with the asker's setup file beside the program, good once within a minute, or the published archive for somebody the file would not name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
     "ClientFileInfo": {
       "description": "ClientFileInfo is one file of a client's.",
       "properties": {
@@ -5767,9 +5794,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.39.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.40.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.39.0",
+  "x-api-version": "1.40.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
@@ -5845,6 +5872,9 @@
       "response": {
         "$ref": "#/$defs/ClientBuildsResponse"
       }
+    },
+    "GET /api/client/download/{ticket}": {
+      "media_type": "application/octet-stream"
     },
     "GET /api/client/files/{file}": {
       "media_type": "application/octet-stream"
@@ -5975,6 +6005,14 @@
     "POST /api/client/code": {
       "response": {
         "$ref": "#/$defs/ClientCode"
+      }
+    },
+    "POST /api/client/download": {
+      "request": {
+        "$ref": "#/$defs/ClientDownloadRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/ClientDownloadResponse"
       }
     },
     "POST /api/client/setup": {

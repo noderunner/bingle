@@ -9,8 +9,10 @@
 //	<dir>/0.0.2/bingle-3d-linux-x86_64.tar.gz
 //	<dir>/0.0.2/release.json            (optional)
 //
-// It is read once, at start. The server fetches nothing and never looks
-// inside an archive: it hashes each one it offers and sends it from the disk.
+// It is read once, at start. The server fetches nothing and never changes an
+// archive: it hashes each one it offers and sends it from the disk. A copy
+// with a player's setup file in it is written as it is sent (inject.go, ADR
+// 0174).
 package clientbuilds
 
 import (
@@ -100,6 +102,9 @@ type Set struct {
 	root   *os.Root
 	builds []Build
 	kept   map[string]kept
+	// prefixes are the tars' prefixes for copies with a file added
+	// (inject.go); nil until Prepare.
+	prefixes *prefixes
 }
 
 // kept is where an offered archive is, and when it was last written as it

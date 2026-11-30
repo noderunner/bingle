@@ -135,6 +135,8 @@ func (h *handlers) mountClientBuilds(r chi.Router) {
 		if h.guests != nil {
 			r.Post("/client/setup", h.guests.HandleClientSetup)
 			r.Post("/client/code", h.guests.HandleClientCode)
+			r.Post("/client/download", h.handleClientDownload)
+			r.Get("/client/download/{ticket}", h.handleClientDownloadTicket)
 		}
 	}
 }
@@ -310,6 +312,9 @@ func NewWSHandler(mgr *session.Manager) http.HandlerFunc {
 // handlers holds the dependencies shared by every handler in this package.
 type handlers struct {
 	mgr *session.Manager
+	// clientDownloads are the downloads of a client with a setup file in it,
+	// waiting to be made (clientdownload.go).
+	clientDownloads downloadTickets
 	// schema is docs/api.schema.json, for GET /schema (nil: not served).
 	schema []byte
 	// guests makes guests for scripts (POST /guest); nil leaves it unmounted.
