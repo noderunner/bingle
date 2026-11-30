@@ -3232,6 +3232,19 @@ function firstPlayerMark(seat) {
 	return h("span", { class: "first-mark", id: "first-mark", title: word, "aria-label": word }, rv.dir < 0 ? "↺" : "↻");
 }
 
+/**
+ * A detail of a seat in a ruleset's view, which describes itself by its kind (ADR 0172): a seat is
+ * shown by its key and label. A kind the page does not know is left out, so a new kind breaks nothing.
+ */
+function seatDetail(d) {
+	if (!d || !d.label) return null;
+	if (d.kind === "seat" && seatDef(d.seat)) {
+		const said = `${tr("game.label_value", { label: d.label })} ${seatLabel(d.seat)}`;
+		return h("span", { class: "score detail", title: said, "aria-label": said, "data-detail": d.id, "data-kind": d.kind }, tr("game.label_value", { label: d.label }) + " ", keyOf(d.seat, colorOf(d.seat), { cls: "detail-key" }), h("strong", {}, seatLabel(d.seat)));
+	}
+	return null;
+}
+
 /** A seat's color for words: mixed with the text color, so that it can be read on any theme. */
 function seatInk(seat) {
 	return `color-mix(in srgb, ${colorPaint(colorOf(seat))} 72%, var(--text))`;
@@ -3342,6 +3355,10 @@ function seatStrip(seat) {
 			const pips = h("span", { class: "counter-pip", "aria-hidden": "true" });
 			for (let i = 0; i < (c.max && c.max <= 10 ? c.max : 0); i++) pips.append(h("i", { class: `${c.id}${i < c.value ? " on" : ""}` }));
 			stats.append(h("span", { class: "score counter", title, "data-counter": c.id }, tr("game.label_value", { label: c.label }) + " ", h("strong", {}, String(c.value)), c.show_max ? `/${c.max}` : null, pips));
+		}
+		for (const d of sv.details || []) {
+			const detail = seatDetail(d);
+			if (detail) stats.append(detail);
 		}
 	}
 	// A game of patience counts its moves, a take-back among them: the fewer a game is won in, the better (ADR 0135).

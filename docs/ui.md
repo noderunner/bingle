@@ -1017,7 +1017,10 @@ cell. The move being made names the cell by its row's piece ("white marble"), si
 the board. A variant's lists replace the family's. A seat's counter in a ruleset's view that names
 a `color` (or in the view an install pack's rules publish, whose seats' part alone the page reads,
 since it draws a pack's game as a declared one) is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
-"2/4" with `show_max`), and named by the color.
+"2/4" with `show_max`), and named by the color. A seat's `details` in the same view are drawn after its
+counters by their kind ([ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)): one of kind `seat` as
+its label, the other seat's key and that seat's label ("Target: ● South", `.detail[data-detail][data-kind]`,
+said to a screen reader as "Target: South"). A detail of a kind the page does not know is left out.
 
 **A supply that is not on the board.** A ruleset whose pieces come out of a bag keeps no cell for
 them: its view says what the bag holds, `supply: [{piece, color, count}]`, and each entry is a row
@@ -1152,7 +1155,7 @@ or `#voice-elsewhere` when the call is in another game), the top-bar button of a
 `#rules-results .rules-hit`; ruleset games add `.cell-bg.tint[data-tint]`, `[data-badge]` stones and rings,
 `.action-buttons button[data-action]`, `#exchange[data-resolved]` with
 `.die` / `button.die.rerollable[data-die]`, `#events li` and
-`.seat-strip [data-counter]` / `.court-tag[data-court]`.
+`.seat-strip [data-counter]` / `.seat-strip [data-detail]` / `.court-tag[data-court]`.
 
 ## Keyboard
 

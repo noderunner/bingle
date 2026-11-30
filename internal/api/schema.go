@@ -10,6 +10,7 @@ import (
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/engine/dsl/schemagen"
+	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
@@ -309,6 +310,9 @@ func Schema(root string) ([]byte, error) {
 	startBatch := batch.SpecSchema(ref, true)
 	startBatch["properties"].(map[string]any)["name"] = map[string]any{"type": "string", "description": "What the batch is called, at most 200 characters."}
 	batchReport := batch.ReportSchema(ref)
+	// A game's state is its own (the state is left open), but a seat's
+	// details in its view are the platform's, which a client reads (ADR 0172).
+	ref(reflect.TypeFor[state.SeatDetail]())
 	defs, err := m.Defs()
 	if err != nil {
 		return nil, err

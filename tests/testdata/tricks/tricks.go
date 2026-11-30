@@ -9,6 +9,8 @@
 //     Determinize), on the card table of the page;
 //   - a board of choices crossed off in turn (the view's grid), whose
 //     pictures and players' pictures its page script draws;
+//   - details of its seats (ADR 0172): the seat across, and one of a kind
+//     no client knows;
 //   - tricks, and a plain deck of four suits that can wear a set of cards.
 //
 // It is not a game worth playing: every rule is there for a test.
@@ -629,9 +631,12 @@ type GridBox struct {
 	ByIcon string `json:"by_icon,omitempty"`
 }
 
-// SeatView is one seat's counters.
+// SeatView is one seat's counters and details.
 type SeatView struct {
 	Counters []CounterView `json:"counters"`
+	// Details are state.SeatDetail (ADR 0172), and one of kind "smell", which
+	// no client knows: the tests send it to see it left out.
+	Details []any `json:"details,omitempty"`
 }
 
 // CounterView is a labelled number.
@@ -703,6 +708,13 @@ func (e *eng) buildView(viewer int) *View {
 			{ID: "tricks", Label: "Tricks", Value: d.Tricks[s]},
 			{ID: "cards", Label: "Cards in hand", Value: d.Table.Zone("hand", s).Len()},
 		}}
+		// At an even table each seat names the one across from it, and every
+		// seat carries a detail of a kind no client knows.
+		sv := v.Seats[strconv.Itoa(s)]
+		if e.n%2 == 0 {
+			sv.Details = append(sv.Details, state.SeatDetail{ID: "across", Label: "Across", Kind: state.SeatDetailKind, Seat: (s-1+e.n/2)%e.n + 1})
+		}
+		sv.Details = append(sv.Details, map[string]any{"id": "mood", "label": "Mood", "kind": "smell", "smell": "roses"})
 	}
 	return v
 }
