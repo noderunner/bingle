@@ -122,7 +122,11 @@ func randomPosition(rng *rand.Rand) *guest.Position {
 	if rng.Intn(2) == 0 {
 		p.Counters = map[string]int{randomString(rng): rng.Int(), "taken_back": 2}
 	}
-	switch rng.Intn(4) {
+	switch rng.Intn(5) {
+	case 3:
+		// A pack's view, seats' details among it (ADR 0172), is its own data:
+		// the guest passes it through, so a new key needs no change to the codec.
+		p.Ext = json.RawMessage(`{"view":{"seats":{"1":{"counters":[{"id":"n","label":"N","value":2}],"details":[{"id":"target","label":"Target","kind":"seat","seat":2},{"id":"x","label":"X","kind":"unknown","unknown":[1]}]}}}}`)
 	case 0:
 		p.Ext, _ = json.Marshal(map[string]any{randomString(rng): []any{1.5e-7, -0.25, true, nil, randomString(rng), map[string]any{}}})
 	case 1:

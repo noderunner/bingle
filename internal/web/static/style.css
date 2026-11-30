@@ -363,6 +363,7 @@ form#friend-add input { width: auto; }
 }
 .seat-strip .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .seat-strip .grow { flex: 1; }
+.seat-strip .detail .detail-key { margin-inline-end: 0.25rem; vertical-align: -0.1rem; }
 .seat-strip .score { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .seat-strip .score strong { color: var(--text); }
 

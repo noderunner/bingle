@@ -483,7 +483,13 @@ and `export` use it, and `GET /games/{code}` returns it as
 Games with `engine: "ruleset"` (Courtfall, Cthulhu Wars) return a *public view* of every
 position: secrets (the dice generator, a committed choice) are masked, the
 ruleset's derived `state.ext.view` is attached, and `start_state` / exports of
-a live game carry no seed. `GET /api/game-defs/{id}` adds `engine`, `display`
+a live game carry no seed. The view is the game's own and is left open: a client draws the keys
+it knows (see [dsl.md](dsl.md), *Go rulesets*). Beside a seat it may carry `counters` (numbers) and
+`details`, which describe themselves so that a client that does not know the game can show them
+(`SeatDetail` in [api.schema.json](api.schema.json), [ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)):
+`{id, label, kind, …}`, the value under the member named after the kind. The one kind so far is
+`seat` (`{"id": "target", "label": "Target", "kind": "seat", "seat": 2}`), shown by that seat's
+label. A client leaves out a detail of a kind it does not know. `GET /api/game-defs/{id}` adds `engine`, `display`
 (tint/badge legend), `count_labels` and `params`; a board's positions carry the `name`
 and `tags` of those that have them (the areas of a map), and nothing about how they are
 drawn: an area's outline is the client's (the web page's `web.yaml`); `guide` lists the

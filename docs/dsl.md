@@ -732,12 +732,17 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
 * generates and validates every decision (`Legal`, `Apply`) — a turn is a
   sequence of decisions, and `ImpulseSeat` says whose the position waits for;
 * keeps its data in the position's `ext` payload and publishes a derived
-  `ext.view` (`tints`, `badges`, `seats[].counters`, `prompt`, `contest`, `dice`…)
+  `ext.view` (`tints`, `badges`, `seats[].counters`, `seats[].details`, `prompt`, `contest`, `dice`…)
   that the generic UI draws using the `display` legend. `dice` is the dice of the
   turn, `[{value, piece, used}]`, each with the kind of piece it moves (Grand Dice Chess). A counter is
   `{id, label, value}`, with a `max` (`show_max` prints it, as `2/4`) and a
   `note`; one that names a `color` is drawn as that color's piece and its
-  count, and named by the color, in place of its label (Zèrtz's marbles taken);
+  count, and named by the color, in place of its label (Zèrtz's marbles taken).
+  A seat's `details` are what is not a number, each describing itself by its
+  kind (`state.SeatDetail`, ADR 0172): `{id, label, kind: "seat", seat}`
+  names another seat, which every client shows by that seat's label. A client
+  leaves out a kind it does not know, so a new kind is a change to no game but
+  the one that sends it;
 * reports what a selection did in `MoveResult.Facts`, `{Name, Seat}` where
   the seat is the one the fact is about (0 for the game), naming only the
   game's `facts`: a test plays every game to check it, and the server drops
