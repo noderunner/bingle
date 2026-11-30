@@ -5,8 +5,8 @@ Bingle's interface speaks ten languages: English, Spanish, French, German, Portu
 0141](decisions/0141-interface-languages.md) says why it is built as it is; this page is how to work with it.
 
 Only the interface's own words are translated. The brand, players' handles, game names, notation, the API's words and
-the server's messages (`auth: …`, `api: …`) stay as they are. A game's own content (its rules guide, tutorials and
-badge names) is issue #253, and chat is #252.
+the server's messages (`auth: …`, `api: …`) stay as they are. A game's own content (its rules guide, tutorials,
+badge names and whatever its page script draws) is issue #253, and chat is #252.
 
 ## Which language a page is in
 
@@ -74,7 +74,9 @@ that each translation puts in the same values and has the same markup as English
 - **Words left out**: `TestWebLanguages_*Translated` open a translated area in the pseudo-locale and fail on any
   plain English word in it (`plainEnglish` in `tests/app/languages_ui_test.go`). Names, handles, codes, the brand and
   the games' own words (their names, descriptions, options, seats, tutorials and badges, read from the API) are let
-  through, and so is whatever stands in an element marked `translate="no"`: a name a player gave (a tournament's),
+  through, and so is what a game's page script draws: the page marks each element a script's export returned or
+  filled `data-game-script` (`gameDrawn` in `util.js`), and the test skips it. So is whatever stands in an element
+  marked `translate="no"`: a name a player gave (a tournament's),
   which no language translates.
   A translated area gets a test like it.
 - **Text that runs left to right inside a right-to-left page** (a version, "3–5P", a licence's name) goes in

@@ -4,7 +4,7 @@
 // (Cthulhu Wars' cults, ADR 0124) adds its own sections through batchSections,
 // and names its picks and endings with pickName, pickColor and endReason.
 
-import { h, clear } from "./util.js";
+import { h, clear, gameDrawn } from "./util.js";
 import { api } from "./api.js";
 import { columnChart } from "./charts.js";
 import { t, lang } from "./i18n.js";
@@ -158,7 +158,7 @@ function renderReport() {
 	}
 	// The game's own sections, with the length where it wants it; without
 	// any, the length alone.
-	const own = page.batchSections ? page.batchSections(rep, compare && compare.report, lengthCard(rep), renderReport) : [h("div", { class: "report-grid" }, lengthCard(rep))];
+	const own = page.batchSections ? page.batchSections(rep, compare && compare.report, lengthCard(rep), renderReport).map(gameDrawn) : [h("div", { class: "report-grid" }, lengthCard(rep))];
 	root.append(summaryStats(rep, info), ...own, gamesCard(info));
 }
 

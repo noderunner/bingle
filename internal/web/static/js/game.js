@@ -4,7 +4,7 @@
 // turn notifications. See docs/ui.md for the interaction model.
 
 import { FAIR_PLAY, ratingText } from "./ratings.js";
-import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding } from "./util.js";
+import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding, gameDrawn } from "./util.js";
 import { ApiError, gameTitle } from "./api.js";
 import { MoveBuilder } from "./builder.js";
 import { renderBoard, pieceIcon, isNested, hasHexStyles, defaultHexStyle } from "./render.js";
@@ -562,7 +562,7 @@ function isAreaMap() {
 
 const ask = (name, fallback) => (...args) => (page()[name] ? page()[name](...args) : fallback);
 // A counter's pictogram is the game's when it draws one, else every game's.
-const statIcon = (kind, label, px) => (page().statIcon && page().statIcon(kind, label, px)) || plainStatIcon(kind, label, px);
+const statIcon = (kind, label, px) => (page().statIcon && gameDrawn(page().statIcon(kind, label, px))) || plainStatIcon(kind, label, px);
 const spellMark = ask("spellMark", null);
 const enterBlock = ask("enterBlock", null);
 const bookRequirements = ask("bookRequirements", []);
@@ -3157,7 +3157,7 @@ function seatPicture(seat, px) {
 	const draw = S.info && S.info.page && S.info.page.seatIcon;
 	if (!draw) return null;
 	const label = seatLabel(seat);
-	return draw(label, { color: paintWord(colorOf(seat)), size: px, title: label });
+	return gameDrawn(draw(label, { color: paintWord(colorOf(seat)), size: px, title: label }));
 }
 
 /** The same for a player named by label, as the captions under the trick's cards do. */
@@ -3207,7 +3207,7 @@ function keyOf(seat, color = colorOf(seat), opts) {
 /** The glyph of a seat's faction, in a game whose factions have them: it says what the name would. */
 function seatGlyph(seat) {
 	const glyph = S.info.page && S.info.page.seatGlyph;
-	return glyph ? glyph(seatLabel(seat)) : null;
+	return glyph ? gameDrawn(glyph(seatLabel(seat))) : null;
 }
 
 /** The direction of play, beside the first player's name. */
@@ -3500,7 +3500,7 @@ function termsBoard(v, ctx) {
  */
 function cardsPanel() {
 	const draw = page().choicePanel;
-	return draw ? draw(viewContext()) : null;
+	return draw ? gameDrawn(draw(viewContext())) : null;
 }
 
 

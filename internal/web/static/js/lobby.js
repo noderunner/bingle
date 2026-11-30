@@ -1,7 +1,7 @@
 // The lobby of a game that has not started: the invite link, who sits where,
 // bots for the seats nobody takes, and — for the host — the Start button.
 
-import { h, brandName } from "./util.js";
+import { h, brandName, gameDrawn } from "./util.js";
 import { api, gameTitle } from "./api.js";
 import { seatKey } from "./paint.js";
 import { t, tParts } from "./i18n.js";
@@ -140,7 +140,7 @@ export function lobbyCard(ctx) {
 
 	// What a table was set up with is the game's to draw (its page script's
 	// lobbyPool: Cthulhu Wars' map, cults and expansions).
-	if (info.setup_catalog && info.page && info.page.lobbyPool) card.append(info.page.lobbyPool(info));
+	if (info.setup_catalog && info.page && info.page.lobbyPool) card.append(gameDrawn(info.page.lobbyPool(info)));
 	if (game.schedule) card.append(scheduleBox(ctx));
 
 	// The invitation.

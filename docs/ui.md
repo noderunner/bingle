@@ -1079,7 +1079,9 @@ and its `cw-*.js`; Hive's tiles, Onitama's Move cards and Nyet!'s pictures) have
 
 No shared file imports a game's script, tests a game's id or uses its words: a game without a script is drawn
 without these parts, with a plain button for each action, and `tests/look` keeps the words of Cthulhu Wars' units,
-Move and direction of play out of the shared scripts.
+Move and direction of play out of the shared scripts. Where the page puts in an element an export returned, or hands
+one an element to fill (`mountTester`'s), it marks that element `data-game-script` (`gameDrawn` in `util.js`): its
+words are the game's own (`docs/languages.md`).
 
 The schema is `internal/web/look`: a game's module loads the file with `look.MustLoad`, which
 refuses an unknown key, and `tests/look` holds every shipped file to its games with `look.Check`.
