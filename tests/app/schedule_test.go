@@ -292,6 +292,49 @@ func TestSchedule_FindingATime(t *testing.T) {
 	}
 }
 
+// A friend with a seat kept for them is invited without needing an open seat besides: only the other
+// invitations need one each.
+func TestSchedule_InvitingThoseWithSeatsKept(t *testing.T) {
+	a, base := membersServer(t)
+	ana, bob, cyd := member(t, a, base, "ana"), member(t, a, base, "bob"), member(t, a, base, "cyd")
+	member(t, a, base, "dan")
+	member(t, a, base, "eve")
+	befriend(t, ana, bob, "bob", "ana")
+	befriend(t, ana, cyd, "cyd", "ana")
+	var created struct {
+		RoomCode string `json:"room_code"`
+	}
+	times := []string{inHours(5), inHours(10)}
+	muster := func(invite ...string) int {
+		return ana.do("POST", "/api/games", map[string]any{"game_def_id": "test-council", "player_name": "Ana", "real_time": map[string]any{}, "invite_only": true,
+			"reserved_seats": map[string]string{"2": "bob", "3": "cyd"}, "schedule": map[string]any{"slots": times, "invite": invite}}, &created)
+	}
+	// One seat is open, so one more can be invited, and not two.
+	if code := muster("bob", "cyd", "dan", "eve"); code == 200 {
+		t.Error("two others were invited to one open seat")
+	}
+	if code := muster("bob", "cyd", "dan"); code != 200 {
+		t.Errorf("another invited to the open seat: %d", code)
+	}
+	if code := muster("bob", "cyd"); code != 200 {
+		t.Fatalf("inviting those with seats kept: %d", code)
+	}
+	room := created.RoomCode
+	sc := scheduleOf(t, ana, room)
+	if len(sc.People) != 2 {
+		t.Fatalf("those invited: %+v", sc.People)
+	}
+	// Both are counted: the time waits for each of them.
+	vote(t, bob, room, sc.Slots[1].ID, true)
+	if s := scheduleOf(t, ana, room); s.Status != "polling" {
+		t.Fatalf("with Cyd still to answer: %+v", s)
+	}
+	vote(t, cyd, room, sc.Slots[1].ID, true)
+	if s := scheduleOf(t, ana, room); s.Status != "scheduled" || s.StartAt != times[1] {
+		t.Errorf("the time: %+v, want %s", s, times[1])
+	}
+}
+
 // With no time in common the creator can offer new ones; a silent player can be left out.
 func TestSchedule_NoCommonTimeAndWhoIsWaitedFor(t *testing.T) {
 	a, base := membersServer(t)

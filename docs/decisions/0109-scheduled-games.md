@@ -18,7 +18,7 @@ find the earliest they can all make.
 - **Only real-time games, and only accounts, can schedule.** The setup offers it with *Real-Time Game*.
 - **Anybody can be invited by their exact handle, or from the friends list** (the maintainer's choice).
   There is no search of accounts, as that would be a way to list them, and no more invitations than
-  open seats. The opt-out of ADR 0105's invitations covers these, and is told to the one asking.
+  open seats, besides those to players with a seat kept for them (ADR 0107). The opt-out of ADR 0105's invitations covers these, and is told to the one asking.
 - **The *Invite only* box starts ticked** for a scheduled game (the maintainer's choice), and can be
   unticked. A game weeks away has no business filling the public lists.
 - **A time is agreed by everybody counted.** Those counted are the creator, and everybody invited who has

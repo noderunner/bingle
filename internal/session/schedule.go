@@ -140,8 +140,8 @@ func (m *Manager) checkWhen(at, now time.Time) error {
 }
 
 // checkSchedule makes sure a schedule can be set: it needs an account, a real-time game and a time,
-// and no more invitations than there are seats. It returns who is invited.
-func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, freeSeats int) ([]store.Account, error) {
+// and an open seat for each of those invited who has none kept for them. It returns who is invited.
+func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, openSeats int, reserved map[int]store.Account) ([]store.Account, error) {
 	req := opts.Schedule
 	me := viewerAccount(ctx)
 	if me == 0 {
@@ -170,11 +170,18 @@ func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, freeSe
 			return nil, fmt.Errorf("%w: invite somebody to answer the times", ErrBadSchedule)
 		}
 	}
-	if len(req.Invite) > freeSeats {
-		return nil, fmt.Errorf("%w: that is more players than there are open seats", ErrBadSchedule)
+	kept := map[int64]bool{}
+	for _, a := range reserved {
+		kept[a.ID] = true
+	}
+	tooMany := fmt.Errorf("%w: that is more players than there are open seats", ErrBadSchedule)
+	// A longer list cannot fit, and is refused before anybody on it is looked up.
+	if len(req.Invite) > openSeats+len(kept) {
+		return nil, tooMany
 	}
 	invited := make([]store.Account, 0, len(req.Invite))
 	seen := map[int64]bool{me: true}
+	needSeats := 0
 	for _, handle := range req.Invite {
 		other, err := m.activeAccount(ctx, handle)
 		if err != nil {
@@ -195,6 +202,12 @@ func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, freeSe
 			return nil, fmt.Errorf("%w: @%s is not taking invitations to games", ErrBadSchedule, other.Handle)
 		}
 		invited = append(invited, other)
+		if !kept[other.ID] {
+			needSeats++
+		}
+	}
+	if needSeats > openSeats {
+		return nil, tooMany
 	}
 	if !m.chat.allow("schedule|"+fmt.Sprint(me), m.now()) {
 		return nil, ErrChatTooFast
