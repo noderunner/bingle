@@ -369,6 +369,10 @@ func chromedpContext(t *testing.T, timeout time.Duration, extra ...browserOption
 		stopBrowser()
 		t.Fatalf("starting the browser: %v", err)
 	}
+	if err := runSteps(ctx, stepAddScript(paceOffScript)); err != nil {
+		stopBrowser()
+		t.Fatalf("starting the browser: %v", err)
+	}
 	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
 
 	cancel := func() {
@@ -377,6 +381,12 @@ func chromedpContext(t *testing.T, timeout time.Duration, extra ...browserOption
 	}
 	return ctx, cancel
 }
+
+// paceOffScript has a test browser show every move as it comes (the Move Pace
+// setting at "At once", docs/ui.md), unless a test has chosen a pace: a test that
+// plays against a bot and then reads the page must not wait for the bot's moves
+// to be shown one at a time. The tests of the pace choose one, and a clock.
+const paceOffScript = `try { if (localStorage.getItem("bingle.movePace") === null) localStorage.setItem("bingle.movePace", JSON.stringify("off")); } catch (_) {}`
 
 // browserStartTimeout is how long Chrome has to start and show its first page. The
 // default 20s is too short on a busy CI runner, where the packages' tests run side
