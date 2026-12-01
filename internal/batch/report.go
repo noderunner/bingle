@@ -25,7 +25,8 @@ type Report struct {
 	// is where the advantage of moving first shows.
 	Seats []SeatReport `json:"seats,omitempty"`
 	// Bots is the same by bot, whichever seat it played: which bot is
-	// stronger, at the settings this batch gave them.
+	// stronger, at the settings this batch gave them. One bot at two settings
+	// has two entries.
 	Bots []BotReport `json:"bots,omitempty"`
 	// Game is the game's own part of the report, from its study: top-level
 	// fields beside these (Cthulhu Wars' factions and area names).
@@ -72,7 +73,7 @@ func ReportSchema(ref func(reflect.Type) map[string]any) map[string]any {
 			"rounds":      ref(reflect.TypeFor[Dist]()),
 			"ply_buckets": map[string]any{"allOf": []any{ref(reflect.TypeFor[Histogram]())}, "description": "A histogram of game length: counts[i] games had lo + i*width <= plies < lo + (i+1)*width."},
 			"seats":       withDescription(list(reflect.TypeFor[SeatReport]()), "How each seat of the table fared, which is where the advantage of moving first shows."),
-			"bots":        withDescription(list(reflect.TypeFor[BotReport]()), "How each bot fared, whichever seat it played."),
+			"bots":        withDescription(list(reflect.TypeFor[BotReport]()), "How each bot fared, whichever seat it played: one entry for each bot and settings."),
 		},
 		"required": []any{"games", "decided", "end_reasons", "plies", "rounds", "ply_buckets"},
 	}
@@ -99,9 +100,13 @@ type SeatReport struct {
 	Unfinished int `json:"unfinished"`
 }
 
-// BotReport is one bot over a whole batch, whichever seat it played.
+// BotReport is one bot at one setting over a whole batch, whichever seat it
+// played. Players of one bot with the same settings are one entry.
 type BotReport struct {
-	Bot   string `json:"bot"`
+	Bot string `json:"bot"`
+	// Name is the bot and what the batch set of its search, such as "minimax
+	// depth=4". It is left out when nothing was set.
+	Name  string `json:"name,omitempty"`
 	Games int    `json:"games"`
 	Wins  int    `json:"wins"`
 	Draws int    `json:"draws"`
@@ -159,20 +164,28 @@ func seatReports(cat *catalog.Catalog, gameDefID string, recs []Record) []SeatRe
 	return out
 }
 
-// botReports counts how each bot fared, wherever it sat.
+// botReports counts how each bot fared at each of its settings, wherever it
+// sat.
 func botReports(recs []Record) []BotReport {
-	byBot := map[string]*BotReport{}
+	byName := map[string]*BotReport{}
 	order := []string{}
 	for _, r := range recs {
 		for seat, bot := range r.Bots {
 			if bot == "" {
 				continue
 			}
-			b := byBot[bot]
+			name := bot
+			if seat < len(r.BotNames) {
+				name = r.BotNames[seat]
+			}
+			b := byName[name]
 			if b == nil {
 				b = &BotReport{Bot: bot}
-				byBot[bot] = b
-				order = append(order, bot)
+				if name != bot {
+					b.Name = name
+				}
+				byName[name] = b
+				order = append(order, name)
 			}
 			b.Games++
 			if r.Winner == seat+1 {
@@ -185,7 +198,7 @@ func botReports(recs []Record) []BotReport {
 	sort.Strings(order)
 	out := make([]BotReport, 0, len(order))
 	for _, k := range order {
-		out = append(out, *byBot[k])
+		out = append(out, *byName[k])
 	}
 	return out
 }

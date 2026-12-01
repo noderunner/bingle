@@ -784,7 +784,8 @@ func TestLoad_BatchLimits(t *testing.T) {
 	clearTLSEnv(t)
 	names := []string{"BINGLE_BATCH_MAX_WORKERS", "BINGLE_BATCH_MAX_MCTS_ITERATIONS", "BINGLE_BATCH_MAX_MINIMAX_NODES", "BINGLE_BATCH_MAX_PLIES",
 		"BINGLE_BATCH_MAX_GAMES", "BINGLE_BATCH_MAX_EVENT_GAMES", "BINGLE_BATCH_MAX_TIME", "BINGLE_BATCH_QUEUE",
-		"BINGLE_BATCH_QUEUED_PER_PLAYER", "BINGLE_BATCH_STORED_PER_PLAYER", "BINGLE_BATCH_GAMES_PER_DAY"}
+		"BINGLE_BATCH_QUEUED_PER_PLAYER", "BINGLE_BATCH_STORED_PER_PLAYER", "BINGLE_BATCH_GAMES_PER_DAY",
+		"BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES"}
 	for _, k := range names {
 		t.Setenv(k, "")
 	}
@@ -799,12 +800,13 @@ func TestLoad_BatchLimits(t *testing.T) {
 		"BINGLE_BATCH_MAX_WORKERS": "4", "BINGLE_BATCH_MAX_MCTS_ITERATIONS": "800", "BINGLE_BATCH_MAX_MINIMAX_NODES": "9000",
 		"BINGLE_BATCH_MAX_PLIES": "600", "BINGLE_BATCH_MAX_GAMES": "100", "BINGLE_BATCH_MAX_EVENT_GAMES": "5", "BINGLE_BATCH_MAX_TIME": "90m",
 		"BINGLE_BATCH_QUEUE": "10", "BINGLE_BATCH_QUEUED_PER_PLAYER": "2", "BINGLE_BATCH_STORED_PER_PLAYER": "7", "BINGLE_BATCH_GAMES_PER_DAY": "300",
+		"BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES": "200",
 	} {
 		t.Setenv(k, v)
 	}
 	cfg, err = Load()
 	want := BatchLimits{Workers: 4, MCTSIterations: 800, MinimaxNodes: 9000, MaxPlies: 600, Games: 100, EventGames: 5, Time: 90 * time.Minute,
-		Queue: 10, QueuedPerPlayer: 2, StoredPerPlayer: 7, GamesPerDay: 300}
+		Queue: 10, QueuedPerPlayer: 2, StoredPerPlayer: 7, GamesPerDay: 300, MCTSPlayoutPlies: 200}
 	if err != nil || cfg.Batch != want {
 		t.Errorf("got %+v, %v, want %+v", cfg.Batch, err, want)
 	}

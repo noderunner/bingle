@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"math/rand"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -115,14 +116,53 @@ func Make(id string, seed int64) (Bot, bool) {
 	return MakeConfigured(id, seed, Config{})
 }
 
-// Config tunes bots built by MakeConfigured.
+// Config tunes bots built by MakeConfigured: the search options a batch and a
+// match may set, each for the one bot that has it. A zero (or false) keeps the
+// bot's default, and a bot takes no notice of another's options.
 type Config struct {
 	// MCTSIterations, when positive, bounds the MCTS bot by search
 	// iterations instead of wall-clock time. An iteration-limited bot with a
 	// fixed seed plays reproducibly, which timed search cannot.
-	MCTSIterations int
+	MCTSIterations int `json:"mcts_iterations,omitempty"`
+	// MCTSPlayoutPlies bounds one random playout of the MCTS bot (default
+	// 120).
+	MCTSPlayoutPlies int `json:"mcts_playout_plies,omitempty"`
+	// MCTSExploration is the MCTS bot's UCT exploration constant (default
+	// 1.4).
+	MCTSExploration float64 `json:"mcts_exploration,omitempty"`
 	// MinimaxNodes bounds the minimax bot's search per move (default 30000).
-	MinimaxNodes int
+	MinimaxNodes int `json:"minimax_nodes,omitempty"`
+	// MinimaxDepth caps how deep the minimax bot searches, in plies (default
+	// 6).
+	MinimaxDepth int `json:"minimax_depth,omitempty"`
+	// MinimaxNoConnectivity turns off the connection term of the minimax
+	// bot's heuristic.
+	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
+}
+
+// Name is the bot id and what c sets of that bot's options, such as "minimax
+// depth=4": what tells two settings of one bot apart. With nothing set it is
+// the id alone.
+func (c Config) Name(id string) string {
+	name := id
+	num := func(key string, v float64) {
+		if v > 0 {
+			name += " " + key + "=" + strconv.FormatFloat(v, 'f', -1, 64)
+		}
+	}
+	switch id {
+	case "mcts":
+		num("iterations", float64(c.MCTSIterations))
+		num("playout_plies", float64(c.MCTSPlayoutPlies))
+		num("exploration", c.MCTSExploration)
+	case "minimax":
+		num("nodes", float64(c.MinimaxNodes))
+		num("depth", float64(c.MinimaxDepth))
+		if c.MinimaxNoConnectivity {
+			name += " no_connectivity"
+		}
+	}
+	return name
 }
 
 // MakeConfigured is Make with tuning options.
@@ -133,9 +173,13 @@ func MakeConfigured(id string, seed int64, cfg Config) (Bot, bool) {
 	case "tactical":
 		return NewTactical(seed), true
 	case "minimax":
-		return NewMinimax(MinimaxOptions{Seed: seed, NodeBudget: cfg.MinimaxNodes}), true
+		return NewMinimax(MinimaxOptions{
+			Seed: seed, NodeBudget: cfg.MinimaxNodes, MaxDepth: cfg.MinimaxDepth, NoConnectivity: cfg.MinimaxNoConnectivity,
+		}), true
 	case "mcts":
-		return NewMCTS(MCTSOptions{Seed: seed, MaxIterations: cfg.MCTSIterations}), true
+		return NewMCTS(MCTSOptions{
+			Seed: seed, MaxIterations: cfg.MCTSIterations, MaxPlayoutPlies: cfg.MCTSPlayoutPlies, Exploration: cfg.MCTSExploration,
+		}), true
 	}
 	return nil, false
 }

@@ -589,15 +589,38 @@ picks a cult per seat, has the option `hp` (the High Priests) and reports per cu
 
 | Route | |
 |---|---|
-| `POST /api/batches` | start (queue) a batch. Body: `name`, `base` (game id), `options` (the study's: `["hp"]`; a spec saved with `high_priests: true` reads as that), `players` [`{faction, bot: random\|tactical\|minimax\|mcts, mcts_iterations, minimax_nodes, tuning}`] one per seat (`faction` is the study's pick, a Cthulhu Wars cult `gc\|cc\|bg\|ys\|ww\|sl`, for every seat or none; `tuning` sets guide knobs by name), `games` (at most the limit below, 5000 by default), `seed`, `rotate`, `max_plies`, `event_games` (default 0; the wizard sends 20), `workers`, and `limits` (an administrator's own session only: see below). 201 with the batch; `400` for a spec over a limit, `403` for `limits` from anybody else, `429` for a full queue or a spent allowance |
+| `POST /api/batches` | start (queue) a batch. Body: `name`, `base` (game id), `options` (the study's: `["hp"]`; a spec saved with `high_priests: true` reads as that), `players` [`{faction, bot: random\|tactical\|minimax\|mcts, mcts_iterations, mcts_playout_plies, mcts_exploration, minimax_nodes, minimax_depth, minimax_no_connectivity, tuning}`] one per seat ([search options](#a-bots-search-options); `faction` is the study's pick, a Cthulhu Wars cult `gc\|cc\|bg\|ys\|ww\|sl`, for every seat or none; `tuning` sets guide knobs by name), `games` (at most the limit below, 5000 by default), `seed`, `rotate`, `max_plies`, `event_games` (default 0; the wizard sends 20), `workers`, and `limits` (an administrator's own session only: see below). 201 with the batch; `400` for a spec over a limit, `403` for `limits` from anybody else, `429` for a full queue or a spent allowance |
 | `GET /api/batches` | `{batches, default_workers, limits}`, newest first; `limits` are the server's (see below) |
 | `GET /api/batches/{id}` | the batch: status (`queued running done cancelled failed interrupted`), `done`/`games`, `games_per_minute`, spec, and `limit` (`"time"`) when a limit ended it (its status is then `cancelled`) |
-| `GET /api/batches/{id}/report` | `{batch, report}`: the aggregate of the games finished so far: every game's (by seat, by bot, length, how games ended) and the study's beside it (Cthulhu Wars' `factions` and `area_names`: per cult win rate + interval, by seat, by round, spellbooks, units, actions, areas, each with a win-rate lift) |
+| `GET /api/batches/{id}/report` | `{batch, report}`: the aggregate of the games finished so far: every game's (by seat, by bot and its settings, length, how games ended) and the study's beside it (Cthulhu Wars' `factions` and `area_names`: per cult win rate + interval, by seat, by round, spellbooks, units, actions, areas, each with a win-rate lift) |
 | `GET /api/batches/{id}/games` | one row per finished game (seating, winner, end, plies, rounds) |
 | `GET /api/batches/{id}/games/{n}/events` | the decisions of game *n* (only the first `event_games` keep them) |
 | `POST /api/batches/{id}/cancel`, `DELETE /api/batches/{id}` | stop; delete with its games |
 
 MCP: `start_batch`, `get_batch`, `list_batches`, `cancel_batch` (starting and cancelling need `run_batch` there too, as the routes do; the reads need none). Pages: `/batches`, `/batches/{id}`.
+
+### A bot's search options
+
+A player of a batch, and each bot of `POST /api/matches` (`bot_a_settings` and `bot_b_settings`, objects of the same
+fields), may set how its bot searches. Each option is for the bot named and others take no notice of it; zero, `false`
+or left out keeps the default.
+
+| Field | Bot | Default | |
+|---|---|---|---|
+| `mcts_iterations` | `mcts` | a second a move | search iterations a move instead of wall-clock time: reproducible for a seed |
+| `mcts_playout_plies` | `mcts` | 120 | how long one random playout may run |
+| `mcts_exploration` | `mcts` | 1.4 | the UCT exploration constant |
+| `minimax_nodes` | `minimax` | 30,000 | positions examined a move |
+| `minimax_depth` | `minimax` | 6 | how deep it may search, in plies |
+| `minimax_no_connectivity` | `minimax` | `false` | `true` leaves the connection term out of the heuristic |
+
+A report's `bots` has one entry for each bot and settings, so players of one bot with the same settings share one.
+`bot` is the bot's id, and where anything was set for that bot `name` is the id and what was set, such as
+`minimax depth=4` or `mcts iterations=200 exploration=0.5`. It is the same whether a setting equals the default or
+not: `minimax depth=6` is an entry of its own beside `minimax`. A seat's `bots` lists ids alone. In a match,
+`bot_iterations` applies to a bot whose settings have no `mcts_iterations`.
+
+Every option but `minimax_no_connectivity` has a ceiling (below), for a batch and for a match.
 
 ### Limits on batches
 
@@ -607,10 +630,13 @@ and it is background work: it plays on the CPUs live play leaves, giving way to 
 `GET /api/batches` lists them as `limits`; the operator sets each with an environment variable
 ([build.md](build.md)).
 
-- **Ceilings**, one batch's: `workers` (games at once), `mcts_iterations` and `minimax_nodes` (a bot's search a move),
+- **Ceilings**, one batch's: `workers` (games at once), `mcts_iterations`, `mcts_playout_plies` (1000),
+  `mcts_exploration` (100), `minimax_nodes` and `minimax_depth` (64) (a bot's search a move; `POST /api/matches` holds
+  its bots' settings, not `bot_iterations`, to these five too, as the server has them),
   `max_plies` (a game's length), `games`, `event_games` (games that keep their decisions) and `minutes` (wall-clock time
   from the moment it starts playing). A spec over one is refused up front: `400 {error, limit, max}`, `limit` naming the
-  ceiling (`games`, `workers`, `mcts_iterations`, `minimax_nodes`, `max_plies`, `event_games`, or `name` for a name over
+  ceiling (`games`, `workers`, `mcts_iterations`, `mcts_playout_plies`, `mcts_exploration`, `minimax_nodes`,
+  `minimax_depth`, `max_plies`, `event_games`, or `name` for a name over
   200 characters). A batch that reaches `minutes` stops, keeps the games it played, is `cancelled` and has `limit:
   "time"`. What a spec leaves to the defaults (`workers`, `max_plies`) is kept within the ceilings.
 - **Allowances**, a player's and the server's: `queue` (batches waiting, the whole server's), `queued_per_player`

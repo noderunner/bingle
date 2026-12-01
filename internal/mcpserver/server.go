@@ -45,7 +45,7 @@ func NewServer(mgr *session.Manager, envMgr *envs.Manager, batchMgr *batch.Manag
 	registerTools(mcpServer, mgr)
 	registerPlayTools(mcpServer, mgr)
 	registerLobbyTools(mcpServer, mgr)
-	registerEnvTools(mcpServer, envMgr)
+	registerEnvTools(mcpServer, envMgr, batchMgr)
 	registerBatchTools(mcpServer, batchMgr)
 	registerResources(mcpServer, mgr)
 	registerPrompts(mcpServer)

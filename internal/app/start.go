@@ -193,7 +193,8 @@ func (a *App) setUpServices(cfg config.Config, st *store.Store, cat *catalog.Cat
 	a.batches = batch.NewManager(st, cat, batch.WithLimits(batch.Limits{
 		Ceilings: batch.Ceilings{
 			Workers: cfg.Batch.Workers, MCTSIterations: cfg.Batch.MCTSIterations, MinimaxNodes: cfg.Batch.MinimaxNodes,
-			MaxPlies: cfg.Batch.MaxPlies, Games: cfg.Batch.Games, EventGames: cfg.Batch.EventGames, Minutes: int(cfg.Batch.Time / time.Minute),
+			MCTSPlayoutPlies: cfg.Batch.MCTSPlayoutPlies,
+			MaxPlies:         cfg.Batch.MaxPlies, Games: cfg.Batch.Games, EventGames: cfg.Batch.EventGames, Minutes: int(cfg.Batch.Time / time.Minute),
 		},
 		Queue: cfg.Batch.Queue, QueuedPerPlayer: cfg.Batch.QueuedPerPlayer, StoredPerPlayer: cfg.Batch.StoredPerPlayer, GamesPerDay: cfg.Batch.GamesPerDay,
 	}))

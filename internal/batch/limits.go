@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strconv"
 	"time"
 
+	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/store"
 )
 
@@ -20,6 +22,11 @@ type Ceilings struct {
 	// a spec may set for a player.
 	MCTSIterations int `json:"mcts_iterations"`
 	MinimaxNodes   int `json:"minimax_nodes"`
+	// MinimaxDepth, MCTSPlayoutPlies and MCTSExploration bound the rest of
+	// what a spec may set of a player's search.
+	MinimaxDepth     int `json:"minimax_depth"`
+	MCTSPlayoutPlies int `json:"mcts_playout_plies"`
+	MCTSExploration  int `json:"mcts_exploration"`
 	// MaxPlies bounds a game's length, Games the games of a batch and
 	// EventGames the games that keep their decisions.
 	MaxPlies   int `json:"max_plies"`
@@ -51,6 +58,11 @@ const (
 	MaxGames            = 5000
 	DefaultMCTSCeiling  = 5000
 	DefaultMinimaxNodes = 100000
+	// DefaultMinimaxDepth, DefaultPlayoutPlies and DefaultExploration are
+	// the ceilings on the rest of a bot's search.
+	DefaultMinimaxDepth = 64
+	DefaultPlayoutPlies = 1000
+	DefaultExploration  = 100
 	// PlyCeiling is the default ceiling on a game's ply cap.
 	PlyCeiling        = 5000
 	DefaultEventGames = 100
@@ -63,13 +75,16 @@ const (
 func DefaultLimits() Limits {
 	return Limits{
 		Ceilings: Ceilings{
-			Workers:        max(runtime.NumCPU(), 1),
-			MCTSIterations: DefaultMCTSCeiling,
-			MinimaxNodes:   DefaultMinimaxNodes,
-			MaxPlies:       PlyCeiling,
-			Games:          MaxGames,
-			EventGames:     DefaultEventGames,
-			Minutes:        DefaultMinutes,
+			Workers:          max(runtime.NumCPU(), 1),
+			MCTSIterations:   DefaultMCTSCeiling,
+			MinimaxNodes:     DefaultMinimaxNodes,
+			MinimaxDepth:     DefaultMinimaxDepth,
+			MCTSPlayoutPlies: DefaultPlayoutPlies,
+			MCTSExploration:  DefaultExploration,
+			MaxPlies:         PlyCeiling,
+			Games:            MaxGames,
+			EventGames:       DefaultEventGames,
+			Minutes:          DefaultMinutes,
 		},
 		Queue:           256,
 		QueuedPerPlayer: 16,
@@ -88,6 +103,7 @@ func (c Ceilings) over(raised *Ceilings) Ceilings {
 	}
 	for _, f := range []struct{ to, from *int }{
 		{&c.Workers, &raised.Workers}, {&c.MCTSIterations, &raised.MCTSIterations}, {&c.MinimaxNodes, &raised.MinimaxNodes},
+		{&c.MinimaxDepth, &raised.MinimaxDepth}, {&c.MCTSPlayoutPlies, &raised.MCTSPlayoutPlies}, {&c.MCTSExploration, &raised.MCTSExploration},
 		{&c.MaxPlies, &raised.MaxPlies}, {&c.Games, &raised.Games}, {&c.EventGames, &raised.EventGames}, {&c.Minutes, &raised.Minutes},
 	} {
 		if *f.from > 0 {
@@ -114,7 +130,7 @@ type LimitError struct {
 	// what it is and Asked what the spec wanted.
 	Limit string
 	Max   int
-	Asked int
+	Asked float64
 }
 
 func (e *LimitError) Error() string {
@@ -122,7 +138,7 @@ func (e *LimitError) Error() string {
 	case "name":
 		return fmt.Sprintf("batch: a name may have at most %d characters (limit name)", e.Max)
 	}
-	return fmt.Sprintf("batch: %s is at most %d, the spec asks for %d (limit %s)", e.Limit, e.Max, e.Asked, e.Limit)
+	return fmt.Sprintf("batch: %s is at most %d, %s asked for (limit %s)", e.Limit, e.Max, strconv.FormatFloat(e.Asked, 'f', -1, 64), e.Limit)
 }
 
 // AllowanceError says which allowance has no room left.
@@ -154,11 +170,11 @@ var ErrQueueFull = &AllowanceError{Limit: "queue"}
 // default), that is over a ceiling.
 func checkCeilings(name string, spec Spec, c Ceilings) error {
 	if n := len([]rune(name)); n > NameRunes {
-		return &LimitError{Limit: "name", Max: NameRunes, Asked: n}
+		return &LimitError{Limit: "name", Max: NameRunes, Asked: float64(n)}
 	}
 	over := func(limit string, asked, max int) error {
 		if asked > max {
-			return &LimitError{Limit: limit, Max: max, Asked: asked}
+			return &LimitError{Limit: limit, Max: max, Asked: float64(asked)}
 		}
 		return nil
 	}
@@ -173,11 +189,29 @@ func checkCeilings(name string, spec Spec, c Ceilings) error {
 		}
 	}
 	for _, p := range spec.Players {
-		if e := over("mcts_iterations", p.MCTSIterations, c.MCTSIterations); e != nil {
+		if e := c.CheckBot(p.Config()); e != nil {
 			return e
 		}
-		if e := over("minimax_nodes", p.MinimaxNodes, c.MinimaxNodes); e != nil {
-			return e
+	}
+	return nil
+}
+
+// CheckBot refuses, with a *LimitError, a bot's search options that are over
+// one of c's ceilings: a batch's player, and a match's bot.
+func (c Ceilings) CheckBot(cfg bots.Config) error {
+	for _, f := range []struct {
+		limit string
+		asked float64
+		max   int
+	}{
+		{"mcts_iterations", float64(cfg.MCTSIterations), c.MCTSIterations},
+		{"mcts_playout_plies", float64(cfg.MCTSPlayoutPlies), c.MCTSPlayoutPlies},
+		{"mcts_exploration", cfg.MCTSExploration, c.MCTSExploration},
+		{"minimax_nodes", float64(cfg.MinimaxNodes), c.MinimaxNodes},
+		{"minimax_depth", float64(cfg.MinimaxDepth), c.MinimaxDepth},
+	} {
+		if f.asked > float64(f.max) {
+			return &LimitError{Limit: f.limit, Max: f.max, Asked: f.asked}
 		}
 	}
 	return nil

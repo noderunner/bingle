@@ -321,6 +321,19 @@ func TestMCP_MatchBots(t *testing.T) {
 	if !strings.Contains(toolText(out), "tactical vs random") {
 		t.Errorf("text summary = %q", toolText(out))
 	}
+
+	two := map[string]any{
+		"game_def_id": "connect-four", "bot_a": "minimax", "bot_b": "minimax", "games": 2, "seed": 2,
+		"bot_a_settings": map[string]any{"minimax_depth": 1}, "bot_b_settings": map[string]any{"minimax_depth": 2},
+	}
+	out = callTool(t, c, "match_bots", two)
+	if out.IsError || !strings.Contains(toolText(out), "minimax depth=1 vs minimax depth=2") {
+		t.Errorf("a match with settings: %q", toolText(out))
+	}
+	two["bot_a_settings"] = map[string]any{"mcts_exploration": 101}
+	if out = callTool(t, c, "match_bots", two); !out.IsError || !strings.Contains(toolErrorText(out), "limit mcts_exploration") {
+		t.Errorf("a match over a ceiling: %v %q", out.IsError, toolText(out))
+	}
 }
 
 func TestMCP_ResourcesAndPrompts(t *testing.T) {

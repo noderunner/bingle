@@ -178,7 +178,11 @@ func Games(cat *catalog.Catalog) []Game {
 // the seats, so that each plays first as often as the other.
 func pairing(gameID, a, b string, games int, seed int64, strength bots.Config, maxPlies int) batch.Spec {
 	p := func(id string) batch.Player {
-		return batch.Player{Bot: id, MCTSIterations: strength.MCTSIterations, MinimaxNodes: strength.MinimaxNodes}
+		return batch.Player{
+			Bot:            id,
+			MCTSIterations: strength.MCTSIterations, MCTSPlayoutPlies: strength.MCTSPlayoutPlies, MCTSExploration: strength.MCTSExploration,
+			MinimaxNodes: strength.MinimaxNodes, MinimaxDepth: strength.MinimaxDepth, MinimaxNoConnectivity: strength.MinimaxNoConnectivity,
+		}
 	}
 	return batch.Spec{Base: gameID, Players: []batch.Player{p(a), p(b)}, Games: games, Seed: seed, Rotate: true, MaxPlies: maxPlies, Workers: 1}
 }

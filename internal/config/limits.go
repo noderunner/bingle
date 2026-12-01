@@ -43,6 +43,9 @@ type BatchLimits struct {
 	// (BINGLE_BATCH_MAX_GAMES) a batch's games; EventGames
 	// (BINGLE_BATCH_MAX_EVENT_GAMES) the games that keep their decisions.
 	Workers, MCTSIterations, MinimaxNodes, MaxPlies, Games, EventGames int
+	// MCTSPlayoutPlies (BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES) bounds one
+	// playout of the MCTS bot.
+	MCTSPlayoutPlies int
 	// Time (BINGLE_BATCH_MAX_TIME) is how long a batch may play, from when it
 	// starts.
 	Time time.Duration
@@ -124,6 +127,7 @@ func loadBatchLimits(cfg *Config) error {
 		{"BINGLE_BATCH_MAX_WORKERS", &b.Workers, 1024},
 		{"BINGLE_BATCH_MAX_MCTS_ITERATIONS", &b.MCTSIterations, 10_000_000},
 		{"BINGLE_BATCH_MAX_MINIMAX_NODES", &b.MinimaxNodes, 100_000_000},
+		{"BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES", &b.MCTSPlayoutPlies, 100_000},
 		{"BINGLE_BATCH_MAX_PLIES", &b.MaxPlies, 100_000},
 		{"BINGLE_BATCH_MAX_GAMES", &b.Games, 1_000_000},
 		{"BINGLE_BATCH_MAX_EVENT_GAMES", &b.EventGames, 10_000},

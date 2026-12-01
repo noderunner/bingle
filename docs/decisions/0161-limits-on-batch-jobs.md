@@ -78,6 +78,9 @@ Each is a ceiling a little above what a batch a person would start today uses, m
 | `workers` | the CPUs | the default stays three quarters of them; a spec may ask for all, no more than there are |
 | `mcts_iterations` | 5,000 | the default MCTS searches a second, which is about 440 iterations on Hex 11×11's opening (200 iterations 0.52 s, 2,000 4.6 s, 20,000 61 s a move): 5,000 is about 11 seconds a move there, 11 times the default |
 | `minimax_nodes` | 100,000 | the default is 30,000 (0.17 s a move on Hex 11×11); 300,000 took 1.6 s a move and allocated 3.1 GB in the move |
+| `mcts_playout_plies` | 1,000 | the default is 120; added for #477 |
+| `mcts_exploration` | 100 | the default is 1.4; it costs nothing, and past this every move is tried about equally; added for #477 |
+| `minimax_depth` | 64 | the default is 6; the node budget bounds the search, but not the deepening of one whose every move ends the game; added for #477 |
 | `max_plies` | 5,000 | a spec's default is 3,000 and games of the shipped games end far sooner (Hex 11×11 about 100 plies, Chess about 350 at random) |
 | `games` | 5,000 | what it already was, and what the Analysis form offers |
 | `event_games` | 100 | the Analysis tab opens decisions for the first 20; a kept game is about 50 bytes a ply (47 measured), so 100 games of 5,000 plies is about 23 MB of database |
@@ -108,6 +111,14 @@ A batch is one row and a row a game, each written as the game ends in its own tr
 `games` times the batches a player keeps, events by `event_games` times `max_plies`, and the name by 200 characters. The
 rate of writes is not limited (a batch of cheap games finishes over a thousand games a second, each its own write through the one writer); who
 goes first there is #316's question 4.
+
+### Added for #477: the rest of a bot's search
+
+A spec may set the rest of a bot's search, with the three ceilings in the table above. Only `mcts_playout_plies` has a
+server setting (`BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES`): it is what costs CPU that no other setting bounds. A bot's
+settings in `match_bots` (`bot_a_settings`, `bot_b_settings`) are held to the same ceilings, which question 5 did not
+foresee: a playout's length is not stopped by the match's time budget until the playout ends. The older
+`bot_iterations` of matches and environments is left as it was. A report counts a bot once for each of its settings.
 
 ## Consequences
 
