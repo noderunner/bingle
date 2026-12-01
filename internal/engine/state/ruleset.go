@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"math/rand"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -193,6 +194,46 @@ func GuidedMoves(game *catalog.CompiledGame, st *BoardState, seat int, legal []S
 		return guided
 	}
 	return legal
+}
+
+// Weigher is implemented by rulesets that prefer some selections to others in
+// a search: a capture to a quiet move, say. Where a guide (BotGuide) can only
+// leave a selection out, a weight says how much more likely it is. MCTS draws
+// its playouts by weight, and its tree tries the heaviest selections first and
+// leans towards them while a node has few visits. Weigh is pure, as Legal is:
+// no I/O and no clock, so a seeded search still replays.
+type Weigher interface {
+	// Weigh returns a weight > 0 for each of sels, in sels' order. sels are
+	// legal at st for seat, after the guide.
+	Weigh(game *catalog.CompiledGame, st *BoardState, seat int, sels []Selection) []float64
+}
+
+// WeigherOf returns game's ruleset as a Weigher, if it is one.
+func WeigherOf(game *catalog.CompiledGame) (Weigher, bool) {
+	rs, ok := RulesetOf(game)
+	if !ok {
+		return nil, false
+	}
+	w, ok := rs.(Weigher)
+	return w, ok
+}
+
+// Weights asks w for the weights of sels, and returns nil, which a search
+// takes as no preference, unless there is one finite weight > 0 for each.
+func Weights(w Weigher, game *catalog.CompiledGame, st *BoardState, seat int, sels []Selection) []float64 {
+	if w == nil || len(sels) < 2 {
+		return nil
+	}
+	ws := w.Weigh(game, st, seat, sels)
+	if len(ws) != len(sels) {
+		return nil
+	}
+	for _, x := range ws {
+		if !(x > 0) || math.IsInf(x, 1) {
+			return nil
+		}
+	}
+	return ws
 }
 
 // Sampler is implemented by rulesets whose game cannot be pictured by pieces on a
