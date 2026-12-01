@@ -385,7 +385,6 @@ function uniqueId(text, ctx) {
 // server by its path ("/client", never "//host", which is another site's).
 const SAFE_LINK = /^(https?:|mailto:|#|tab:|\/(?![/\\]))/i;
 
-/** Finds the index of the bracket closing the one at `open`, or -1. */
 function matching(text, open, left, right) {
 	let depth = 0;
 	for (let k = open; k < text.length; k++) {

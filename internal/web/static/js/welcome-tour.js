@@ -56,10 +56,7 @@ function offersClient() {
 	return !!document.getElementById("brand-menu")?.dataset.platforms;
 }
 
-/**
- * The slides for me, in order: those whose feature this server offers. client
- * says whether it offers the desktop client.
- */
+/** Only those whose feature this server offers. client says whether it offers the desktop client. */
 export function slidesFor(me, client = offersClient()) {
 	const brand = brandName();
 	const caps = me.caps || [];
@@ -161,7 +158,6 @@ export function slidesFor(me, client = offersClient()) {
 	return slides.filter((sl) => sl.when === undefined || sl.when !== "").map((sl) => ({ ...sl, accountOnly: sl.when === "account" }));
 }
 
-/** "a, b and c". */
 function listWords(items) {
 	return new Intl.ListFormat(lang, { type: "conjunction" }).format(items);
 }

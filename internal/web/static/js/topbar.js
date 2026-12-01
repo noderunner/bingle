@@ -1,8 +1,3 @@
-// The icons of the bar at the top of every page: the active games (with a
-// count of those waiting for you), joining a game by its room code, the
-// player's profile, help (the version, what changed lately, the project's page,
-// where to report problems) and — while a voice call is up — a button for the call.
-
 import { h, clear, toast, lastName, setLastName, ensureName, nameIsMadeUp, forgottenGames, rememberGame, rememberedGames, setTurnBadge, store, brandName, brandDiscord } from "./util.js";
 import { api, whoAmI } from "./api.js";
 import { offerNotify } from "./browser-notify.js";
@@ -19,17 +14,12 @@ import { mountDirectMessages, startDirectMessages, unreadCount, friendStateOf, a
 
 const REPO_URL = "https://github.com/noderunner/bingle";
 
-// The version of the changelog this browser has shown its player (the Recent Changes of the help window).
 const CHANGES_SEEN_KEY = "bingle.changelog.seen";
 
-// Which tab of the active-games window was last open ("mine" or "all").
-
-// The direct-message window of this page, so that the profile window can hand
-// it somebody to write to.
+// So that the profile window can hand it somebody to write to.
 let messages = null;
 let friendsTimer = 0;
 
-/** Opens the friends list on a correspondence with one friend. */
 function writeTo(address, name) {
 	if (!messages) return;
 	document.getElementById("open-friends")?.click();
@@ -61,7 +51,6 @@ function withoutCoreHeading(markdown, version) {
 	return lines.join("\n").trim();
 }
 
-/** The version of the bingle engine, which the server puts in every page. */
 function engineVersion() {
 	const meta = document.querySelector('meta[name="bingle-version"]');
 	return (meta && meta.content) || "?";
@@ -90,11 +79,6 @@ function open(dlg) {
 	else dlg.setAttribute("open", "");
 }
 
-/**
- * Puts the icons into #topbar-actions. onRows(rows) is called with every
- * reading of the player's games (the page shows what it needs of them).
- * Returns {refresh} to read the games again.
- */
 /** The room code in what was typed: the code itself, or a link to the game. */
 function roomCodeOf(typed) {
 	const text = String(typed || "").trim();
@@ -102,6 +86,7 @@ function roomCodeOf(typed) {
 	return (link ? link[1] : text).toUpperCase();
 }
 
+/** onRows(rows) is called with every reading of the player's games. */
 export function installTopbar({ onRows = () => {}, manageTitle = true } = {}) {
 	ensureName();
 	const host = document.getElementById("topbar-actions");
@@ -408,11 +393,6 @@ export function installTopbar({ onRows = () => {}, manageTitle = true } = {}) {
 	return { refresh };
 }
 
-/**
- * *Friends*: requests and invitations, what has been said with a friend, and the
- * voice call that can be put up inside it (js/dm.js). The badge on the icon counts
- * what waits to be read or answered.
- */
 function messagesWindow() {
 	const badge = h("span", { class: "icon-badge", id: "dm-badge", hidden: true, "aria-hidden": "true" }, "0");
 	const btn = h(
@@ -454,13 +434,6 @@ function messagesWindow() {
 	return btn;
 }
 
-/**
- * *Your profile*, as a floating window rather than a page of its own: the name
- * this browser plays under, the people who are here now, and a way on to the
- * full profile page (the email notifications and the games you have finished).
- * The list of people comes from js/here.js: signed-in accounts, by their
- * handles (ADR 0073).
- */
 function profileWindow() {
 	const btn = h("button", { type: "button", class: "topbar-icon", id: "open-profile", "aria-haspopup": "dialog", title: t("profile.button"), "aria-label": t("profile.button") }, profileIcon());
 	const nameInput = h("input", { id: "profile-window-name", type: "text", maxlength: "32", autocomplete: "nickname", value: lastName() });
@@ -612,13 +585,8 @@ function profileWindow() {
 }
 
 /**
- * The button for a voice call: there while a call is up, wherever the player is
- * (another game, the main page, the profile), with the room code when the call
- * is in a game other than the one on screen. A game's call (js/voice.js) and a
- * direct call with a friend (js/dm-call.js) both show it; a person is in one at a
- * time. It opens a small panel with the channel's name, its controls (mute,
- * deafen, leave), who is in it, the settings of a game's call (push to talk, the
- * microphone and speakers) and a way back to its game.
+ * There while a call is up, on any page. A game's call (js/voice.js) and a direct
+ * call (js/dm-call.js) both show it; a person is in one at a time.
  */
 function voiceChip() {
 	const dot = h("span", { class: "voice-live-dot", "aria-hidden": "true" });

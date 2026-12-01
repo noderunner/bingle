@@ -56,7 +56,6 @@ const FACTS = [
 	"fact.havannah",
 ];
 
-/** One fact, chosen at random. */
 export function randomFact(rand = Math.random) {
 	return t(FACTS[Math.floor(rand() * FACTS.length)], { brand: brandName() });
 }

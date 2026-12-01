@@ -43,11 +43,6 @@ function freshScope() {
 	return { listeners: [], timeouts: [], intervals: [], sockets: [] };
 }
 
-/**
- * Says when a soft navigation is needed: voice.js answers "a call is up", and
- * dm-call.js "a direct call is up". Every caller is kept, so one module cannot
- * take another's answer away.
- */
 export function setKeepAlive(fn) {
 	keepAlives.add(fn);
 	return () => keepAlives.delete(fn);
@@ -75,18 +70,16 @@ export function onNavigate(fn) {
 }
 
 /**
- * The functions of obj (api.js's api) bound to the page that is showing now:
- * once it is left, a promise one of them returned never settles, so the code
- * of the page that waits on it never runs. endPage cannot take back a request
- * already on its way, and a page's modules that are not run again (the game
- * page's game-*.js) share their state with the next page's run: without this,
- * the answer for the page left would land in the next one. The request itself
- * still goes, and a call made after the page was left is still sent; only
- * its answer goes nowhere (an error included: nothing is shown for it). What
- * outlives a page (the call, direct messages) uses api.js's api itself. A
- * page's code that waits on something other than a request (a timer is
- * undone, but a dialog, a frame or the clipboard is not) is not stopped by
- * this, and then reaches the next page's state and bound functions.
+ * The functions of obj (api.js's api), whose answers (errors included) never
+ * arrive once the page showing now is left: the promise does not settle. endPage
+ * cannot take back a request already on its way, and a page's modules that are not
+ * run again (the game page's game-*.js) share their state with the next page's
+ * run, so without this the old answer would land in the new page. The request
+ * itself still goes, as does a call made after the page was left. What outlives a
+ * page (the call, direct messages) uses api.js's api itself. Code that waits on
+ * something other than a request (a dialog, a frame or the clipboard; timers are
+ * undone) is not stopped by this, and then reaches the next page's state and bound
+ * functions.
  */
 export function boundToPage(obj) {
 	let showing = true;
@@ -110,12 +103,10 @@ export function boundToPage(obj) {
 	return bound;
 }
 
-/** True when moving to another page should not reload the document. */
 function softNavigation() {
 	return installed && keepAlive();
 }
 
-/** The path (with query) of a link inside the site that is one of its pages, else null. */
 function pageOf(url) {
 	let u;
 	try {
@@ -128,10 +119,6 @@ function pageOf(url) {
 	return u.pathname + u.search + u.hash;
 }
 
-/**
- * Goes to a page of the site: softly while a call is up, else by loading it.
- * Anything that is not a page of the site is loaded.
- */
 export function navigate(url, { replace = false } = {}) {
 	const page = pageOf(url);
 	if (!page || !softNavigation()) {
@@ -195,7 +182,6 @@ function install() {
 	};
 }
 
-/** Undoes what the page that is being left made. */
 function endPage() {
 	const old = scope;
 	scope = freshScope();
@@ -246,7 +232,6 @@ async function go(page, { push, replace }) {
 		if (!scripts.length) return fallback(page, replace);
 
 		endPage();
-		// The stylesheets the new page has and this one lacks.
 		const have = new Set([...document.head.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute("href")));
 		for (const l of doc.head.querySelectorAll('link[rel="stylesheet"]')) {
 			if (!have.has(l.getAttribute("href"))) document.head.append(document.importNode(l, true));

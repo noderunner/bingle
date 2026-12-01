@@ -12,7 +12,6 @@ import { colorClass, seatKey } from "./paint.js";
 
 const KEY = "bingle.layout";
 
-/** The layouts a player can ask for in the options. */
 export const LAYOUTS = [
 	["auto", t("layout.auto")],
 	["phone", t("layout.phone")],
@@ -35,7 +34,6 @@ export function setLayoutChoice(v) {
 	store.set(KEY, v);
 }
 
-/** Should the page be laid out for a small touch screen right now? */
 export function isMobileLayout() {
 	const c = layoutChoice();
 	return c === "phone" || (c === "auto" && smallTouch.matches);
@@ -51,7 +49,6 @@ export function isLandscape() {
 	return coarse.matches && type ? type.startsWith("landscape") : window.innerWidth > window.innerHeight;
 }
 
-/** Calls fn when the screen changes in a way that could change the answer. */
 export function onScreenChange(fn) {
 	let was = isLandscape();
 	const turned = () => {

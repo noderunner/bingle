@@ -27,12 +27,11 @@ export function browserZone() {
 	}
 }
 
-/** The zone the reader's times are shown in. */
 export function readerZone() {
 	return chosenZone() || browserZone();
 }
 
-/** A moment (a Date, an ISO string or milliseconds) for the reader, with the options toLocaleString takes. */
+/** at: a Date, an ISO string or milliseconds. options are toLocaleString's. */
 export function formatTime(at, options = { dateStyle: "medium", timeStyle: "short" }) {
 	const d = at instanceof Date ? at : new Date(at);
 	if (Number.isNaN(d.getTime())) return "";

@@ -43,7 +43,6 @@ function routePattern(path) {
 	return "other";
 }
 
-/** The release this page was served by. */
 function version() {
 	return document.querySelector('meta[name="bingle-version"]')?.content || "";
 }
@@ -86,7 +85,6 @@ let sent = 0;
 let pending = null;
 let timer = null;
 
-/** Send what is pending, at most once per fault. */
 function flush() {
 	timer = null;
 	const report = pending;
@@ -108,7 +106,6 @@ function flush() {
 	}
 }
 
-/** Note a fault, to be sent once the burst has settled. */
 function report(message, stack) {
 	if (sent >= MAX_PER_PAGE) return;
 	const next = {

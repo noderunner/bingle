@@ -127,7 +127,6 @@ function fade(g, W, H, keep) {
 	g.globalCompositeOperation = "source-over";
 }
 
-/** A star of n points, for sparkles and starbursts. */
 function starPath(g, x, y, n, outer, inner, turn = 0) {
 	g.beginPath();
 	for (let i = 0; i < n * 2; i++) {

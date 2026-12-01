@@ -37,10 +37,8 @@ import { t as tr } from "./i18n.js";
 
 const n1 = (v) => (Math.round(v * 100) / 100).toString();
 
-/** A circle as path data. */
 const o = (cx, cy, r) => `M${n1(cx - r)} ${n1(cy)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0z`;
 
-/** An ellipse, turned `rot` degrees about its centre, as path data. */
 const el = (cx, cy, rx, ry, rot = 0) => {
 	const a = (rot * Math.PI) / 180;
 	const dx = rx * Math.cos(a);
@@ -48,7 +46,6 @@ const el = (cx, cy, rx, ry, rot = 0) => {
 	return `M${n1(cx - dx)} ${n1(cy - dy)}A${n1(rx)} ${n1(ry)} ${rot} 1 0 ${n1(cx + dx)} ${n1(cy + dy)}A${n1(rx)} ${n1(ry)} ${rot} 1 0 ${n1(cx - dx)} ${n1(cy - dy)}z`;
 };
 
-/** A star of n points between the radii ro and ri, pointing up. */
 function star(cx, cy, n, ro, ri, rot = 0) {
 	const pts = [];
 	for (let k = 0; k < 2 * n; k++) {
@@ -59,7 +56,6 @@ function star(cx, cy, n, ro, ri, rot = 0) {
 	return `M${pts.join("L")}z`;
 }
 
-/** n spokes round a point, from radius r0 to r1. */
 function spokes(cx, cy, n, r0, r1, rot = 0) {
 	let d = "";
 	for (let k = 0; k < n; k++) {
@@ -69,7 +65,6 @@ function spokes(cx, cy, n, r0, r1, rot = 0) {
 	return d;
 }
 
-/** A spiral from radius r0 out to r1, over this many turns. */
 function spiral(cx, cy, r0, r1, turns, rot = 0) {
 	let d = "";
 	const steps = Math.round(turns * 24);
@@ -413,7 +408,6 @@ export const CARD_SETS = [ANCIENT, AMPHIBIANS, FANTASY, LOVECRAFTIAN, ATOMIC, CL
 
 const LAYER = { f: "ts-f", g: "ts-g", k: "ts-k", l: "ts-l", m: "ts-m", x: "ts-x" };
 
-/** The elements of an icon's layers. */
 function drawIcon(art) {
 	const out = [];
 	for (const [kind, d, width] of art) {
@@ -432,12 +426,10 @@ function iconAt(art, x, y, size, flip = false) {
 	return s("g", { transform: `translate(${n1(x)} ${n1(y)}) rotate(${flip ? 180 : 0}) scale(${n1(k)}) translate(-12 -12)` }, drawIcon(art));
 }
 
-/** What a card or a chip of this set has to set for its art to take its colors. */
 function setVars(set, a, b) {
 	return `--suit: ${a}; --suit2: ${b || a}; --paper: ${set.paper}; --edge: ${set.edge}; --ink: ${set.ink}`;
 }
 
-/** The colors and the art of the joker at this place in the game's list. */
 function jokerAt(set, index) {
 	const i = index % set.jokers.length;
 	return { ...set.jokers[i], paint: set.suits[2 * i].paint, paint2: set.suits[2 * i + 1].paint };
@@ -451,7 +443,6 @@ function trim(set) {
 	return s("rect", { x: 3.5, y: 3.5, width: 93, height: 133, rx: set.trim.rx, class: "ts-trim", "stroke-dasharray": set.trim.dash || null });
 }
 
-/** The rank in two opposite corners, with the icon below it. */
 function corners(set, label, art) {
 	const out = [];
 	for (const flip of [false, true]) {
@@ -504,7 +495,6 @@ function suitFaceSvg(set, index, label) {
 	return faces.get(key).cloneNode(true);
 }
 
-/** A joker's picture: its icon in its two colors, its name below it. */
 function jokerFaceSvg(set, index) {
 	const key = `${set.id}|joker|${index}`;
 	if (!faces.has(key)) {
@@ -523,7 +513,6 @@ function jokerFaceSvg(set, index) {
 
 const backs = new Map();
 
-/** The back of a card of this set. */
 export function backSvg(set) {
 	if (!backs.has(set.id)) {
 		const svg = svgFace();
@@ -533,7 +522,6 @@ export function backSvg(set) {
 	return backs.get(set.id).cloneNode(true);
 }
 
-/** A set's icon on a small piece of its own paper, for a button or a label. */
 function chip(set, art, a, b, px, label) {
 	const svg = s("svg", { viewBox: "0 0 32 32", width: px, height: px, class: "ts-chip", style: setVars(set, a, b), role: label ? "img" : null, "aria-hidden": label ? null : "true", "aria-label": label || null });
 	svg.append(s("rect", { x: 0.5, y: 0.5, width: 31, height: 31, rx: 6, class: "ts-chip-paper" }));
@@ -554,7 +542,7 @@ function isJoker(t) {
 // which before it draws, so that everything drawn here agrees with the table.
 let inForce = null;
 
-/** The game page: this game was set up with this set ("" for the game's own cards). */
+/** "" for the game's own cards. */
 export function useCardSet(id) {
 	inForce = cardSetById(id);
 }
@@ -563,17 +551,14 @@ export function cardSetById(id) {
 	return CARD_SETS.find((x) => x.id === id) || null;
 }
 
-/** The set this game's cards are drawn with, or null for the game's own cards. */
 export function currentCardSet(info) {
 	return inForce && info && info.cards && info.cards.standard ? inForce : null;
 }
 
-/** Where a suit of the game falls in a set: its place in the game's order of suits. */
 function suitIndex(info, suitId) {
 	return (info.cards.suit_order || []).indexOf(suitId);
 }
 
-/** Where a joker falls among the jokers of the game: its type's place, then its copy. */
 function jokerIndex(info, t, id) {
 	const jokers = info.cards.types.filter(isJoker).map((x) => x.id).sort();
 	const hash = String(id).indexOf("#");
@@ -590,10 +575,7 @@ export function setSuitName(set, info, suitId) {
 	return own && own.toLowerCase() !== label.toLowerCase() ? `${label} (${own.toLowerCase()})` : label;
 }
 
-/**
- * What a card of this type looks like in a set: { class, style, title, picture }.
- * cards.js puts it in the frame every card has.
- */
+/** { class, style, title, picture }: cards.js puts it in the frame every card has. */
 export function setFace(set, info, t, id) {
 	if (isJoker(t)) {
 		const index = jokerIndex(info, t, id);
@@ -613,30 +595,25 @@ export function setFace(set, info, t, id) {
 	};
 }
 
-/** A suit of the game as a small picture in this set (the board of terms, for one). */
 export function setSuitIcon(set, info, suitId, px) {
 	const i = suitIndex(info, suitId);
 	if (i < 0) return null;
 	return chip(set, set.suits[i].art, set.suits[i].paint, null, px);
 }
 
-/** The set's suit at place i (0 to 7) as a small picture: a game won shows them (victory.js). */
 export function setSuitChip(set, i, px) {
 	const suit = set.suits[i % set.suits.length];
 	return chip(set, suit.art, suit.paint, null, px);
 }
 
-/** A game's suit in this set, for a picture that frames it itself. */
+/** For a caller that frames the picture itself. */
 export function setSuitArt(set, info, suitId) {
 	const i = suitIndex(info, suitId);
 	if (i < 0) return null;
 	return { group: (x, y, size) => iconAt(set.suits[i].art, x, y, size), style: setVars(set, set.suits[i].paint) };
 }
 
-/**
- * A set at a glance, for choosing one: its back, its eight suits and its four
- * jokers. The suits this game does not reach are dimmed.
- */
+/** The suits this game does not reach are dimmed. */
 export function setPreview(set, used = 8) {
 	const root = s("svg", { viewBox: "0 0 244 72", class: "ts-preview", role: "img", "aria-label": tr("cards.preview", { set: set.label }) });
 	const back = backSvg(set);

@@ -12,7 +12,6 @@ const data = (text) => {
 	b.textContent = text;
 	return b;
 };
-// A moment, in the page's language.
 const when = (iso) => {
 	const d = new Date(iso);
 	return isNaN(d) ? iso : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
@@ -41,7 +40,6 @@ function returnTo() {
 
 const params = new URLSearchParams(location.search);
 
-// providerButtons fills host with a "Sign in with …" link per provider.
 function providerButtons(host, providers, verb) {
 	if (!host || !providers || !providers.length) return;
 	for (const p of providers) {

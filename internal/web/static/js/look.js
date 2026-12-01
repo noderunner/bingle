@@ -18,7 +18,6 @@ function mergePatch(target, patch) {
 	return out;
 }
 
-/** The file for one game: the family's, with that game's variant patched in. */
 export function resolveLook(file, id) {
 	if (!file || typeof file !== "object") return {};
 	const { variants, ...base } = file;
@@ -27,7 +26,6 @@ export function resolveLook(file, id) {
 	return own ? mergePatch(base, own) : base;
 }
 
-/** The centre of the largest of an area's polygons. */
 function polygonCenter(polys) {
 	const twiceArea = (poly) => poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
 	let best = null;
@@ -51,13 +49,11 @@ function polygonCenter(polys) {
 }
 
 /**
- * A map of areas from the look's outlines and the board's positions: each
- * area with its name and tags (the info's) and its outlines and anchor (the
- * look's, the anchor the centre of its largest outline when the look gives
- * none). A position the look does not outline (one a derived game adds, as
- * Cthulhu Wars' Moon) is left for the game's page script. Positions are
- * placed at their anchors, so that code reading a position's x and y finds
- * it on the map.
+ * Names and tags are the info's; outlines and anchors the look's (an anchor it
+ * leaves out is the centre of the largest outline). A position the look does not
+ * outline (one a derived game adds) is left for the game's page script. Positions
+ * are placed at their anchors, so that code reading a position's x and y finds it
+ * on the map.
  */
 function areaBoard(board, outlines) {
 	const byId = new Map(outlines.map((a) => [a.id, a]));
@@ -75,10 +71,9 @@ function areaBoard(board, outlines) {
 }
 
 /**
- * The areas a game's page script outlines itself: a position of a map of
- * areas that the look leaves out (one a derived game adds, as Cthulhu Wars'
- * Moon), when the script exports outlineArea(position, info) and it returns
- * {polygons, anchor}. info is changed in place, once the script has loaded.
+ * For the areas the look leaves out, when the page script exports
+ * outlineArea(position, info) returning {polygons, anchor}. info is changed in
+ * place, once the script has loaded.
  */
 export function outlineMissing(info, page) {
 	const b = info.board;
@@ -118,7 +113,6 @@ export function markedShape(name) {
 	return marked.get(name);
 }
 
-/** A piece of the look with its glyph and edge paint folded into its shape's name. */
 function markPiece(p) {
 	if (!p.glyph && !p.edge_paint) return p;
 	const mark = { shape: p.shape || "disc", glyph: p.glyph || "", edge: p.edge_paint || "" };
@@ -130,7 +124,6 @@ function markPiece(p) {
 	return { ...p, shape: markNames.get(key) };
 }
 
-/** The family's picture in the list of games, as an image, when the look names one (and null when not). */
 export function listPicture(info) {
 	if (!info || !info.picture) return null;
 	const img = document.createElement("img");

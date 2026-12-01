@@ -15,8 +15,8 @@ const RE_BREAK = /^---\s*$/;
 const RE_HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
 
 /**
- * The parts of a body that are its slides: split at a line of --- after a
- * blank line (or at the start), outside fenced code. Empty parts are dropped.
+ * Slides are split at a line of --- after a blank line (or at the start), outside
+ * fenced code. Empty parts are dropped.
  */
 function splitSlides(body) {
 	const parts = [[]];

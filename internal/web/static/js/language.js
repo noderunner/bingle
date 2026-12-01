@@ -8,7 +8,6 @@ import { api, whoAmI } from "./api.js";
 import { t, chosen, browserLanguage, languages } from "./i18n.js";
 import { browserZone, chosenZone } from "./times.js";
 
-/** The setting: a labelled select whose id is id. */
 export function languageField(id, { label = true } = {}) {
 	const nameOf = (code) => (languages.find((l) => l.code === code) || { name: code }).name;
 	const select = h(

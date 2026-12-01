@@ -14,7 +14,6 @@ const COLORS = ["var(--accent)", "var(--warn, #c86)", "var(--ok, #6a8)", "var(--
 
 const num = (v, d = 1) => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(d));
 
-/** Bytes as something a person reads. */
 function bytes(v) {
 	const units = ["B", "kB", "MB", "GB"];
 	let i = 0;
@@ -39,12 +38,7 @@ async function history(name, { hours = windowHours, labels } = {}) {
 	return body.series || [];
 }
 
-/**
- * A counter is stored as its monotonic total, so a rate is the difference
- * between neighbouring points over the time between them — and a restart,
- * which sends the total back to zero, is dropped rather than drawn as a
- * cliff. This is what Prometheus does on read, for the same reason.
- */
+/** A counter is stored as its total; a restart sends it back to zero, and that step is dropped rather than drawn as a cliff. */
 function perMinute(points) {
 	const out = [];
 	for (let i = 1; i < points.length; i++) {
@@ -56,13 +50,11 @@ function perMinute(points) {
 	return out;
 }
 
-/** The last value of a series, or undefined. */
 function latest(series) {
 	const points = series?.[0]?.points || [];
 	return points.length ? points[points.length - 1].value : undefined;
 }
 
-/** Sum the last value of every label set of a series. */
 function totalLatest(series) {
 	let sum = 0;
 	for (const s of series) {
@@ -138,7 +130,6 @@ async function render() {
 
 	clear(root);
 
-	// What the figures say right now.
 	const rows = Object.fromEntries(tableRows.map((s) => [s.label?.table, latest([s])]));
 	root.append(
 		card(
@@ -155,7 +146,6 @@ async function render() {
 		)
 	);
 
-	// Requests a minute, by route, busiest first.
 	const busiest = requests
 		.map((s) => ({ s, rate: perMinute(s.points) }))
 		.filter((r) => r.rate.length)
@@ -170,7 +160,6 @@ async function render() {
 		root.append(card("Requests a minute, busiest routes", lineChart(clockLines(series), { xLabel: `minutes over the last ${windowHours}h`, yLabel: "per minute" })));
 	}
 
-	// p95 by route, from the histogram's buckets.
 	const byRoute = new Map();
 	for (const s of duration) {
 		const route = s.label?.route || "";
@@ -188,7 +177,6 @@ async function render() {
 		root.append(card("Slowest routes (95th percentile, ms)", columnChart(bars.slice(0, 8), { yLabel: "ms" })));
 	}
 
-	// The database, which is the thing that grows.
 	if (dbFile.length || dbWal.length) {
 		const toMB = (points) => points.map((p) => [new Date(p.at).getTime() / 1000, p.value / 1024 / 1024]);
 		const series = [

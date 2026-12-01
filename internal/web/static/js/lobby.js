@@ -8,7 +8,6 @@ import { t, tParts } from "./i18n.js";
 import { clientLink } from "./client-setup.js";
 import { formatTime, typedTimes } from "./times.js";
 
-/** Kinds of bots that can be added, with their labels (from GET /api/bots). */
 function botOptions(bots, id) {
 	const select = h("select", { class: "lobby-bot-select", id, "aria-label": t("lobby.bot_kind") });
 	for (const b of bots) select.append(h("option", { value: b.id, title: b.description || null }, b.label));
@@ -17,15 +16,9 @@ function botOptions(bots, id) {
 	return select;
 }
 
-/**
- * ctx: {code, info, game, me: {name, seat}, bots, factions, inviteURL, lastName, busy,
- *       actions: {take, moveTo, setFaction, addBot, remove, leave, start, fillBots, copy}}
- * factions lists the factions an open seat can be given ({id, label, color, text}), when the game lets the table change them.
- */
 /** A time, in the viewer's zone (ADR 0171). */
 const localTime = (iso) => formatTime(iso, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-/** A row of times to offer, for its creator to fill in. */
 function newTimesForm(ctx) {
 	const list = h("div", { class: "stack" });
 	const add = () => list.append(h("input", { type: "datetime-local", class: "schedule-new-slot", "aria-label": t("lobby.new_time") }));
@@ -57,7 +50,6 @@ function newTimesForm(ctx) {
 	);
 }
 
-/** The game's time, or the times being answered, in the lobby. */
 function scheduleBox(ctx) {
 	const { game } = ctx;
 	const sc = game.schedule;
@@ -127,6 +119,12 @@ export function seatCodeInput(id) {
 	return h("input", { type: "text", id, class: "seat-code", inputmode: "numeric", autocomplete: "off", maxlength: "9", placeholder: t("lobby.seat_code"), "aria-label": t("lobby.seat_code") });
 }
 
+/**
+ * ctx: {code, info, game, me: {name, seat}, bots, factions, inviteURL, lastName, busy,
+ *       seatGlyph, actions: {take, moveTo, setFaction, addBot, release, remove, leave, start,
+ *       fillBots, copy, vote, decide, offerTimes, cancelSchedule}}
+ * factions lists the factions an open seat can be given ({id, label, color, text}), when the game lets the table change them.
+ */
 export function lobbyCard(ctx) {
 	const { info, game, me, bots } = ctx;
 	const seats = info.seats;
@@ -154,7 +152,6 @@ export function lobbyCard(ctx) {
 	if (info.setup_catalog && info.page && info.page.lobbyPool) card.append(gameDrawn(info.page.lobbyPool(info)));
 	if (game.schedule) card.append(scheduleBox(ctx));
 
-	// The invitation.
 	const link = ctx.inviteURL;
 	const field = h("input", { type: "text", readonly: true, value: link, id: "invite-link", "aria-label": t("lobby.invite_link"), onclick: (ev) => ev.target.select() });
 	const invite = h("div", { class: "lobby-invite" });
@@ -184,7 +181,6 @@ export function lobbyCard(ctx) {
 	}
 	card.append(invite);
 
-	// The table.
 	const pooled = ((info.params && info.params.faction_pool) || []).length;
 	if (pooled) card.append(h("p", { class: "small muted", id: "lobby-pool" }, t("lobby.pool", { factions: pooled, seats: seats.length })));
 	const table = h("ul", { class: "lobby-seats", id: "lobby-seats" });
@@ -284,7 +280,6 @@ export function lobbyCard(ctx) {
 		card.append(row);
 	}
 
-	// What the host can do.
 	const foot = h("div", { class: "lobby-foot" });
 	// From its time on, any player at the table can start a scheduled game.
 	const timeHasCome = !!game.schedule && game.schedule.status === "scheduled" && Date.parse(game.schedule.start_at) <= Date.now();

@@ -38,7 +38,6 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 	let sending = false;
 	let seenID = lastSeenID();
 
-	// Everything on screen has been read, up to the newest line.
 	const markSeen = () => {
 		if (!lines.length) return;
 		const newest = lines[lines.length - 1].id;
@@ -212,7 +211,6 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 	connect();
 
 	return {
-		/** The chat came on screen: everything is read. */
 		seen() {
 			unread = 0;
 			onUnread(0);

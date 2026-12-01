@@ -1,7 +1,6 @@
-// The small line icons of the interface: the buttons of the bar at the top of
-// every page, and the rule book that stands for the word "Rules". They are
-// drawn as SVG paths in the current text color, so they follow the theme and
-// need no files. Each takes a size in pixels (20 by default).
+// The interface's line icons, drawn as SVG paths in the current text color, so
+// they follow the theme and need no files. Each takes a size in pixels (20 by
+// default).
 //
 // Pictures of the games themselves are in each game's page script (ADR 0124):
 // its card in the games list, its own pieces and its players.
@@ -32,7 +31,6 @@ export function icon(name, size, ...paths) {
 	);
 }
 
-/** A game controller: the games this browser has going. */
 export const gamesIcon = (size) =>
 	icon(
 		"games",
@@ -43,19 +41,14 @@ export const gamesIcon = (size) =>
 		s("circle", { cx: 17.6, cy: 13.4, r: 0.5 })
 	);
 
-/** A plus: joining a game. */
 export const joinIcon = (size) => icon("plus", size, s("path", { d: "M12 5v14M5 12h14" }));
 
-/** A microphone: a voice call. */
 export const micIcon = (size) => icon("mic", size, s("rect", { x: 9, y: 3, width: 6, height: 11, rx: 3 }), s("path", { d: "M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" }));
 
-/** A question mark in a circle: help. */
 export const helpIcon = (size) => icon("help", size, s("circle", { cx: 12, cy: 12, r: 9 }), s("path", { d: "M9.4 9.4a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.2-2.6 4M12 17.4v.1" }));
 
-/** A head and shoulders: your profile. */
 export const profileIcon = (size) => icon("profile", size, s("circle", { cx: 12, cy: 8, r: 3.6 }), s("path", { d: "M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" }));
 
-/** A speech bubble: the direct messages. */
 export const messageIcon = (size) =>
 	icon(
 		"message",

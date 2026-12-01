@@ -9,7 +9,6 @@ import { browserZone } from "./times.js";
 // a page's first such request is the one that makes its guest (ADR 0067).
 const PAGE_HEADER = "X-Bingle-Session";
 
-/** The name to show for one game: a prototype's says which rules it plays. */
 export const gameTitle = (d) => (d.prototype ? `${d.name} ${d.version}` : d.name);
 
 export class ApiError extends Error {
@@ -98,10 +97,7 @@ export function whoAmI() {
 	return mePromise;
 }
 
-/**
- * Tells the server the time zone a signed-in account's browser is in, for its mail (ADR 0171): only
- * when it is not the one the server has, so that opening a page is not a write each time.
- */
+/** For the account's mail (ADR 0171). Sent only when it differs from the server's, so that opening a page is not a write each time. */
 function keepBrowserZone(me) {
 	const zone = browserZone();
 	if (me.kind !== "account" || !zone || zone === me.browser_time_zone) return;
@@ -161,7 +157,6 @@ export const api = {
 	signup: (handle, email, password, invite) => call("/auth/signup", { method: "POST", body: { handle, email, password, invite: invite || undefined } }),
 	confirmAccount: (token) => call("/auth/confirm", { method: "POST", body: { token } }),
 	changePassword: (old, next) => call("/auth/password", { method: "POST", body: { old, new: next } }),
-	// A code, or a recovery code: what was typed decides which it is.
 	secondFactor: (typed) => call("/auth/second", { method: "POST", body: codeBody(typed) }),
 	totpSetup: (password) => call("/auth/totp/setup", { method: "POST", body: { password } }),
 	totpEnable: (code) => call("/auth/totp/enable", { method: "POST", body: { code } }),
@@ -270,9 +265,9 @@ export const api = {
 	// patch: {targeted?, ask_all?, ask_seats?}: when the player wants to be asked (the rest is passed for them).
 	setReactions: (code, name, patch) => call(`/api/games/${enc(code)}/reactions`, { method: "PUT", body: { player_name: name, ...patch } }),
 	autoplay: (code, name) => call(`/api/games/${enc(code)}/autoplay?player_name=${enc(name)}`),
-	// patch: {enabled?, timeout_seconds?}
 	voteKick: (code, name, seat) => call(`/api/games/${enc(code)}/kick-vote`, { method: "POST", body: { player_name: name, seat } }),
 	autoPlayImpulse: (code, name) => call(`/api/games/${enc(code)}/auto-play-impulse`, { method: "POST", body: { player_name: name } }),
+	// patch: {enabled?, timeout_seconds?}
 	setAutoplay: (code, name, patch) => call(`/api/games/${enc(code)}/autoplay`, { method: "PUT", body: { player_name: name, ...patch } }),
 	chat: (code, after) => call(`/api/games/${enc(code)}/chat?limit=100${after ? `&after=${after}` : ""}`),
 	say: (code, name, text) => call(`/api/games/${enc(code)}/chat`, { method: "POST", body: { player_name: name, text } }),

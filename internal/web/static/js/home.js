@@ -1,7 +1,5 @@
-// The home page: a card with three tabs — the games (pick one, then set it up
-// and create it, or import a recorded game), the puzzles and the global chat —
-// under a fun fact. Joining a game and the games already going live in the
-// icons of the top bar (topbar.js).
+// The home page. Joining a game and the games already going are in the top bar's
+// icons (topbar.js).
 
 import { listPicture } from "./look.js";
 import { CARD_SETS, cardSetById, setPreview, useCardSet } from "./card-sets.js";
@@ -56,19 +54,16 @@ function groupedDefs() {
 	return new Map(ordered);
 }
 
-/** Whether d is the base document of its family; each version of a prototype has one. */
 const isBaseGame = (d) => d.id === (d.prototype ? `${d.family}-${d.version}` : d.family || d.id);
 
-/** Two major.minor.patch versions in order, by number: 1.10.0 follows 1.9.0. */
+// By number: 1.10.0 follows 1.9.0.
 function compareVersions(a, b) {
 	const [x, y] = [a, b].map((v) => String(v).split(".").map(Number));
 	return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 }
 
-/** The versions of a prototype's rules in a list of its games, newest first. */
 const rulesVersions = (list) => [...new Set(list.map((d) => d.version))].sort((a, b) => compareVersions(b, a));
 
-/** The family's headline game: the base document (a prototype's newest), or the first variant. */
 function leadOf(list) {
 	const games = list[0].prototype ? list.filter((d) => d.version === rulesVersions(list)[0]) : list;
 	return games.find(isBaseGame) || games[0];
@@ -126,7 +121,6 @@ async function gameInfo(id) {
 // (Cthulhu Wars' syncPractice, ADR 0124); the last one shown, to hide it again.
 let practiceShown = null;
 
-/** Shows the chosen game's practice wizard, or hides the one shown. */
 async function syncPractice(id) {
 	let info = null;
 	try {
@@ -192,7 +186,6 @@ function openSetup() {
 
 const SETUP_TABS = { new: "setup-layout", tutorials: "setup-tutorials-panel", practice: "setup-practice", active: "setup-active", deals: "setup-deals", tester: "setup-tester" };
 
-/** Which tab of the setup shows. */
 function showSetupTab(which) {
 	for (const [id, panel] of Object.entries(SETUP_TABS)) {
 		document.getElementById(`setup-tab-${id}`).setAttribute("aria-selected", id === which ? "true" : "false");
@@ -263,7 +256,6 @@ async function renderSetupDeals() {
 
 let testerShown = false;
 
-/** The Animation Tester, drawn the first time it is opened. */
 async function renderTester() {
 	if (testerShown) return;
 	testerShown = true;
@@ -277,14 +269,13 @@ async function renderTester() {
 	}
 }
 
-/** Offers a tab of the setup or not: one that goes while it is open gives way to the form. */
+/** A tab that goes while it is open gives way to the form. */
 function offerSetupTab(id, on) {
 	const tab = document.getElementById(`setup-tab-${id}`);
 	tab.hidden = !on;
 	if (!on && tab.getAttribute("aria-selected") === "true") showSetupTab("new");
 }
 
-/** The games of the family of the chosen game that have not finished, each to resume or watch. */
 async function renderSetupActive() {
 	const list = document.getElementById("setup-active-list");
 	const empty = document.getElementById("setup-active-empty");
@@ -326,14 +317,12 @@ function closeSetup() {
 	}
 }
 
-/** The game of another version of d's rules: the same variant if it has one, else its base game. */
 function inVersion(d, version, family) {
 	const games = family.filter((x) => x.version === version);
 	const same = d.id.replace(`${d.family}-${d.version}`, `${d.family}-${version}`);
 	return (games.find((x) => x.id === same) || games.find(isBaseGame) || games[0]).id;
 }
 
-/** The choice of a prototype's rules: which version. */
 function rulesVersionPicker(d, family) {
 	const picker = h("select", { id: "setup-rules-version", onchange: (ev) => chooseGame(inVersion(d, ev.target.value, family)) });
 	rulesVersions(family).forEach((v, i) => picker.append(h("option", { value: v, selected: v === d.version }, i === 0 ? t("setup.newest", { version: v }) : v)));
@@ -344,7 +333,6 @@ function rulesVersionPicker(d, family) {
 	];
 }
 
-/** The title, the rules version and the variants of the family of the chosen game, and the designers of a variant not by the family's. */
 function renderSetupHead(d) {
 	const title = document.getElementById("setup-title");
 	const host = document.getElementById("setup-variants");
@@ -407,7 +395,6 @@ async function renderSetupTutorials(d) {
 	}
 }
 
-/** A family in the order its picker lists it: smallest board first, and among equals the base game, then by name. */
 const sortedFamily = (list) => {
 	const baseFirst = (d) => (isBaseGame(d) ? 0 : 1);
 	return [...list].sort((a, b) => (a.board_width || 0) - (b.board_width || 0) || baseFirst(a) - baseFirst(b) || a.name.localeCompare(b.name));
@@ -433,7 +420,6 @@ function renderSetupPreview(id, info) {
 
 // ---- starting from a recorded game ---------------------------------------------------
 
-/** Games a move log can be replayed for: two seats, no chance. */
 function importable(d) {
 	return !!d && d.seats_required === 2 && !d.id.startsWith("~");
 }
@@ -464,7 +450,6 @@ function applyStartMode() {
 /** Games the bots can play against each other: two seats (the others pick bots per seat). */
 const botMatchable = (d) => !!d && d.seats_required === 2;
 
-/** True when "Two bots" is the chosen opponent of a game that offers it. */
 function botMatchChosen() {
 	return !document.getElementById("slots-field") && selectedOpponent() === BOTS_ONLY;
 }
@@ -477,7 +462,6 @@ function updateBotMatch(d) {
 	applyStartMode();
 }
 
-/** Starts two bots against each other, to be watched from a spectator's seat. */
 async function startBotMatch(err) {
 	const submit = document.getElementById("create-submit");
 	submit.disabled = true;
@@ -497,7 +481,6 @@ async function startBotMatch(err) {
 	}
 }
 
-/** Replays the pasted move log in a room of its own, opened for reviewing. */
 async function importFromLog(err) {
 	const text = document.getElementById("import-text").value;
 	if (!text.trim()) {
@@ -521,8 +504,6 @@ async function importFromLog(err) {
 	}
 }
 
-// renderSeatChoices rebuilds the "Play as" control from the game's seats:
-// First/Second for two-player games, the faction or color names otherwise.
 function renderSeatChoices(info) {
 	const host = document.getElementById("seat-choices");
 	if (!host || !info || !(info.seats || []).length) return;
@@ -574,7 +555,6 @@ const flagMemory = new Map();
 const pickers = new Map();
 let picker = null;
 
-/** The picker of a family. */
 async function buildPicker(family, info) {
 	// The picker is the game's own (its page script's createSetup, ADR 0124).
 	const create = info.page && info.page.createSetup;
@@ -615,7 +595,6 @@ async function preparePicker(info) {
 	}
 }
 
-/** Puts each seat's faction on its row. */
 function paintSeatFactions() {
 	if (!picker) return;
 	const factions = picker.factions();
@@ -663,23 +642,19 @@ function boolOptions(info) {
 		});
 }
 
-// The minutes a clock suggests for a game whose definition names none.
 const CLOCK_MINUTES_DEFAULT = 10;
-// Each time a clock can be set to: the choice of kind, and the minutes it may hold.
 const CLOCK_TIMES = [
 	["clock_seconds", "clock_minutes"],
 	["clock_seconds_1", "clock_minutes_1"],
 	["clock_seconds_2", "clock_minutes_2"],
 ];
 
-/** Whole minutes from 1 to 60, or fallback for a box left empty. */
 function clockMinutes(value, fallback) {
 	const n = Math.round(Number(value));
 	if (value === "" || !Number.isFinite(n)) return fallback;
 	return Math.min(60, Math.max(1, n));
 }
 
-/** The seconds one of CLOCK_TIMES is set to (0: no clock). */
 function clockTimeSeconds([choice, minutes]) {
 	const value = document.getElementById(choice).value;
 	if (value !== "minutes") return Number(value);
@@ -688,10 +663,9 @@ function clockTimeSeconds([choice, minutes]) {
 }
 
 /**
- * The game clock (a chess clock) is offered to a game of two seats or more, with
- * different times for a game of two (a game that seats a range is a layout of its
- * own for each number). A clock and a time per move are the same question asked
- * twice, so choosing one clears the other.
+ * A clock and a time per move are the same question asked twice, so choosing one
+ * clears the other. Only a game of two has a time for each side (a game that seats
+ * a range is a layout of its own for each number).
  */
 function renderClockField(info) {
 	const field = document.getElementById("clock-field");
@@ -781,11 +755,7 @@ function renderClockField(info) {
 	sync();
 }
 
-/**
- * "Cards" is offered by a game with a standard deck: a themed set for the whole
- * table, chosen here and nowhere else (ADR 0085). The picture shows the set, with
- * the suits this game does not reach dimmed.
- */
+/** A themed card set is for the whole table, chosen here and nowhere else (ADR 0085). The preview dims the suits this game does not reach. */
 function renderCardSetField(info) {
 	const field = document.getElementById("card-set-field");
 	const select = document.getElementById("card-set");
@@ -812,10 +782,7 @@ function renderCardSetField(info) {
 	show();
 }
 
-/**
- * "Deal" is offered by a game dealt from a seed, a game of patience (ADR 0136):
- * a finished game's seed plays its deal again. A link may bring one (?seed=).
- */
+/** A finished game's seed plays its deal again (ADR 0136). A link may bring one (?seed=). */
 function renderSeedField(info) {
 	const field = document.getElementById("seed-field");
 	const input = document.getElementById("seed");
@@ -826,10 +793,10 @@ function renderSeedField(info) {
 }
 
 /**
- * "Rated game" is offered to a signed-in player at a table of two. The server
- * says what a rated game takes; the page only saves asking for one it would
- * refuse: a prototype is never rated, and choosing it means a friend for an opponent and one clock for both, and
- * giving up either of those gives up the choice.
+ * The server says what a rated game takes; the page only saves asking for one it
+ * would refuse. A prototype is never rated; ticking the box holds the opponent to a
+ * friend and sets one clock for both, and changing the clock away from that
+ * unticks it.
  */
 function renderRatedField(info) {
 	const field = document.getElementById("rated-field");
@@ -871,7 +838,6 @@ function renderRatedField(info) {
 	for (const el of [clock, handicap, perMove]) el.addEventListener("change", giveUp);
 }
 
-/** Real time needs someone else to play with, and its warnings are for a game with no timer. */
 function renderRealTimeField(info) {
 	const field = document.getElementById("real-time-field");
 	const box = document.getElementById("real-time");
@@ -895,17 +861,12 @@ function renderRealTimeField(info) {
 
 const scheduleMode = () => document.querySelector('input[name="schedule-mode"]:checked')?.value || "now";
 
-/** Limits a time field to the coming 30 days, in the zone its time is read in. */
 function boundTimeField(input) {
 	input.min = fieldValue(new Date());
 	input.max = fieldValue(new Date(Date.now() + 30 * 86400000));
 }
 
-/**
- * What a new muster time starts as: a day after the last field's time as it stands, or an hour from
- * now when there is none. A day is added to the wall time, so the time of day stays across a clock
- * change.
- */
+/** A day is added to the wall time, so that the time of day stays across a clock change. */
 function defaultSlotValue(last) {
 	if (!last) return fieldValue(new Date(Date.now() + 3600000));
 	return new Date(Date.parse(`${last}Z`) + 86400000).toISOString().slice(0, 16);
@@ -923,7 +884,6 @@ function addScheduleSlot() {
 	host.append(row);
 }
 
-/** Scheduling is for signed-in players, and for real-time games. */
 async function renderScheduleField() {
 	const field = document.getElementById("schedule-field");
 	const box = document.getElementById("real-time");
@@ -963,7 +923,6 @@ async function renderScheduleField() {
 	sync();
 }
 
-/** What the setup asks for by way of a schedule, or null to play now. Throws what is missing. */
 function scheduleChoice() {
 	const field = document.getElementById("schedule-field");
 	if (!field || field.hidden || scheduleMode() === "now") return null;
@@ -985,12 +944,10 @@ function scheduleChoice() {
 	return typed.zone ? { zone: typed.zone, local_slots: typed.local, invite } : { slots: typed.times, invite };
 }
 
-/** Whether the game being set up has no timer, so that the warnings apply. */
 function realTimeWarns() {
 	return clockChoice().length === 0 && !(Number(document.getElementById("move_time_seconds").value) > 0);
 }
 
-/** What the setup asks for in real time, or null for a game that is not. */
 function realTimeChoice() {
 	const box = document.getElementById("real-time");
 	if (!box || !box.checked || document.getElementById("real-time-field").hidden) return null;
@@ -1002,10 +959,7 @@ function realTimeChoice() {
 	return { first_warning_seconds: minutes("real-time-first", 2), second_warning_seconds: minutes("real-time-second", 5) };
 }
 
-/**
- * The clock chosen in the setup: the seconds for each seat in seat order, or
- * nothing for a game played without one.
- */
+/** The seconds for each seat in seat order, or nothing for a game played without a clock. */
 function clockChoice() {
 	const field = document.getElementById("clock-field");
 	if (!field || field.hidden) return [];
@@ -1017,10 +971,6 @@ function clockChoice() {
 	return both > 0 ? Array(Number(field.dataset.seats) || 2).fill(both) : [];
 }
 
-/**
- * The setup options of a game whose seats are not arranged one by one (a game
- * of two): the check boxes stand in a field of their own.
- */
 function renderSetupOptions(info) {
 	const field = document.getElementById("setup-options");
 	if (!field) return;
@@ -1030,8 +980,6 @@ function renderSetupOptions(info) {
 	field.hidden = boxes.length === 0;
 }
 
-// renderSlots lets a table of three or more seats be arranged seat by seat:
-// who you are, which seats stay open for friends and which get a bot.
 function renderSlots(info) {
 	const old = document.getElementById("slots-field");
 	if (old) old.remove();
@@ -1111,9 +1059,8 @@ function renderSlots(info) {
 }
 
 /**
- * The seat arrangement chosen in the form: {seat, seatBots, options}. options
- * is only there when the table differs from the game's default one: the factions
- * in seat order and the expansions ticked.
+ * options is only there when the table differs from the game's default one: the
+ * factions in seat order and the expansions ticked.
  */
 function slotChoice() {
 	const out = { seat: 0, also: [], seatBots: {}, reserved: {}, options: null };
@@ -1167,7 +1114,7 @@ function isBeta(version) {
 	return !(major >= 1);
 }
 
-/** The badge of how many can sit at the game's tables (its variants included): "2P", "3–5P"; null when none says. */
+/** Counts the family's variants too: "2P", "3–5P"; null when none says. */
 function playersBadge(list) {
 	const seats = list.map((d) => d.seats_required).filter((n) => n > 0);
 	if (!seats.length) return null;
@@ -1178,7 +1125,6 @@ function playersBadge(list) {
 	return h("span", { class: "badge players", dir: "ltr", title: said, "aria-label": said }, `${range}P`);
 }
 
-/** The line under a game's name: the Prototype mark, or the Beta mark while its version is below 1.0, the players it takes, and the Private mark of a game built from the private overlay. */
 function cardMeta(list, lead) {
 	const out = [];
 	if (lead.prototype) {

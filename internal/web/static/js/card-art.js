@@ -20,7 +20,6 @@ const SUIT_SHAPES = {
 	],
 };
 
-/** Is this suit symbol one the module can draw? */
 export function isClassicSuit(symbol) {
 	return Object.prototype.hasOwnProperty.call(SUIT_SHAPES, symbol);
 }
