@@ -20,14 +20,6 @@ type LimitRow struct {
 	PerMinute   int
 }
 
-// CapsSeeded reports whether the capabilities have been seeded (they are,
-// from the first start on, and the file is not read again).
-func (s *Store) CapsSeeded(ctx context.Context) (bool, error) {
-	var n int
-	err := s.queryRow(ctx, "CapsSeeded", `SELECT COUNT(*) FROM capabilities`).Scan(&n)
-	return n > 0, err
-}
-
 // ReplaceCaps sets every capability and limit at once: the seed of a fresh
 // database, and `bingle caps reset`.
 func (s *Store) ReplaceCaps(ctx context.Context, caps []CapRow, limits []LimitRow) error {

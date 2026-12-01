@@ -17,7 +17,7 @@ export const CAP_MS = 5000;
 /** The same in a timed or real-time game, whose clock does not wait. */
 export const TIMED_CAP_MS = 3000;
 /** A share of the cap shorter than this shows the rest at once. */
-export const LEAST_SHARE_MS = 100;
+const LEAST_SHARE_MS = 100;
 
 export const realClock = {
 	now: () => performance.now(),

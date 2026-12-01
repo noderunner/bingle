@@ -48,9 +48,7 @@ type App struct {
 	caps     *auth.Caps
 	// seeded is the administrator made for an empty database (nil if there
 	// were accounts), whose password main prints once.
-	seeded *auth.Seeded
-	// argon2 is the cost of a password hash; zero means auth's default.
-	argon2     auth.Argon2Params
+	seeded     *auth.Seeded
 	catalog    *catalog.Catalog
 	manager    *session.Manager
 	envs       *envs.Manager
@@ -500,10 +498,6 @@ func (a *App) Accounts() *auth.Accounts { return a.accounts }
 
 // Resolver is what tells each request's guest or account (tests set its clock).
 func (a *App) Resolver() *auth.Resolver { return a.guests }
-
-// WithArgon2 sets the cost of a password hash: tests make it cheap, since
-// every App they start hashes the seeded administrator's password.
-func WithArgon2(p auth.Argon2Params) Option { return func(a *App) { a.argon2 = p } }
 
 // Manager returns the application's session manager.
 func (a *App) Manager() *session.Manager {

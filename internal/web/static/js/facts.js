@@ -8,7 +8,7 @@ import { t } from "./i18n.js";
 // Keep them true and checkable. The Tak figure is computed (see
 // docs/ui.md, "Fun facts"), not a published statistic, and says so.
 
-export const FACTS = [
+const FACTS = [
 	// ---- game theory and game design ----
 	"fact.zermelo",
 	"fact.hex_draw",

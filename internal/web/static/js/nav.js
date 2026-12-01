@@ -111,7 +111,7 @@ export function boundToPage(obj) {
 }
 
 /** True when moving to another page should not reload the document. */
-export function softNavigation() {
+function softNavigation() {
 	return installed && keepAlive();
 }
 

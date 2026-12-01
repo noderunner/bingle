@@ -529,7 +529,7 @@ export function installThemes() {
 const STONE_SHAPES = new Set(["disc", "donut", "chip", "cross", "cap", "square", "wall", "flat"]);
 
 /** A game played with stones on a board of cells: its pieces are all stone-like and its board is plain. */
-export function stoneGame(info) {
+function stoneGame(info) {
 	if (!info || !info.board || !info.pieces || !info.pieces.length) return false;
 	const style = info.board.style;
 	if (style === "areas" || style === "free" || style === "none") return false;

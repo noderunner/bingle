@@ -269,15 +269,6 @@ func (s *Store) RemovePlayer(ctx context.Context, gameID int64, seat int) error 
 	return nil
 }
 
-// RenamePlayer changes the name shown for the player at seat.
-func (s *Store) RenamePlayer(ctx context.Context, gameID int64, seat int, name string) error {
-	_, err := s.exec(ctx, "RenamePlayer", `UPDATE players SET name = ? WHERE game_id = ? AND seat = ?`, name, gameID, seat)
-	if err != nil {
-		return fmt.Errorf("renaming player (game_id=%d seat=%d): %w", gameID, seat, err)
-	}
-	return nil
-}
-
 // DefaultAutoPlayTimeout is the Auto-Play Timeout a person starts from, in
 // seconds: 24 hours.
 const DefaultAutoPlayTimeout = 24 * 60 * 60

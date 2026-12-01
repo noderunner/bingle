@@ -40,7 +40,7 @@ function writeTo(address, name) {
  * Whether version a ("0.10.0") comes after version b ("0.9.3"). Nothing read yet ("") comes
  * before every version, and a version that is not three numbers after none.
  */
-export function newerVersion(a, b) {
+function newerVersion(a, b) {
 	const parts = (v) => (/^\d+\.\d+\.\d+$/.test(v || "") ? v.split(".").map(Number) : null);
 	const pa = parts(a);
 	const pb = parts(b);
@@ -54,7 +54,7 @@ export function newerVersion(a, b) {
  * A release's Markdown without its "### Bingle Core 0.4.0" heading, which only repeats the
  * release's own heading (under any brand). A game's section keeps its heading.
  */
-export function withoutCoreHeading(markdown, version) {
+function withoutCoreHeading(markdown, version) {
 	const lines = String(markdown || "").split("\n");
 	const i = lines.findIndex((l) => l.startsWith("### ") && l.trimEnd().endsWith(` Core ${version}`));
 	if (i >= 0) lines.splice(i, 1);
@@ -96,7 +96,7 @@ function open(dlg) {
  * Returns {refresh} to read the games again.
  */
 /** The room code in what was typed: the code itself, or a link to the game. */
-export function roomCodeOf(typed) {
+function roomCodeOf(typed) {
 	const text = String(typed || "").trim();
 	const link = /\/game\/([^/?#\s]+)/.exec(text);
 	return (link ? link[1] : text).toUpperCase();

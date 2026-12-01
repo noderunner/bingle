@@ -71,8 +71,6 @@ var (
 	// ErrPaused is a request not made, because the service failed several
 	// times in a row and is being left alone for a while.
 	ErrPaused = errors.New("translate: the service is paused after failing")
-	// ErrQueueFull is a request dropped because too many wait already.
-	ErrQueueFull = errors.New("translate: too many lines wait to be translated")
 	// ErrClosed is a request made after Close.
 	ErrClosed = errors.New("translate: the service is closed")
 	// errLanguage is a target that is not one of the interface's languages.

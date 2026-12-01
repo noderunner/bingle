@@ -163,9 +163,6 @@ func (e *AllowanceError) Error() string {
 	return "batch: no room: limit " + e.Limit
 }
 
-// ErrQueueFull is the answer to a batch started while the queue is full.
-var ErrQueueFull = &AllowanceError{Limit: "queue"}
-
 // checkCeilings refuses a spec, as the player wrote it (a zero is the
 // default), that is over a ceiling.
 func checkCeilings(name string, spec Spec, c Ceilings) error {

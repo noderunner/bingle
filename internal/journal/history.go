@@ -24,29 +24,6 @@ import (
 // them.
 type Sample = metrics.Sample
 
-// CanonicalLabels renders a label set the one way this package stores it, so
-// the same series is the same row whatever order the labels arrived in.
-func CanonicalLabels(labels map[string]string) string {
-	if len(labels) == 0 {
-		return ""
-	}
-	keys := make([]string, 0, len(labels))
-	for k := range labels {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var b strings.Builder
-	for i, k := range keys {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		b.WriteString(k)
-		b.WriteByte('=')
-		b.WriteString(labels[k])
-	}
-	return b.String()
-}
-
 // WriteSamples records one tick: every series as it stood, in a single
 // transaction, so a reader never sees half a tick.
 func (d *DB) WriteSamples(ctx context.Context, at time.Time, samples []Sample) error {

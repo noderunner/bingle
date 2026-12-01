@@ -33,7 +33,7 @@ export function classWord(name) {
 }
 
 /** The color word a color's name is, or null when the page has no paint for it. */
-export function knownColor(color) {
+function knownColor(color) {
 	const c = classWord(color);
 	return KNOWN.has(c) ? c : null;
 }
@@ -111,7 +111,7 @@ export function seatInView(seat) {
 }
 
 /** The colors a seat plays: its colors, or its one color. */
-export function seatColors(sd) {
+function seatColors(sd) {
 	if (!sd) return [];
 	return sd.colors && sd.colors.length ? sd.colors : sd.color ? [sd.color] : [];
 }

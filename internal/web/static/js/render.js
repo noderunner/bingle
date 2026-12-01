@@ -9,7 +9,7 @@ import { t as tr, lang } from "./i18n.js";
 import { classWord, colorClass, colorName, colorPaint, paintWord } from "./paint.js";
 import { markedShape, offBoard } from "./look.js";
 
-export const CELL = 80;
+const CELL = 80;
 
 const MARGIN = 30;
 // A themed board has an illustrated frame, and the coordinates would be drawn on
