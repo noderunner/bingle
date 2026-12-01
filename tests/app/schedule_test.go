@@ -510,3 +510,43 @@ func TestWebSchedule_TheSetupAndTheLobby(t *testing.T) {
 	clickSel(t, ana, "#schedule-decide")
 	waitJS(t, ana, "the time", `document.getElementById("schedule-when") !== null && document.getElementById("schedule-ics") !== null && document.getElementById("schedule-slot-list") === null`, 10*time.Second)
 }
+
+// A muster's times are offered filled in: the first an hour from now, each one added a day after the
+// last field's time as it stands, and empty past the 30 days the server takes (#488).
+func TestWebSchedule_TheMusterTimesStartFilledIn(t *testing.T) {
+	a, base := membersServer(t)
+	anaB := member(t, a, base, "ana")
+	ana, cancel := newChromedpContext(t, 90*time.Second)
+	defer cancel()
+	signInChrome(t, ana, base, anaB.cookie(auth.SessionCookie))
+	if err := runSteps(ana, stepViewport(1400, 1000), stepNavigate(base+"/?game=tic-tac-toe")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ana, "the setup", `document.getElementById("real-time") !== null`, 20*time.Second)
+	evalString(t, ana, `(function(){var b=document.getElementById("real-time");b.checked=true;b.dispatchEvent(new Event("change",{bubbles:true}));return "ok"})()`)
+	waitJS(t, ana, "the choice", `!document.getElementById("schedule-field").hidden`, 10*time.Second)
+	// local(t) is a moment as a datetime-local field holds it; near allows the minute to have turned.
+	evalString(t, ana, `(function(){
+		window.local=function(t){var d=new Date(t),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());};
+		window.slots=()=>[...document.querySelectorAll(".schedule-slot")].map(i=>i.value);
+		window.dayAfter=v=>{var d=new Date(v);d.setDate(d.getDate()+1);return local(d);};
+		window.before=Date.now();
+		document.querySelector('input[name="schedule-mode"][value="windows"]').click();return "ok"})()`)
+	waitJS(t, ana, "the first time", `slots().length === 1`, 10*time.Second)
+	if !evalBool(t, ana, `slots()[0] >= local(before+3600000) && slots()[0] <= local(Date.now()+3600000)`) {
+		t.Errorf("the first time is %s", evalString(t, ana, `slots()[0]`))
+	}
+	add := `document.getElementById("schedule-add-slot").click();`
+	if !evalBool(t, ana, `(function(){`+add+`return slots()[1] === dayAfter(slots()[0])})()`) {
+		t.Errorf("a second time: %s", evalString(t, ana, `slots().join()`))
+	}
+	if !evalBool(t, ana, `(function(){document.querySelectorAll(".schedule-slot")[1].value=local(Date.now()+5*86400000);`+add+`return slots()[2] === dayAfter(slots()[1])})()`) {
+		t.Errorf("after an edit: %s", evalString(t, ana, `slots().join()`))
+	}
+	if !evalBool(t, ana, `(function(){document.querySelectorAll(".schedule-slot")[2].value=local(Date.now()+29.5*86400000);`+add+`return slots()[3] === ""})()`) {
+		t.Errorf("past the last day: %s", evalString(t, ana, `slots().join()`))
+	}
+	if !evalBool(t, ana, `(function(){`+add+`var v=slots()[4];return v >= local(Date.now()+3540000) && v <= local(Date.now()+3600000)})()`) {
+		t.Errorf("after an empty time: %s", evalString(t, ana, `slots().join()`))
+	}
+}

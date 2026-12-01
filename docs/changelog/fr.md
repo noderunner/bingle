@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.175.1 - 2026-11-30
+
+### Bingle Core 0.175.1
+- Les horaires d'un rassemblement sont préremplis : le premier dans une heure, chaque horaire ajouté un jour plus tard
+
 ## 0.175.0 - 2026-11-30
 
 ### Bingle Core 0.175.0
