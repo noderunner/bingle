@@ -201,14 +201,12 @@ type Zone struct {
 	Layout string `json:"layout,omitempty"`
 }
 
-// layouts are the zone layouts the page draws.
 // maxGlyph is the most characters a piece's glyph has: an emoji with its
 // variation selector or a joined pair, or a few letters.
 const maxGlyph = 4
 
-// glyphForm reports whether a piece's glyph is empty or a short mark: a few
-// characters, each one drawn (or one that joins or varies an emoji), and no
-// space or control among them.
+// glyphForm allows the empty string, and in a mark the runes that join or vary
+// an emoji.
 func glyphForm(g string) bool {
 	if !utf8.ValidString(g) || utf8.RuneCountInString(g) > maxGlyph {
 		return false
@@ -221,7 +219,6 @@ func glyphForm(g string) bool {
 	return true
 }
 
-// pictureFile is what board art may be.
 var pictureFile = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|svg)$`)
 
 var layouts = map[string]bool{"fan": true, "row": true, "stack": true, "splay": true, "grid": true}
@@ -255,7 +252,6 @@ type Mark struct {
 // paint reaches a player's browser from somebody else's file.)
 var paintForm = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,30}|(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([0-9a-zA-Z., %/+-]{1,60}\))$`)
 
-// checkPaint holds one drawn thing's paint to its form.
 func checkPaint(what, paint string) error {
 	if paint != "" && !paintForm.MatchString(paint) {
 		return fmt.Errorf("%s: paint %q is not a value to draw with", what, paint)
@@ -351,8 +347,7 @@ func Check(data []byte, family string, games map[string]*catalog.CompiledGame) e
 			return fmt.Errorf("look: %s: variant %q: %w", family, id, err)
 		}
 	}
-	// Each game drawn as a map of areas has an outline for every position,
-	// in a canvas: the family's board with the game's variant over it.
+	// A variant's board is laid over the family's.
 	for id, cg := range games {
 		b := f.Board
 		if v, ok := f.Variants[id]; ok && v.Board != nil {
@@ -368,8 +363,6 @@ func Check(data []byte, family string, games map[string]*catalog.CompiledGame) e
 	return nil
 }
 
-// checkBadges holds the badges' icons to the game: each is one of its badges,
-// and a picture among its files.
 func (f File) checkBadges(cg *catalog.CompiledGame) error {
 	declared := map[string]bool{}
 	for _, b := range cg.Definition.Badges {
@@ -392,7 +385,6 @@ func (f File) checkBadges(cg *catalog.CompiledGame) error {
 	return nil
 }
 
-// mergeBoard is variant's board over base's, as a merge patch lays it.
 func mergeBoard(base, variant *Board) *Board {
 	if base == nil {
 		return variant
@@ -431,8 +423,6 @@ func mergeBoard(base, variant *Board) *Board {
 	return &out
 }
 
-// complete says that a board drawn as areas outlines every position of the
-// game in a canvas.
 func (b *Board) complete(cg *catalog.CompiledGame) error {
 	if b == nil || b.Style != "areas" {
 		return nil
@@ -452,9 +442,6 @@ func (b *Board) complete(cg *catalog.CompiledGame) error {
 	return nil
 }
 
-// checkApart holds the regions drawn off the board, hidden or in the supply,
-// to the game: each is a region of its board, named once, and a supply row's
-// piece and color are the game's.
 func (b *Board) checkApart(cg *catalog.CompiledGame, colors map[string]bool) error {
 	def := cg.Definition
 	isRegion := func(name string) bool {

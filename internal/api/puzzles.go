@@ -36,7 +36,6 @@ func puzzleToDTO(p puzzles.Puzzle, reveal bool) puzzleDTO {
 	return d
 }
 
-// handleListPuzzles implements GET /puzzles?game_def_id=&max_win_in=.
 func (h *handlers) handleListPuzzles(w http.ResponseWriter, r *http.Request) {
 	maxWin, _ := strconv.Atoi(r.URL.Query().Get("max_win_in"))
 	list, err := puzzles.Filter(r.URL.Query().Get("game_def_id"), maxWin)
@@ -51,7 +50,6 @@ func (h *handlers) handleListPuzzles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// handleGetPuzzle implements GET /puzzles/{id}?reveal=1.
 func (h *handlers) handleGetPuzzle(w http.ResponseWriter, r *http.Request) {
 	p, ok := puzzles.Get(chi.URLParam(r, "id"))
 	if !ok {

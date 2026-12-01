@@ -78,7 +78,6 @@ var indexEndpoints = []indexEndpoint{
 	{"POST", "/api/bot-matches", "two built-in bots play each other, to watch: {game_def_id, bot_a, bot_b, delay_ms?}"},
 }
 
-// handleIndex implements GET / (GET /api): where to start.
 func (h *handlers) handleIndex(w http.ResponseWriter, r *http.Request) {
 	idx := apiIndex{
 		Version:    version.Engine,
@@ -102,7 +101,6 @@ func (h *handlers) handleIndex(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, idx)
 }
 
-// handleDocs implements GET /docs: docs/api.md, as plain text a browser shows rather than saves.
 func (h *handlers) handleDocs(w http.ResponseWriter, r *http.Request) {
 	if h.docs == "" {
 		writeJSON(w, http.StatusNotFound, errorResponse{Error: "api: this server has no documentation built in"})
@@ -113,8 +111,6 @@ func (h *handlers) handleDocs(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(h.docs))
 }
 
-// handleSchema implements GET /schema: docs/api.schema.json, the JSON Schema
-// of the messages of the API version this server speaks.
 func (h *handlers) handleSchema(w http.ResponseWriter, r *http.Request) {
 	if len(h.schema) == 0 {
 		writeJSON(w, http.StatusNotFound, errorResponse{Error: "api: this server has no schema built in"})
@@ -125,7 +121,6 @@ func (h *handlers) handleSchema(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(h.schema)
 }
 
-// noSuchEndpoint is the error of a path the API does not have.
 const noSuchEndpoint = "api: no such endpoint; GET /api lists where to start"
 
 func handleNoSuchEndpoint(w http.ResponseWriter, r *http.Request) {

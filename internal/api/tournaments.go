@@ -13,8 +13,7 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// tournamentID reads the id in a tournament's path; one that cannot be an id is
-// simply not there.
+// tournamentID: a path that cannot be an id is simply not found.
 func tournamentID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -23,7 +22,6 @@ func tournamentID(r *http.Request) (int64, error) {
 	return id, nil
 }
 
-// handleTournaments implements GET /tournaments.
 func (h *handlers) handleTournaments(w http.ResponseWriter, r *http.Request) {
 	list, err := h.mgr.ListTournaments(r.Context())
 	if err != nil {
@@ -33,7 +31,6 @@ func (h *handlers) handleTournaments(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"tournaments": list})
 }
 
-// handleCreateTournament implements POST /tournaments: a new draft.
 func (h *handlers) handleCreateTournament(w http.ResponseWriter, r *http.Request) {
 	var s session.TournamentSettings
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&s); err != nil {
@@ -48,12 +45,11 @@ func (h *handlers) handleCreateTournament(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusCreated, out)
 }
 
-// handleTournament implements GET /tournaments/{id}.
 func (h *handlers) handleTournament(w http.ResponseWriter, r *http.Request) {
 	h.tournamentAction(h.mgr.Tournament)(w, r)
 }
 
-// handleUpdateTournament implements PUT /tournaments/{id}: a draft's settings.
+// handleUpdateTournament changes a draft's settings.
 func (h *handlers) handleUpdateTournament(w http.ResponseWriter, r *http.Request) {
 	id, err := tournamentID(r)
 	if err != nil {
@@ -73,8 +69,7 @@ func (h *handlers) handleUpdateTournament(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, out)
 }
 
-// tournamentAction serves a call that takes nothing but the tournament's id: open,
-// start, enter, abandon.
+// tournamentAction serves a call that takes nothing but the tournament's id.
 func (h *handlers) tournamentAction(do func(context.Context, int64) (session.TournamentDetail, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := tournamentID(r)
@@ -91,8 +86,8 @@ func (h *handlers) tournamentAction(do func(context.Context, int64) (session.Tou
 	}
 }
 
-// handleLeaveTournament implements POST /tournaments/{id}/leave: the caller leaves,
-// or its organiser removes the player named by {handle}.
+// handleLeaveTournament: the caller leaves, or the organiser removes the player
+// named by {handle}.
 func (h *handlers) handleLeaveTournament(w http.ResponseWriter, r *http.Request) {
 	id, err := tournamentID(r)
 	if err != nil {

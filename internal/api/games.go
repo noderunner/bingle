@@ -18,7 +18,6 @@ import (
 	"github.com/noderunner/bingle/internal/wire"
 )
 
-// createGameRequest is POST /games' request body.
 // clockSeconds is a game clock in a create call: either one number, which
 // every player gets, or one time per seat for handicap play.
 type clockSeconds struct {
@@ -118,10 +117,6 @@ type createGameResponse struct {
 	SeatCode string `json:"seat_code,omitempty"`
 }
 
-// handleCreateGame implements POST /games: decode {"game_def_id",
-// "player_name"}, reject blank/whitespace-only fields with 400 before
-// calling Manager, then create the game and respond with its room
-// code/seat/color/status.
 func (h *handlers) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	var req createGameRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
@@ -201,8 +196,6 @@ func (h *handlers) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleListGameDefs implements GET /game-defs: respond with every
-// registered game definition's id/name/seats_required.
 func (h *handlers) handleListGameDefs(w http.ResponseWriter, r *http.Request) {
 	defs := h.mgr.ListGameDefs(r.Context())
 
@@ -309,9 +302,6 @@ type getGameSeat struct {
 	Replaced *session.SeatReplaced `json:"replaced,omitempty"`
 }
 
-// handleGetGame implements GET /games/{code}: look up the room's current
-// state (no at_ply support here — that's .../state's job) and respond with
-// its game_def_id/status/seats/impulse_seat.
 func (h *handlers) handleGetGame(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -416,11 +406,6 @@ type joinGameResponse struct {
 	Status string `json:"status"`
 }
 
-// handleJoinGame implements POST /games/{code}/join: decode
-// {"player_name", "role"}, reject a blank/whitespace-only player_name with
-// 400 before calling Manager, resolve role (blank/omitted defaults to
-// "player"; anything other than "player"/"spectator" is a 400), then join
-// the room and respond with the resulting role/seat/color/status.
 func (h *handlers) handleJoinGame(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -484,9 +469,6 @@ type getGameStateResponse struct {
 	DrawOfferSeat *int `json:"draw_offer_seat"`
 }
 
-// handleGetGameState implements GET /games/{code}/state: look up the room's
-// current state, or its historical state after ?at_ply=N moves if given, and respond
-// with its board_state/impulse_seat/status/move_seq.
 func (h *handlers) handleGetGameState(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -564,10 +546,6 @@ type makeMoveResponse struct {
 	BotMoves []wire.Move          `json:"bot_moves,omitempty"`
 }
 
-// handleMakeMove implements POST /games/{code}/moves: decode the move (see
-// makeMoveRequest), reject a request that names no move with 400 before
-// calling Manager (matching handleCreateGame/handleJoinGame's style), then
-// apply the move and respond with the resulting move/state.
 func (h *handlers) handleMakeMove(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -644,10 +622,8 @@ func (h *handlers) handleMakeMove(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleListMoves implements GET /games/{code}/moves: look up the room's
-// move history, one entry per move (impulse, ADR 0114), optionally starting
-// after ?since_ply=N (default 0, i.e. all moves), in ascending order.
-// Always writes "[]" rather than "null" when there are no moves.
+// handleListMoves answers one entry per move (impulse, ADR 0114), and "[]"
+// rather than "null" when there are none.
 func (h *handlers) handleListMoves(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -670,9 +646,7 @@ func (h *handlers) handleListMoves(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, wire.MovesByImpulse(records, sincePly))
 }
 
-// handleHistory implements GET /games/{code}/history: what every move of the
-// game did, as the game narrated it, oldest first ("[]" for a game that does
-// not narrate).
+// handleHistory answers "[]" for a game that does not narrate.
 func (h *handlers) handleHistory(w http.ResponseWriter, r *http.Request) {
 	entries, err := h.mgr.History(r.Context(), chi.URLParam(r, "code"))
 	if err != nil {
@@ -682,16 +656,12 @@ func (h *handlers) handleHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, entries)
 }
 
-// writeJSON writes v as a JSON response body with the given status code.
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// handleOwnGames implements GET /me/games: the games the asker has a seat
-// in, on whatever device it asks from ("My games", stage 7 of the accounts
-// plan).
 func (h *handlers) handleOwnGames(w http.ResponseWriter, r *http.Request) {
 	games, err := h.mgr.OwnGames(r.Context(), 60)
 	if err != nil {
@@ -735,8 +705,6 @@ func (h *handlers) handleOwnDeals(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, ownDealsResponse{Deals: deals})
 }
 
-// writeRetiredGame answers GET /games/{code} for a game whose kind was
-// retired: its record, marked retired.
 func (h *handlers) writeRetiredGame(w http.ResponseWriter, r *http.Request, code string) {
 	rec, err := h.mgr.RetiredGame(r.Context(), code)
 	if err != nil {

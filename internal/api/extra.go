@@ -16,8 +16,6 @@ import (
 	"github.com/noderunner/bingle/internal/wire"
 )
 
-// handleGameDef implements GET /game-defs/{id}: the complete description of
-// a game (board layout, pieces, actions, rules text, notation help).
 func (h *handlers) handleGameDef(w http.ResponseWriter, r *http.Request) {
 	info, err := h.mgr.GameInfo(chi.URLParam(r, "id"))
 	if err != nil {
@@ -27,9 +25,7 @@ func (h *handlers) handleGameDef(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, info)
 }
 
-// handleGameWeb implements GET /game-defs/{id}/web: the web page's
-// appearance file for the game's family (ADR 0124), as JSON. Other clients
-// have no need of it.
+// The web page's appearance file (ADR 0124): no other client needs it.
 func (h *handlers) handleGameWeb(w http.ResponseWriter, r *http.Request) {
 	data, err := h.mgr.WebFile(chi.URLParam(r, "id"))
 	if err != nil {
@@ -42,8 +38,6 @@ func (h *handlers) handleGameWeb(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
-// handleSetupCatalog implements GET /game-defs/{id}/setup-catalog: what the
-// picker of a game's setup page shows.
 func (h *handlers) handleSetupCatalog(w http.ResponseWriter, r *http.Request) {
 	out, err := h.mgr.SetupCatalog(chi.URLParam(r, "id"))
 	if err != nil {
@@ -53,8 +47,8 @@ func (h *handlers) handleSetupCatalog(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// handleSetupProfiles implements GET /setup-profiles?family=: the setups anyone
-// may start from, and the caller's own.
+// handleSetupProfiles lists the setups anyone may start from, and the caller's
+// own.
 func (h *handlers) handleSetupProfiles(w http.ResponseWriter, r *http.Request) {
 	out, err := h.mgr.SetupProfiles(r.Context(), r.URL.Query().Get("family"))
 	if err != nil {
@@ -64,8 +58,8 @@ func (h *handlers) handleSetupProfiles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"profiles": out})
 }
 
-// handleSaveSetupProfile implements POST /setup-profiles: an account saves a
-// setup, replacing one it saved under the same name.
+// handleSaveSetupProfile replaces a setup the account saved under the same
+// name.
 func (h *handlers) handleSaveSetupProfile(w http.ResponseWriter, r *http.Request) {
 	var req session.SetupProfileRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
@@ -80,7 +74,6 @@ func (h *handlers) handleSaveSetupProfile(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, out)
 }
 
-// handleDeleteSetupProfile implements DELETE /setup-profiles/{id}.
 func (h *handlers) handleDeleteSetupProfile(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -94,9 +87,6 @@ func (h *handlers) handleDeleteSetupProfile(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// handleGameGuide implements GET /game-defs/{id}/guide: the Markdown pages
-// of the rules window (the game's own, or ones generated from its
-// definition).
 func (h *handlers) handleGameGuide(w http.ResponseWriter, r *http.Request) {
 	guide, err := h.mgr.Guide(chi.URLParam(r, "id"))
 	if err != nil {
@@ -106,9 +96,8 @@ func (h *handlers) handleGameGuide(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, guide)
 }
 
-// handleGameAsset implements GET /game-defs/{id}/assets/{path}: an image or
-// other file of a game's guide. Files are served inert: no scripts run in
-// them even if opened directly.
+// handleGameAsset serves files inert: no scripts run in them even if opened
+// directly.
 func (h *handlers) handleGameAsset(w http.ResponseWriter, r *http.Request) {
 	data, contentType, err := h.mgr.Asset(chi.URLParam(r, "id"), chi.URLParam(r, "*"))
 	if err != nil {
@@ -132,8 +121,7 @@ type addBotRequest struct {
 	Seat int `json:"seat,omitempty"`
 }
 
-// handleAddBot implements POST /games/{code}/bots: a seated player fills
-// the next open seat of a waiting game with a built-in bot.
+// handleAddBot is for a seated player.
 func (h *handlers) handleAddBot(w http.ResponseWriter, r *http.Request) {
 	var req addBotRequest
 	if !decodeBody(w, r, &req) {
@@ -155,7 +143,6 @@ func (h *handlers) handleAddBot(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
-// handleListBots implements GET /bots: the built-in computer opponents.
 func (h *handlers) handleListBots(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h.mgr.Bots().List())
 }
@@ -226,8 +213,7 @@ type undoResponse struct {
 	State   getGameStateResponse `json:"state"`
 }
 
-// handleUndo implements POST /games/{code}/undo: take back the caller's
-// last move (and any bot replies to it).
+// handleUndo also takes back any bot replies to the move.
 func (h *handlers) handleUndo(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -249,7 +235,6 @@ func (h *handlers) handleUndo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, undoResponse{Removed: out.Removed, State: stateResponseFromSnapshot(out.Snapshot)})
 }
 
-// handleResign implements POST /games/{code}/resign.
 func (h *handlers) handleResign(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -293,7 +278,6 @@ type drawRequest struct {
 	Action string `json:"action"`
 }
 
-// handleDraw implements POST /games/{code}/draw.
 func (h *handlers) handleDraw(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -337,8 +321,6 @@ type simulateResponse struct {
 	TPS         string          `json:"tps,omitempty"`
 }
 
-// handleSimulate implements POST /games/{code}/simulate: apply moves to a
-// position without changing the game (an analysis board / lookahead).
 func (h *handlers) handleSimulate(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -371,8 +353,6 @@ func (h *handlers) handleSimulate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleExport implements GET /games/{code}/export: the complete game
-// record as JSON, or just the PTN text with ?format=ptn.
 func (h *handlers) handleExport(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -393,8 +373,6 @@ func (h *handlers) handleExport(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rec)
 }
 
-// handleObserve implements GET /games/{code}/observe?player_name=: a
-// self-contained decision context for agents (see session.Observation).
 func (h *handlers) handleObserve(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 	obs, err := h.mgr.Observe(r.Context(), code, r.URL.Query().Get("player_name"))
@@ -434,8 +412,8 @@ type hintMoveDTO struct {
 	WinRate  float64 `json:"win_rate"`
 }
 
-// handleHint implements POST /games/{code}/hint: a bot's suggestion, only
-// available against bots (or after the game), never against a person.
+// handleHint answers only against bots (or after the game), never against a
+// person.
 func (h *handlers) handleHint(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -486,8 +464,6 @@ type importResponse struct {
 	Players   [2]string `json:"players"`
 }
 
-// handleImportGame implements POST /games/import: load a recorded game (PTN
-// or a move list) into a new room with full history, for review and analysis.
 func (h *handlers) handleImportGame(w http.ResponseWriter, r *http.Request) {
 	var req importRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
@@ -532,8 +508,6 @@ type botMatchResponse struct {
 	Status string `json:"status"`
 }
 
-// handleBotMatch implements POST /bot-matches: start a room where two
-// built-in bots play each other at a watchable pace.
 func (h *handlers) handleBotMatch(w http.ResponseWriter, r *http.Request) {
 	var req botMatchRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {

@@ -41,9 +41,8 @@ func scheduleRoute(w http.ResponseWriter, r *http.Request, act func(store.Accoun
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// handleScheduleVote implements POST /games/{code}/schedule/vote: whether I can make a time. An
-// account invited may answer, and so may anybody holding a seat in the game, a guest included
-// (ADR 0175): who is asking is the session's to say.
+// handleScheduleVote takes an account invited, or anybody holding a seat, a
+// guest included (ADR 0175); the session decides who may.
 func (h *handlers) handleScheduleVote(w http.ResponseWriter, r *http.Request) {
 	var req scheduleRequest
 	if !decodeBody(w, r, &req) {
@@ -56,14 +55,14 @@ func (h *handlers) handleScheduleVote(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// handleScheduleDecide implements POST /games/{code}/schedule/decide: the creator stops waiting.
+// handleScheduleDecide is the creator's: stop waiting.
 func (h *handlers) handleScheduleDecide(w http.ResponseWriter, r *http.Request) {
 	scheduleRoute(w, r, func(me store.Account, room string, _ scheduleRequest) error {
 		return h.mgr.DecideSchedule(r.Context(), me, room)
 	})
 }
 
-// handleScheduleSlots implements POST /games/{code}/schedule/slots: the creator offers new times.
+// handleScheduleSlots is the creator's.
 func (h *handlers) handleScheduleSlots(w http.ResponseWriter, r *http.Request) {
 	scheduleRoute(w, r, func(me store.Account, room string, req scheduleRequest) error {
 		slots := req.Slots
@@ -80,14 +79,12 @@ func (h *handlers) handleScheduleSlots(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleScheduleCancel implements POST /games/{code}/schedule/cancel.
 func (h *handlers) handleScheduleCancel(w http.ResponseWriter, r *http.Request) {
 	scheduleRoute(w, r, func(me store.Account, room string, _ scheduleRequest) error {
 		return h.mgr.CancelSchedule(r.Context(), me, room)
 	})
 }
 
-// handleScheduleICS implements GET /games/{code}/schedule.ics: the game's time for a calendar.
 func (h *handlers) handleScheduleICS(w http.ResponseWriter, r *http.Request) {
 	if _, ok := memberAccount(w, r); !ok {
 		return

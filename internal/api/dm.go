@@ -15,15 +15,12 @@ import (
 
 // Direct messages between two friends, whether or not the one written to is
 // here (ADR 0169), and the voice call two who are here may put up: REST in,
-// WebSocket out (/ws-dm), as a game's voice chat does.
-// The sender is the signed-in account (ADR 0073); see internal/session/dm.go and internal/session/presence.
+// WebSocket out (/ws-dm). The sender is the signed-in account (ADR 0073).
 
-// errNeedsAccount is the answer to a direct message, a direct call or "who
-// is here" from a guest: they are an account's.
 var errNeedsAccount = errors.New("api: direct messages and who is here are for accounts: sign in")
 
-// member is the signed-in account of the request: its address and the name
-// it goes by ("@ana"). It answers the request itself when there is none.
+// member returns the account's address and the name it goes by ("@ana"). When
+// the request has no account, it answers the request itself.
 func member(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 	p, ok := auth.From(r.Context())
 	if !ok || p.Account == nil {
@@ -33,8 +30,7 @@ func member(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 	return presence.AddressOf(p.ID), "@" + p.Account.Handle, true
 }
 
-// friendsOnly refuses a message or a call to anybody but a friend (ADR 0105). It answers the request
-// itself when it says no.
+// friendsOnly (ADR 0105) has answered the request when it says no.
 func (h *handlers) friendsOnly(w http.ResponseWriter, r *http.Request, to string) bool {
 	p, ok := auth.From(r.Context())
 	if !ok || p.Account == nil {
@@ -111,7 +107,6 @@ type dmReady struct {
 	Address string `json:"address"`
 }
 
-// handlePostDirect implements POST /dm: write to a friend, here or not.
 func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
 	me, ok := memberAccount(w, r)
 	if !ok {
@@ -132,8 +127,6 @@ func (h *handlers) handlePostDirect(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, msg)
 }
 
-// handleDirectHistory implements POST /dm/history: what was said with one
-// person.
 func (h *handlers) handleDirectHistory(w http.ResponseWriter, r *http.Request) {
 	me, ok := memberAccount(w, r)
 	if !ok {
@@ -155,9 +148,7 @@ func (h *handlers) handleDirectHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, dmHistoryResponse{Messages: msgs})
 }
 
-// handleDirectRead implements POST /dm/read: this account has read a
-// correspondence up to a message, on this device, and its other pages are told
-// ("dm-read"). The answer is the same whether or not the correspondence exists.
+// handleDirectRead answers the same whether or not the correspondence exists.
 func (h *handlers) handleDirectRead(w http.ResponseWriter, r *http.Request) {
 	me, ok := memberAccount(w, r)
 	if !ok {
@@ -178,8 +169,6 @@ func (h *handlers) handleDirectRead(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
-// handleDirectThreads implements POST /dm/threads: the correspondences this
-// account has, newest first, and its own address.
 func (h *handlers) handleDirectThreads(w http.ResponseWriter, r *http.Request) {
 	me, ok := memberAccount(w, r)
 	if !ok {
@@ -193,8 +182,6 @@ func (h *handlers) handleDirectThreads(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, dmThreadsResponse{Threads: threads, Address: presence.AddressOf(me.PrincipalID)})
 }
 
-// handleDirectCall implements POST /dm/call: ring somebody (or answer them),
-// or hang up.
 func (h *handlers) handleDirectCall(w http.ResponseWriter, r *http.Request) {
 	from, _, ok := member(w, r)
 	if !ok {
@@ -219,8 +206,6 @@ func (h *handlers) handleDirectCall(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
-// handleDirectSignal implements POST /dm/signal: relay one WebRTC message to
-// the person this account is calling.
 func (h *handlers) handleDirectSignal(w http.ResponseWriter, r *http.Request) {
 	from, _, ok := member(w, r)
 	if !ok {
@@ -258,15 +243,15 @@ func (h *handlers) handleDirectWS(w http.ResponseWriter, r *http.Request) {
 	ctx := conn.CloseRead(withReader(r))
 	events, unsubscribe := h.mgr.SubscribeDirect(address)
 	defer unsubscribe()
-	// The messages written to this account are put into its reader's
-	// language while the socket is open (ADR 0143).
+	// The account's messages are put into its reader's language while the socket is
+	// open (ADR 0143).
 	lang := h.mgr.TranslationLanguage(ctx)
 	defer h.mgr.ReadDirect(ctx, address)()
 	if err := wsjson.Write(ctx, conn, session.Event{Type: "ready", Data: dmReady{Address: address}}); err != nil {
 		return
 	}
-	// A ring made while no socket was open would be lost: it follows ready.
-	// One made since subscribing may come twice, which a client ignores.
+	// A ring made while no socket was open would be lost, so it follows ready. One
+	// made since subscribing may come twice, which a client ignores.
 	for _, ring := range h.mgr.Presence().PendingRings(address) {
 		if err := wsjson.Write(ctx, conn, session.Event{Type: "dm-call", Data: ring}); err != nil {
 			return

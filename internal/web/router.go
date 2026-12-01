@@ -36,8 +36,6 @@ var templateFS embed.FS
 //go:embed static
 var staticFS embed.FS
 
-// templates is parsed once at package init from every embedded
-// templates/*.html.tmpl file.
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"engineVersion": func() string { return version.Engine },
 	// Filled in for each router, by brandedTemplates.
@@ -50,18 +48,15 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	// Filled in for a router that offers the bingle-3d client (WithClientBuilds).
 	"clientMenu":   func() bool { return false },
 	"clientBuilds": func() []clientBuild { return nil },
-	// quickCode is a file name or a command inside a sentence.
 	"quickCode": func(s string) template.HTML {
 		return template.HTML("<code>" + template.HTMLEscapeString(s) + "</code>")
 	}, //nolint:gosec // escaped
 	// Filled in with the quick setup page's path when there is one (WithClientBuilds).
 	"clientSetupPage": func() string { return "" },
-	// clientPlatforms are the platforms the quick setup page has a build for
-	// ("windows linux"), where a page offers to open a game in the client (ADR 0163).
+	// Where a page offers to open a game in the client (ADR 0163).
 	"clientPlatforms": func() string { return "" },
-	// clientDownload is one build's download button, for any page that offers the client.
-	"clientDownload": clientDownload,
-	// t is the words of a key in the page's language (ADR 0141):
+	"clientDownload":  clientDownload,
+	// t takes a key in the page's language (ADR 0141):
 	// {{t .Lang "key" "name" value …}}.
 	"t": i18n.HTML,
 	// realTimeInput is a number of minutes inside a sentence of the create form,
@@ -74,7 +69,6 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 // brandIconPath is where an instance's own icon is served.
 const brandIconPath = "/brand/icon"
 
-// brandedTemplates fills the name and icon of this instance into the templates.
 func brandedTemplates(brand config.Brand) *template.Template {
 	t := template.Must(templates.Clone())
 	iconURL, iconType := "/static/favicon.svg", "image/svg+xml"
@@ -113,9 +107,6 @@ var platformIcons = map[string]template.HTML{
 	"linux-x86_64":   `<svg class="platform-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M8 1.2c-1.7 0-2.4 1.4-2.4 3 0 1-.5 1.6-1.2 2.6-.9 1.3-1.6 2.9-1.6 4.4 0 .8.4 1.2 1 1.4.5.2.9.6 1.3 1.1.4.5 1.2.5 1.6.1.4-.4 2.6-.4 3.2 0 .4.4 1.2.4 1.6-.1.4-.5.8-.9 1.3-1.1.6-.2 1-.6 1-1.4 0-1.5-.7-3.1-1.6-4.4-.7-1-1.2-1.6-1.2-2.6 0-1.6-.7-3-2.4-3z"/><circle cx="6.6" cy="4.3" r=".7" fill="currentColor"/><circle cx="9.4" cy="4.3" r=".7" fill="currentColor"/><path fill="currentColor" d="M6.9 5.6h2.2L8 6.6z"/></svg>`,
 }
 
-// clientDownload is the button that downloads one build: the platform's icon
-// and the build's version, or the platform's name and the version when it has
-// no icon. It is a link that downloads, and role is its ARIA role, if any.
 func clientDownload(b clientBuild, role string) template.HTML {
 	e := template.HTMLEscapeString
 	label := b.Name + " " + b.Version
@@ -204,11 +195,8 @@ func WithClientBuilds(set *clientbuilds.Set) Option {
 	}
 }
 
-// NewRouter returns a chi.Router serving bingle's browser UI: "GET /" renders
-// index.html.tmpl with mgr.ListGameDefs' result as template data (so the
-// create form's game_def_id select offers every real registered game
-// definition), and "/static/..." serves the embedded static assets
-// (app.js, style.css) index.html.tmpl references.
+// NewRouter returns a chi.Router serving bingle's browser UI: its pages, and the
+// embedded static files under "/static/".
 //
 // accountLanguage is the language the account a page is for chose, "" for
 // none (auth.Resolver.AccountLanguage); nil when there are no accounts.
@@ -253,10 +241,7 @@ func NewRouter(mgr *session.Manager, brand config.Brand, accountLanguage func(*h
 
 	staticSub, err := staticContent()
 	if err != nil {
-		// staticFS is embedded at build time from a directory guaranteed to
-		// exist in this package, so this can only fail if that invariant is
-		// broken (e.g. the static/ directory is deleted) — a build-time bug,
-		// not a runtime condition callers need to handle.
+		// staticFS is embedded at build time, so this is a build mistake only.
 		panic(err)
 	}
 	// A game's own page scripts (ADR 0124), served like the page's.
@@ -275,9 +260,9 @@ func NewRouter(mgr *session.Manager, brand config.Brand, accountLanguage func(*h
 	return r
 }
 
-// handleCatalog serves what js/i18n.js loads for a language: the languages,
-// and the catalog with English's words where it lacks its own. The page asks
-// every time, and is told when it has not changed.
+// handleCatalog serves what js/i18n.js loads: the languages, and the catalog
+// with English's words where it lacks its own. The page asks every time, and is
+// told when it has not changed.
 func handleCatalog(w http.ResponseWriter, r *http.Request) {
 	body, etag := i18n.Page(chi.URLParam(r, "lang"))
 	if body == nil {
@@ -290,9 +275,6 @@ func handleCatalog(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
 }
 
-// staticContent returns staticFS rooted at its "static" subdirectory, so
-// embedded files are served at e.g. "/static/app.js" rather than
-// "/static/static/app.js".
 func staticContent() (fs.FS, error) {
 	return fs.Sub(staticFS, "static")
 }
@@ -308,14 +290,14 @@ func StaticHandler() http.Handler {
 	if err != nil {
 		panic(err) // see NewRouter: a build-time invariant, not a runtime case
 	}
-	// The catalogs too: js/util.js, which the Health page loads, loads js/i18n.js (ADR 0141).
+	// The catalogs too: js/util.js, which the Health page loads, loads js/i18n.js
+	// (ADR 0141).
 	r := chi.NewRouter()
 	r.Get("/static/i18n/{lang}.json", handleCatalog)
 	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.FS(sub))))
 	return r
 }
 
-// handlers holds the dependencies shared by every handler in this package.
 type handlers struct {
 	mgr             *session.Manager
 	templates       *template.Template
@@ -335,7 +317,6 @@ type page struct {
 	Zone                       string
 }
 
-// page is the request's page data.
 func (h *handlers) page(r *http.Request) page {
 	account := ""
 	if h.accountLanguage != nil {
@@ -349,23 +330,18 @@ func (h *handlers) page(r *http.Request) page {
 	return out
 }
 
-// indexPageData is index.html.tmpl's template data.
 type indexPageData struct {
 	page
 	GameDefs []session.GameDefSummary
 }
 
-// gamePageData is game.html.tmpl's template data.
 type gamePageData struct {
 	page
 	Code string
 }
 
-// handleIndex implements GET /: render index.html.tmpl with the catalog's
-// current game definitions, so the create-game form's game_def_id select is
-// always populated from real, registered game defs.
-// render writes one template, timed as a span so that a page which is slow to
-// build says which template it was in the slow-request journal.
+// render times each template as a span, so that a page which is slow to build
+// says which template it was in the slow-request journal.
 func (h *handlers) render(r *http.Request, w http.ResponseWriter, name string, data any) error {
 	_, span := trace.Start(r.Context(), "web.render")
 	span.Set("template", name)
@@ -385,12 +361,8 @@ func (h *handlers) handleIndex(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleGame implements GET /game/{code}: render game.html.tmpl with the
-// requested room code. This handler deliberately does not validate that the
-// room code refers to a real, existing game — the page shell always renders
-// 200, and board.js's own client-side fetch to GET /api/games/{code}/state
-// is what surfaces a 404 for an unknown room (see docs/history/plan.md section 6.11
-// and tests/app/web_board_state_test.go's documented reasoning).
+// handleGame does not check that the room exists: the page is a shell and always
+// renders 200, and its script's own API calls find an unknown room.
 func (h *handlers) handleGame(w http.ResponseWriter, r *http.Request) {
 	data := gamePageData{page: h.page(r), Code: chi.URLParam(r, "code")}
 
@@ -410,9 +382,8 @@ type batchesPageData struct {
 	ID string
 }
 
-// handleBatches serves the practice-batch pages: the list at /batches and a
-// batch's report at /batches/{id}. Like the game page it is only a shell; the
-// script fetches /api/batches itself.
+// handleBatches serves a shell, as the game page is: the script fetches
+// /api/batches itself.
 func (h *handlers) handleBatches(w http.ResponseWriter, r *http.Request) {
 	data := batchesPageData{page: h.page(r), ID: chi.URLParam(r, "id")}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -422,7 +393,6 @@ func (h *handlers) handleBatches(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleTournament serves a tournament's page, which reads the tournament itself.
 func (h *handlers) handleTournament(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.render(r, w, "tournament.html.tmpl", h.page(r)); err != nil {
@@ -431,8 +401,7 @@ func (h *handlers) handleTournament(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleProfile serves the profile page: the player's settings and finished
-// games, both kept in the browser, so the page is only a shell.
+// handleProfile serves a shell: the script fills it in.
 func (h *handlers) handleProfile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.render(r, w, "profile.html.tmpl", h.page(r)); err != nil {
@@ -447,8 +416,6 @@ type quickSetupPageData struct {
 	Platforms []quickSetupPlatform
 }
 
-// handleQuickSetup serves the page of steps for getting the client running against
-// this server: a section for each platform it has a build for.
 func (h *handlers) handleQuickSetup(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.render(r, w, "client.html.tmpl", quickSetupPageData{page: h.page(r), Platforms: h.quickSetup}); err != nil {
@@ -456,8 +423,8 @@ func (h *handlers) handleQuickSetup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handlePlayer serves a player's page, a shell: the script reads their badges
-// and ratings, which say whether there is such a player.
+// handlePlayer serves a shell even for no such player: the API the script reads
+// says whether there is one.
 func (h *handlers) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.render(r, w, "player.html.tmpl", h.page(r)); err != nil {
@@ -471,8 +438,8 @@ type accountPageData struct {
 	Page, Title string
 }
 
-// handleAccountPage serves one of the account pages (ADR 0068). They are
-// shells: the script asks /auth/me who the browser is.
+// The account pages (ADR 0068) are shells: the script asks /auth/me who the
+// browser is.
 func (h *handlers) handleAccountPage(page, title string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -483,8 +450,8 @@ func (h *handlers) handleAccountPage(page, title string) http.HandlerFunc {
 	}
 }
 
-// handleAdmin serves the administration page, a shell: /auth/admin/* says
-// whether the browser may see it.
+// handleAdmin serves a shell to anybody: /auth/admin/* says whether the browser
+// may see it.
 func (h *handlers) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -499,10 +466,10 @@ type notifyPageData struct {
 	Action string // "confirm" or "stop"
 }
 
-// handleNotifyPage serves the page behind the link in a notification mail. The
-// page only shows a button: following the link does nothing by itself, so mail
-// scanners and link previews cannot confirm or unsubscribe anybody. The button
-// POSTs the token from the address to the same path.
+// handleNotifyPage serves the page behind the link in a notification mail.
+// Following the link does nothing by itself, so mail scanners and link previews
+// cannot confirm or unsubscribe anybody: only the page's button POSTs the token
+// from the address to the same path.
 func (h *handlers) handleNotifyPage(action string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -514,15 +481,12 @@ func (h *handlers) handleNotifyPage(action string) http.HandlerFunc {
 	}
 }
 
-// handleNotifyConfirm implements POST /notify/confirm?t=TOKEN: the address
-// that received the link is confirmed.
 func (h *handlers) handleNotifyConfirm(w http.ResponseWriter, r *http.Request) {
 	info, err := h.mgr.ConfirmContact(r.Context(), r.URL.Query().Get("t"))
 	h.notifyReply(w, info.Masked, err)
 }
 
-// handleNotifyStop implements POST /notify/stop?t=TOKEN: the address is never
-// mailed again. Mail programs POST here too (RFC 8058 one-click unsubscribe).
+// Mail programs POST to handleNotifyStop too (RFC 8058 one-click unsubscribe).
 func (h *handlers) handleNotifyStop(w http.ResponseWriter, r *http.Request) {
 	info, err := h.mgr.StopMail(r.Context(), r.URL.Query().Get("t"))
 	h.notifyReply(w, info.Masked, err)
