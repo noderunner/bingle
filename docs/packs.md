@@ -216,7 +216,8 @@ A module built with the guest glue answers the `bot` call (ADR 0147, *ABI v0*), 
 (tactical, minimax and MCTS) run their search inside the module and cross into it once a decision,
 rather than at every position they look at. A game gets them by writing its rules alone. A game whose
 `Rules` also implement `guest.Heuristic`, a value of a position for a seat from -1 to 1, is searched
-with it: minimax values its leaves with it, and MCTS a playout it had to cut short. Without one,
+with it: minimax values its leaves with it, and MCTS a playout it had to cut short, whose value it holds
+to -1 to 1. Without one,
 minimax counts the pieces on top of the board, and MCTS scores a playout it cut short as a draw. A
 module built before the call was added is still played, with the host's bots searching through
 `legal` and `apply`, which is much slower.

@@ -4,6 +4,14 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.175.2 - 2026-11-30
+
+### Bingle Core 0.175.2
+- Computer players judge unfinished games within bounds, so a hint's chance of winning stays between 0% and 100%
+
+### Meridians 0.1.6
+- Computer players and hints judge large leads correctly
+
 ## 0.175.1 - 2026-11-30
 
 ### Bingle Core 0.175.1

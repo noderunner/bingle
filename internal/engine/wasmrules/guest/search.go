@@ -573,7 +573,8 @@ func (s *search[P]) iterate(root *node[P], plies int, exploration float64) {
 		}
 		switch {
 		case !decided && haveHV:
-			v := hv
+			// Held to [-1, 1], as the host's does.
+			v := max(-1, min(1, hv))
 			if n.mover != hvSeat {
 				v = -v
 			}

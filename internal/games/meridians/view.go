@@ -131,5 +131,8 @@ func (rs *Ruleset) Heuristic(game *catalog.CompiledGame, st *state.BoardState, s
 	for _, group := range e.deadGroups(other(seat)) {
 		score += float64(len(group))
 	}
-	return score / 20
+	// Each stone counts at most once, for one side, so the lead is never more
+	// than the board's points: no board takes it out of [-1, 1], and a larger
+	// lead is always worth more.
+	return score / float64(len(e.stones))
 }
