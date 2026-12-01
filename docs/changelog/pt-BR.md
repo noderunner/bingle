@@ -2,6 +2,14 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.179.0 - 2026-12-01
+
+### Bingle Core 0.179.0
+- O jogador de computador MCTS pode tentar primeiro os lances mais promissores de um jogo
+
+### Chess 0.5.0
+- O jogador de computador MCTS examina primeiro as capturas e as promoções, e joga melhor
+
 ## 0.178.0 - 2026-11-30
 
 ### Bingle Core 0.178.0

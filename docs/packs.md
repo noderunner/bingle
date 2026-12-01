@@ -250,6 +250,27 @@ need not check its selection, since it is only given one `Legal` listed. **Write
 back as it goes out, as the Draughts fixture does (`tests/testdata/draughts/state.go`): the rules
 are then written once, and every call across the boundary is cheaper too.
 
+### Weights
+
+A game whose `Rules` also implement **`guest.Weigher`**, or whose `State` implements
+**`guest.StateWeigher`**, says which selections are likelier to be good: a weight above 0 for each,
+in the order it was given them, as the host's `state.Weigher` does (ADR 0179).
+
+```go
+type Weigher interface {
+    Weigh(pos *Position, seat int, sels []Selection) []float64
+}
+
+type StateWeigher interface {
+    Weigh(sels []Selection) []float64 // sels are some of what Legal listed
+}
+```
+
+MCTS then draws its playouts by weight, tries a node's heaviest selections first and leans towards
+them while they have few visits. `Weigh` is pure, as `Legal` is, and a list that is not one finite
+weight above 0 for each selection counts as no preference. A game without weights is searched
+as before, choice for choice.
+
 On the Draughts fixture, whose state is an array of its 32 dark squares, against the same rules
 compiled into the server:
 

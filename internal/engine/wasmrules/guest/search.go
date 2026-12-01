@@ -1,6 +1,7 @@
 package guest
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math"
@@ -16,6 +17,27 @@ import (
 type Heuristic interface {
 	Heuristic(pos *Position, seat int) float64
 }
+
+// Weigher is what a game's Rules may also implement: a weight > 0 for each of
+// sels, in their order, where some selections are likelier to be good than
+// others (a capture, say). MCTS draws its playouts by weight, and its tree
+// tries the heaviest selections first and leans towards them while they have
+// few visits. Weigh is pure, as Legal is, and a list that is not one finite
+// weight > 0 for each selection is taken as no preference.
+type Weigher interface {
+	Weigh(pos *Position, seat int, sels []Selection) []float64
+}
+
+// StateWeigher is what a State may also implement, to weigh its own
+// selections as Weigher does: sels are some of what its Legal listed.
+type StateWeigher interface {
+	Weigh(sels []Selection) []float64
+}
+
+// bias is how far the tree leans towards a heavier selection: a child's
+// weight over its heaviest sibling's ÷ (visits + 1) is added to its value, as
+// the host's search does by default.
+const bias = 1.0
 
 // The levels a search plays at: the host's bots of the same names.
 const (
@@ -89,6 +111,7 @@ func Search(rules Rules, colors map[int]string, cells int, pos *Position, seat i
 	}
 	o := positionOps{rules: rules, colors: colors}
 	o.heur, _ = rules.(Heuristic)
+	o.weigher, _ = rules.(Weigher)
 	return searchWith[*Position](o, cells, pos, seat, req)
 }
 
@@ -132,13 +155,16 @@ type ops[P any] interface {
 	value(p P, seat int) (float64, bool)
 	// material is the pieces on top of a cell that are seat's, less the rest.
 	material(p P, seat int) int
+	// weigh is the weight of each of sels, or nil where the game has none.
+	weigh(p P, seat int, sels []Selection) []float64
 }
 
 // positionOps search a Position through Rules.
 type positionOps struct {
-	rules  Rules
-	heur   Heuristic
-	colors map[int]string
+	rules   Rules
+	heur    Heuristic
+	weigher Weigher
+	colors  map[int]string
 }
 
 func (o positionOps) legal(p *Position, seat int) []Selection { return o.rules.Legal(p, seat) }
@@ -156,6 +182,27 @@ func (o positionOps) value(p *Position, seat int) (float64, bool) {
 		return 0, false
 	}
 	return o.heur.Heuristic(p, seat), true
+}
+
+func (o positionOps) weigh(p *Position, seat int, sels []Selection) []float64 {
+	if o.weigher == nil || len(sels) < 2 {
+		return nil
+	}
+	return checked(o.weigher.Weigh(p, seat, sels), len(sels))
+}
+
+// checked is ws if it holds one finite weight > 0 for each of n selections,
+// and otherwise nil.
+func checked(ws []float64, n int) []float64 {
+	if len(ws) != n {
+		return nil
+	}
+	for _, x := range ws {
+		if !(x > 0) || math.IsInf(x, 1) {
+			return nil
+		}
+	}
+	return ws
 }
 
 func (o positionOps) material(p *Position, seat int) int {
@@ -194,6 +241,14 @@ func (stateOps) play(p State, _ int, sel Selection) (after[State], error) {
 
 func (stateOps) value(p State, seat int) (float64, bool) { return p.Value(seat), true }
 func (stateOps) material(State, int) int                 { return 0 }
+
+func (stateOps) weigh(p State, _ int, sels []Selection) []float64 {
+	w, ok := p.(StateWeigher)
+	if !ok || len(sels) < 2 {
+		return nil
+	}
+	return checked(w.Weigh(sels), len(sels))
+}
 
 func searchWith[P any](o ops[P], cells int, pos P, seat int, req BotRequest) (BotReply, error) {
 	s := &search[P]{ops: o, cells: max(cells, 1), rng: rand.New(rand.NewPCG(req.Seed, req.Seed^0x9e3779b97f4a7c15))}
@@ -242,6 +297,21 @@ type search[P any] struct {
 func (s *search[P]) late() bool { return !s.stop.IsZero() && time.Now().After(s.stop) }
 
 func (s *search[P]) pick(list []Selection) Selection { return list[s.rng.IntN(len(list))] }
+
+// draw draws an index of ws with a chance in proportion to its weight.
+func (s *search[P]) draw(ws []float64) int {
+	var total float64
+	for _, x := range ws {
+		total += x
+	}
+	r := s.rng.Float64() * total
+	for i, x := range ws {
+		if r -= x; r < 0 {
+			return i
+		}
+	}
+	return len(ws) - 1
+}
 
 func won[P any](res after[P], seat int) bool { return res.ended && res.winner == seat }
 func lost[P any](res after[P], seat int) bool {
@@ -492,6 +562,12 @@ type node[P any] struct {
 	parent   *node[P]
 	children []*node[P]
 	untried  []Selection
+	// weighed is set when untried is in order of weight, the heaviest last,
+	// with weights its weights over the heaviest's; prior is this node's
+	// weight over its heaviest sibling's (0 without weights).
+	weighed  bool
+	weights  []float64
+	prior    float64
 	visits   int
 	score    float64 // for the seat that moved into this node
 	mover    int     // that seat, 0 at the root
@@ -515,6 +591,7 @@ func (s *search[P]) mcts(pos P, seat int, legal []Selection, iterations, plies i
 		return even(candidates[0])
 	}
 	root := &node[P]{pos: pos, seat: seat, untried: slices.Clone(candidates)}
+	s.order(root)
 	for it := 0; ; it++ {
 		if iterations > 0 && it >= iterations {
 			break
@@ -545,15 +622,23 @@ func (s *search[P]) iterate(root *node[P], plies int, exploration float64) {
 		n = choose(n, exploration)
 	}
 	if !n.terminal && len(n.untried) > 0 {
-		i := s.rng.IntN(len(n.untried))
-		sel := n.untried[i]
-		n.untried[i] = n.untried[len(n.untried)-1]
-		n.untried = n.untried[:len(n.untried)-1]
+		var sel Selection
+		prior := 0.0
+		if last := len(n.untried) - 1; n.weighed {
+			// The heaviest selection not yet tried.
+			sel, prior = n.untried[last], n.weights[last]
+			n.untried, n.weights = n.untried[:last], n.weights[:last]
+		} else {
+			i := s.rng.IntN(len(n.untried))
+			sel = n.untried[i]
+			n.untried[i] = n.untried[last]
+			n.untried = n.untried[:last]
+		}
 		res, err := s.ops.play(n.pos, n.seat, sel)
 		if err != nil {
 			return
 		}
-		child := &node[P]{pos: res.pos, seat: res.next, sel: sel, parent: n, mover: n.seat, terminal: res.ended, winner: res.winner}
+		child := &node[P]{pos: res.pos, seat: res.next, sel: sel, parent: n, mover: n.seat, terminal: res.ended, winner: res.winner, prior: prior}
 		if !child.terminal {
 			// Cloned: the search takes selections out of it, and a State may
 			// keep the list it gives.
@@ -561,6 +646,7 @@ func (s *search[P]) iterate(root *node[P], plies int, exploration float64) {
 			if len(child.untried) == 0 {
 				child.terminal = true // no selection: scored as a draw
 			}
+			s.order(child)
 		}
 		n.children = append(n.children, child)
 		n = child
@@ -587,12 +673,33 @@ func (s *search[P]) iterate(root *node[P], plies int, exploration float64) {
 	}
 }
 
+// order puts n's untried selections in order of weight, the heaviest last and
+// ties in an order the seed draws, when the game weighs them.
+func (s *search[P]) order(n *node[P]) {
+	ws := s.ops.weigh(n.pos, n.seat, n.untried)
+	if ws == nil {
+		return
+	}
+	idx := s.rng.Perm(len(ws))
+	slices.SortStableFunc(idx, func(a, b int) int { return cmp.Compare(ws[a], ws[b]) })
+	sels, weights := make([]Selection, len(idx)), make([]float64, len(idx))
+	top := ws[idx[len(idx)-1]]
+	for i, k := range idx {
+		sels[i], weights[i] = n.untried[k], ws[k]/top
+	}
+	n.untried, n.weights, n.weighed = sels, weights, true
+}
+
 func choose[P any](n *node[P], exploration float64) *node[P] {
 	var best *node[P]
 	bestVal := -1.0
 	logN := math.Log(float64(n.visits))
 	for _, ch := range n.children {
 		val := ch.score/float64(ch.visits) + exploration*math.Sqrt(logN/float64(ch.visits))
+		if ch.prior > 0 {
+			// Progressive bias: the game's preference, fading with visits.
+			val += bias * ch.prior / float64(ch.visits+1)
+		}
 		if best == nil || val > bestVal {
 			best, bestVal = ch, val
 		}
@@ -601,7 +708,7 @@ func choose[P any](n *node[P], exploration float64) *node[P] {
 }
 
 // playout plays at random from n to the end of the game or for plies
-// selections. winner is 0 for a draw; decided is false when it was cut short,
+// selections, drawn by weight where the game weighs them. winner is 0 for a draw; decided is false when it was cut short,
 // and the game's heuristic, if it has one, then values where it stopped.
 func (s *search[P]) playout(n *node[P], plies int) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
 	if n.terminal {
@@ -613,7 +720,13 @@ func (s *search[P]) playout(n *node[P], plies int) (winner int, decided bool, hv
 		if len(legal) == 0 {
 			return 0, true, 0, 0, false
 		}
-		res, err := s.ops.play(pos, seat, s.pick(legal))
+		var sel Selection
+		if ws := s.ops.weigh(pos, seat, legal); ws != nil {
+			sel = legal[s.draw(ws)]
+		} else {
+			sel = s.pick(legal)
+		}
+		res, err := s.ops.play(pos, seat, sel)
 		if err != nil {
 			return 0, false, 0, 0, false
 		}

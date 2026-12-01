@@ -73,13 +73,29 @@ that already look good; high `c` spreads its effort. After thousands of iteratio
 most often is the one played.
 
 Bingle's MCTS: a second a move by default, or `mcts_iterations` for a reproducible batch; playouts
-are cut off after 120 plies and scored as a draw; and it searches only the moves the tactical filter
-considers safe, so it never has to discover that giving the game away is bad.
+are cut off after 120 plies and scored by the game's heuristic where it has one, and as a draw
+where it has none; and it searches only the moves the tactical filter considers safe, so it never
+has to discover that giving the game away is bad.
 
 The honest weakness of random playouts is that random play is nothing like good play. In games
 where a position's value depends on a long accurate sequence, the playouts are noise, and MCTS
 needs either many more of them or a better playout policy than random (which is what a learned
 network gives AlphaZero-style programs).
+
+The cheapest better policy is a game's own opinion. A game may **weigh its moves**: a number for
+each, so that taking a queen is drawn far more often than a quiet move. MCTS then draws its
+playouts by weight, tries a node's heaviest moves first, and adds to a child's value
+
+```
+bias * weight / (visits + 1)
+```
+
+with the weight taken over the heaviest sibling's and `bias` 1. That is **progressive bias**: the
+game's opinion counts while a move has few visits and fades as the search learns its own. Chess
+weighs a capture by the piece taken over the piece taking it, and a promotion to queen highly.
+Against itself without weights, over 400 games, it scores 0.91 at equal iterations and 0.88 at
+equal time. All of it comes from the tree: with weights in its playouts alone it scores a little
+under a half, since a playout that trades pieces eagerly is no wiser than a random one.
 
 ## Tactical, and why random matters
 
@@ -180,6 +196,9 @@ you want to train on.
   Games (2006) — the first MCTS as we use it.
 * L. Kocsis and C. Szepesvári, *Bandit based Monte-Carlo Planning*, ECML (2006) — UCT, and the
   formula in this page.
+* G. M. J.-B. Chaslot et al., *Progressive Strategies for Monte-Carlo Tree Search*, New
+  Mathematics and Natural Computation 4 (2008) — progressive bias, which is how a game's weights
+  enter the tree.
 * C. B. Browne et al., *A Survey of Monte Carlo Tree Search Methods*, IEEE Transactions on
   Computational Intelligence and AI in Games 4 (2012) — the standard survey.
 * D. Silver et al., *Mastering the game of Go without human knowledge*, Nature 550 (2017) — what

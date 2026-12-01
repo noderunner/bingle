@@ -6,7 +6,9 @@
 //   - "tactical": plays a move that wins immediately if there is one, avoids
 //     moves that hand the opponent an immediate win, otherwise random.
 //   - "mcts":     Monte-Carlo tree search (UCT) with random playouts, over
-//     the tactically safe moves, under a time budget.
+//     the tactically safe moves, under a time budget. A game that weighs
+//     its selections (state.Weigher) has its playouts drawn by weight and
+//     its tree lean towards the heavy ones.
 //
 // They exist so a human (or a model under training) can play a game alone,
 // and as baseline opponents for evaluating learned policies.
@@ -338,9 +340,28 @@ type MCTSOptions struct {
 	MaxPlayoutPlies int
 	// Exploration is the UCT constant (default 1.4).
 	Exploration float64
+	// Bias is how far the tree leans towards a game's heavier selections
+	// (state.Weigher) while they have few visits: progressive bias, added to
+	// a child's UCT value as Bias × its weight over its heaviest sibling's ÷
+	// (visits + 1). Default 1.
+	Bias float64
+	// Unweighed leaves a game's weights out of the playouts, the tree or
+	// both: a search to compare against.
+	Unweighed Weighing
 	// Seed makes the search reproducible when non-zero.
 	Seed int64
 }
+
+// Weighing is where MCTS uses a game's weights.
+type Weighing uint8
+
+const (
+	// WeighPlayouts draws a playout's selections by weight.
+	WeighPlayouts Weighing = 1 << iota
+	// WeighTree tries the heaviest selections of a node first and biases its
+	// choice of child towards them.
+	WeighTree
+)
 
 type mctsBot struct {
 	opts MCTSOptions
@@ -363,6 +384,9 @@ func NewMCTS(opts MCTSOptions) Bot {
 	if opts.Exploration <= 0 {
 		opts.Exploration = 1.4
 	}
+	if opts.Bias <= 0 {
+		opts.Bias = 1
+	}
 	return &mctsBot{opts: opts, rng: newRand(opts.Seed)}
 }
 
@@ -382,6 +406,12 @@ type mctsNode struct {
 	parent   *mctsNode
 	children []*mctsNode
 	untried  []state.Selection
+	// weighed is set when untried is in order of weight, the heaviest last,
+	// with weights its weights over the heaviest's. prior is this node's
+	// weight over its heaviest sibling's (0 when the tree is not weighed).
+	weighed  bool
+	weights  []float64
+	prior    float64
 	visits   int
 	score    float64 // from the perspective of the seat that moved INTO this node
 	mover    int     // the seat that made `move`
@@ -444,7 +474,9 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 		return Evaluation{Move: candidates[0], WinRate: 0.5, Alternatives: []Candidate{{Move: candidates[0], WinRate: 0.5}}}, nil
 	}
 
+	w := b.weighers(game)
 	root := &mctsNode{st: st, seat: seat, untried: append([]state.Selection(nil), candidates...), mover: -1}
+	w.order(game, root, rng)
 	deadline := time.Now().Add(b.opts.Budget)
 
 	for it := 0; ; it++ {
@@ -454,7 +486,7 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 		if it%4 == 0 && (time.Now().After(deadline) || ctx.Err() != nil) {
 			break
 		}
-		b.iterate(game, root, rng)
+		b.iterate(game, root, rng, w)
 	}
 
 	// One atomic add per search; see nodes.go.
@@ -480,7 +512,74 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	return ev, nil
 }
 
-func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand) {
+// weighers are the game's weights where the search uses them: nil where it
+// does not, or where the game has none.
+type weighers struct {
+	tree, playouts state.Weigher
+}
+
+func (b *mctsBot) weighers(game *catalog.CompiledGame) weighers {
+	w, ok := state.WeigherOf(game)
+	if !ok {
+		return weighers{}
+	}
+	var out weighers
+	if b.opts.Unweighed&WeighTree == 0 {
+		out.tree = w
+	}
+	if b.opts.Unweighed&WeighPlayouts == 0 {
+		out.playouts = w
+	}
+	return out
+}
+
+// order puts n's untried selections in order of weight for the tree, the
+// heaviest last and ties in an order rng draws, when the game weighs them.
+func (w weighers) order(game *catalog.CompiledGame, n *mctsNode, rng *rand.Rand) {
+	ws := state.Weights(w.tree, game, n.st, n.seat, n.untried)
+	if ws == nil {
+		return
+	}
+	idx := rng.Perm(len(ws))
+	sort.SliceStable(idx, func(i, j int) bool { return ws[idx[i]] < ws[idx[j]] })
+	sels := make([]state.Selection, len(idx))
+	for i, k := range idx {
+		sels[i] = n.untried[k]
+	}
+	n.untried, n.weighed = sels, true
+	n.weights = make([]float64, len(idx))
+	top := ws[idx[len(idx)-1]]
+	for i, k := range idx {
+		n.weights[i] = ws[k] / top
+	}
+}
+
+// pick draws one of moves for a playout: by weight where the game weighs
+// them, and otherwise uniformly.
+func (w weighers) pick(game *catalog.CompiledGame, st *state.BoardState, seat int, moves []state.Selection, rng *rand.Rand) state.Selection {
+	ws := state.Weights(w.playouts, game, st, seat, moves)
+	if ws == nil {
+		return moves[rng.Intn(len(moves))]
+	}
+	return moves[drawWeighted(ws, rng)]
+}
+
+// drawWeighted draws an index of ws with a chance in proportion to its weight.
+func drawWeighted(ws []float64, rng *rand.Rand) int {
+	var total float64
+	for _, x := range ws {
+		total += x
+	}
+	r := rng.Float64() * total
+	for i, x := range ws {
+		if r -= x; r < 0 {
+			return i
+		}
+	}
+	return len(ws) - 1
+}
+
+func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weighers) {
 	node := root
 
 	// Descent.
@@ -490,10 +589,18 @@ func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.
 
 	// Expansion.
 	if !node.terminal && len(node.untried) > 0 {
-		i := rng.Intn(len(node.untried))
-		mv := node.untried[i]
-		node.untried[i] = node.untried[len(node.untried)-1]
-		node.untried = node.untried[:len(node.untried)-1]
+		var mv state.Selection
+		prior := 0.0
+		if last := len(node.untried) - 1; node.weighed {
+			// The heaviest selection not yet tried.
+			mv, prior = node.untried[last], node.weights[last]
+			node.untried, node.weights = node.untried[:last], node.weights[:last]
+		} else {
+			i := rng.Intn(len(node.untried))
+			mv = node.untried[i]
+			node.untried[i] = node.untried[last]
+			node.untried = node.untried[:last]
+		}
 
 		res, err := state.Apply(game, node.st, node.seat, mv)
 		if err != nil {
@@ -507,19 +614,21 @@ func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.
 			mover:    node.seat,
 			terminal: res.GameEnded,
 			winner:   res.WinnerSeat,
+			prior:    prior,
 		}
 		if !child.terminal {
 			child.untried = state.GuidedMoves(game, child.st, child.seat, state.LegalSelections(game, child.st, child.seat))
 			if len(child.untried) == 0 {
 				child.terminal = true // stalemate: scored as a draw
 			}
+			w.order(game, child, rng)
 		}
 		node.children = append(node.children, child)
 		node = child
 	}
 
 	// Simulation.
-	winner, decided, hv, hvSeat, haveHV := b.playout(game, node, rng)
+	winner, decided, hv, hvSeat, haveHV := b.playout(game, node, rng, w)
 
 	// Backpropagation: score from the perspective of each node's mover.
 	for n := node; n != nil; n = n.parent {
@@ -554,6 +663,10 @@ func (b *mctsBot) selectChild(n *mctsNode) *mctsNode {
 	logN := logf(float64(n.visits))
 	for _, ch := range n.children {
 		val := ch.score/float64(ch.visits) + b.opts.Exploration*sqrtf(logN/float64(ch.visits))
+		if ch.prior > 0 {
+			// Progressive bias: the game's preference, fading with visits.
+			val += b.opts.Bias * ch.prior / float64(ch.visits+1)
+		}
 		if best == nil || val > bestVal {
 			best, bestVal = ch, val
 		}
@@ -562,9 +675,9 @@ func (b *mctsBot) selectChild(n *mctsNode) *mctsNode {
 }
 
 // playout plays random moves from node to the end of the game (or the ply
-// cap). winner is the winning seat, or -1 for a draw; decided is false when
-// the cap was hit.
-func (b *mctsBot) playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
+// cap), drawn by weight where the game weighs them. winner is the winning
+// seat, or -1 for a draw; decided is false when the cap was hit.
+func (b *mctsBot) playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weighers) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
 	if node.terminal {
 		if node.winner != nil {
 			return *node.winner, true, 0, 0, false
@@ -580,7 +693,7 @@ func (b *mctsBot) playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.
 		if len(moves) == 0 {
 			return -1, true, 0, 0, false
 		}
-		res, err := state.Apply(game, st, seat, moves[rng.Intn(len(moves))])
+		res, err := state.Apply(game, st, seat, w.pick(game, st, seat, moves, rng))
 		if err != nil {
 			return -1, false, 0, 0, false
 		}
