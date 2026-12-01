@@ -59,7 +59,7 @@ func TestWebChessVariants_ClicksOfTheirOwn(t *testing.T) {
 		"ext":   map[string]any{"turn": 1, "castling": "K", "fullmove": 20},
 	})
 	waitJS(t, ctx, "4 pieces", `document.querySelectorAll('#board .piece').length === 4`, 15*time.Second)
-	clickCellUntil(t, ctx, "g1", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	selectCell(t, ctx, "g1")
 	clickCellUntil(t, ctx, "h1", pieceOn("f1", "rook"), 10*time.Second)
 
 	// Alice: two boards of 64 squares, each in a frame of its own; the
@@ -67,7 +67,7 @@ func TestWebChessVariants_ClicksOfTheirOwn(t *testing.T) {
 	chessFrom(t, ctx, baseURL, "chess-alice", nil)
 	waitJS(t, ctx, "two boards", `document.querySelectorAll('#board .cell').length === 128`, 15*time.Second)
 	waitJS(t, ctx, "a frame for each", `document.querySelectorAll('#board-svg .board-frame').length === 2`, 5*time.Second)
-	clickCellUntil(t, ctx, "g1", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	selectCell(t, ctx, "g1")
 	clickCellUntil(t, ctx, "f3", pieceOn("n3", "knight"), 10*time.Second)
 
 	mu.Lock()
@@ -122,7 +122,7 @@ func TestWebChessVariants_FinalHarvest(t *testing.T) {
 	waitJS(t, ctx, "5 gravestones", `document.querySelectorAll('#board .piece').length === 5`, 15*time.Second)
 	clickCellUntil(t, ctx, "d4", pieceOn("d4", "reaper"), 10*time.Second)
 	waitJS(t, ctx, "both Reapers", `document.querySelectorAll('#board .piece').length === 7`, 15*time.Second)
-	clickCellUntil(t, ctx, "d4", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	selectCell(t, ctx, "d4")
 	clickCellUntil(t, ctx, "d5", pieceOn("d5", "reaper"), 10*time.Second)
 
 	mu.Lock()
