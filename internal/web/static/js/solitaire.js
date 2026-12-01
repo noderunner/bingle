@@ -1,8 +1,7 @@
-// The table of a game of patience (Klondike, Spider, FreeCell) and of Bowling
-// Solitaire. The cards come as the zones of any card game (view.table), and a move is
-// the two clicks the server lists: from-<pile>-<count> and to-<pile>, or the pins
-// (pin-<letter>) and then the ball (ball-<pile>). The page lays them out; the rules are
-// the server's, and a card can be picked up exactly when a move starts with it.
+// The table of a game of patience and of Bowling Solitaire. A move is the two clicks
+// the server lists: from-<pile>-<count> and to-<pile>, or the pins (pin-<letter>) and
+// then the ball (ball-<pile>). The rules are the server's: a card can be picked up
+// exactly when a move starts with it.
 
 import { h } from "./util.js";
 import { cardBack, cardFace, enableZoom, holdCardZoom } from "./cards.js";
@@ -12,15 +11,13 @@ import { t as tr } from "./i18n.js";
 
 const pinRows = ["abcd", "efg", "hi", "j"];
 
-/** The zones of the view by id. */
 function zonesOf(view) {
 	return new Map((view.table || []).map((z) => [z.id, z]));
 }
 
 /**
- * A card that says which color it counts as. A themed set's suits are not red and
- * black, and where colors are the rule a player has to be able to tell at a glance;
- * a set whose colors alternate as red and black do shows it already.
+ * Where colors are the rule, a themed set, whose suits are not red and black, has to
+ * say which color a card counts as (unless its colors alternate as those do).
  */
 function face(ctx, id) {
 	const node = cardFace(ctx.info, id);
@@ -35,7 +32,6 @@ function face(ctx, id) {
 
 // ---- patience ---------------------------------------------------------------
 
-/** What clicking a card (or its pile) does. */
 function clickPile(ctx, pile, count) {
 	const options = ctx.options();
 	const picked = ctx.picked();
@@ -54,14 +50,13 @@ function clickPile(ctx, pile, count) {
 	if (from && ctx.options().includes(from)) lift(ctx, from);
 }
 
-/** Picks up cards; if they can go to only one place, they go there at once. */
+/** Cards with only one place to go, go there at once. */
 function lift(ctx, from) {
 	ctx.onAction(from);
 	const next = ctx.options();
 	if (next.length === 1) ctx.onAction(next[0]);
 }
 
-/** A pile's top-level attributes: where a drop lands, and whether it is a target now. */
 function pileAttrs(ctx, pile, extra) {
 	const options = ctx.options();
 	const named = pile.replace(/^[fc]\d+$/, (m) => m[0]);
@@ -69,7 +64,6 @@ function pileAttrs(ctx, pile, extra) {
 	return { ...extra, class: `${extra.class || ""}${target ? " sol-target" : ""}`, "data-pile": pile };
 }
 
-/** One card of a pile, as a button when a move can start with it. */
 function cardIn(ctx, pile, c, count, attrs = {}) {
 	const node = c.id ? face(ctx, c.id) : cardBack(ctx.info);
 	if (!c.id) return h("span", { class: "sol-card", ...attrs }, node);
@@ -102,7 +96,7 @@ function pileTargetted(ctx, pile) {
 	return options.includes(`to-${pile}`) || options.includes(`to-${pile.replace(/^[fc]\d+$/, (m) => m[0])}`);
 }
 
-/** A pile drawn as one place: the waste, a foundation, a free cell. */
+/** For the waste, a foundation or a free cell. */
 function slot(ctx, pile, zone, placeholder, label) {
 	const cards = (zone && zone.cards) || [];
 	const top = cards.length ? cards[cards.length - 1] : null;
@@ -116,7 +110,6 @@ function slot(ctx, pile, zone, placeholder, label) {
 	return el;
 }
 
-/** The stock: clicking it draws, recycles or deals, whichever the game offers. */
 function stock(ctx, zone) {
 	const n = zone ? zone.count : 0;
 	const options = ctx.options();
@@ -129,7 +122,7 @@ function stock(ctx, zone) {
 	return h("button", { ...attrs, type: "button", "data-does": act, "aria-label": label, onclick: () => ctx.onAction(act) }, body, count);
 }
 
-/** The waste: the top card, and in a game of three the two under it, fanned. */
+/** In a game of three, the two under the top card are fanned. */
 function waste(ctx, zone) {
 	const cards = (zone && zone.cards) || [];
 	const shown = Math.min(cards.length, ctx.info.params && ctx.info.params.draw === 3 ? 3 : 1);
@@ -142,7 +135,6 @@ function waste(ctx, zone) {
 	return el;
 }
 
-/** A column: cards overlapped from the first to the top one. */
 function column(ctx, i, zone) {
 	const pile = `t${i}`;
 	const cards = (zone && zone.cards) || [];
@@ -191,10 +183,7 @@ function patience(ctx) {
 // True between the end of a drag and the click that follows it, which is not a click.
 let dragged = false;
 
-/**
- * Lets a card be dragged to where it should go. The cards on top of it come along; a
- * drop on a pile that takes them plays the move, and any other drop changes nothing.
- */
+/** The cards on top come along. A drop on a pile that does not take them changes nothing. */
 function startDrag(ctx, ev, from) {
 	if (ev.button) return;
 	const source = ev.currentTarget;
@@ -254,7 +243,7 @@ function startDrag(ctx, ev, from) {
 
 // ---- bowling ------------------------------------------------------------------
 
-// The pins chosen so far, and the position they were chosen in: a new position forgets them.
+// A new position forgets the chosen pins.
 const chosen = { pins: new Set(), key: "" };
 
 function positionKey(ctx) {
@@ -262,13 +251,13 @@ function positionKey(ctx) {
 	return `${ctx.room}/${b.frame}/${b.ball}/${(ctx.view.table || []).map((z) => z.count).join(",")}`;
 }
 
-/** The pins the tutorial's step wants, or null outside a tutorial. */
+/** Null outside a tutorial. */
 function tutorialPins(ctx) {
 	const steps = ctx.tutorialGestures();
 	return steps ? steps.filter((st) => String(st.value).startsWith("pin-")).map((st) => String(st.value).slice(4)) : null;
 }
 
-/** Throws a ball at the chosen pins: the steps go in the order the server lists them. */
+/** The steps go in the order the server lists them. */
 function throwBall(ctx, ball) {
 	const pins = [...chosen.pins].sort();
 	chosen.pins = new Set();
@@ -276,10 +265,7 @@ function throwBall(ctx, ball) {
 	ctx.onAction(`ball-${ball}`);
 }
 
-/**
- * The balls that can knock down exactly the chosen pins. The server lists every play,
- * first pin first, so each step of the way has to be on offer.
- */
+/** The server lists every play, first pin first, so each step of the way has to be on offer. */
 function ballsFor(ctx) {
 	const moves = ctx.playsList();
 	const want = [...chosen.pins].sort().join("+");
@@ -367,7 +353,7 @@ function bowling(ctx) {
 	);
 }
 
-/** The score sheet: ten frames, the marks of each ball and the running total. */
+/** Ten frames, with the marks of each ball and the running total. */
 function scoreSheet(b) {
 	const table = h("div", { class: "sol-sheet", id: "sol-sheet", role: "table", "aria-label": tr("sol.sheet") });
 	for (let i = 0; i < 10; i++) {
@@ -412,7 +398,6 @@ function measure(node) {
 	return out;
 }
 
-/** Notices a game won in front of the player, and shows it. */
 function watchForWin(ctx, node) {
 	const { view } = ctx;
 	if (!ctx.live || view.bowling || !view.total) return;
@@ -431,7 +416,7 @@ function watchForWin(ctx, node) {
 	}
 }
 
-/** The flights home of a won game: the cards not yet on a foundation, the low ranks first. */
+/** The cards not yet on a foundation, the low ranks first. */
 function flightsHome(ctx, node, before) {
 	const { view } = ctx;
 	const zones = zonesOf(view);
@@ -468,7 +453,7 @@ async function showWin(ctx, node, before) {
 	await celebrate(currentCardSet(ctx.info), solved);
 }
 
-/** The table of a game of patience, as cards.js's cardTable draws any other card game: {node, state}. */
+/** Returns {node, state}, as cards.js's cardTable does. */
 export function solitaireTable(ctx) {
 	const node = table(ctx);
 	enableZoom(node);
@@ -476,7 +461,7 @@ export function solitaireTable(ctx) {
 	return { node, state: new Map() };
 }
 
-/** A game in progress, to look at: the sample view of a game (state.Sampler), and nothing to click. */
+/** For a game's sample view (state.Sampler): nothing is clickable. */
 export function solitairePreview(info, view) {
 	const none = () => [];
 	const node = table({ info, view, room: "", options: none, picked: none, playsList: none, tutorialGestures: () => null });

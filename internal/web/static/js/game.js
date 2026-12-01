@@ -1,7 +1,4 @@
-// Game page controller: loads a room, keeps it live over a WebSocket, lets
-// the player build moves click by click (driven by the server's list of
-// legal moves), and offers history navigation, undo, resign, export and
-// turn notifications. See docs/ui.md for the interaction model.
+// The game page's controller. See docs/ui.md for the interaction model.
 
 import { FAIR_PLAY, ratingText } from "./ratings.js";
 import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding, gameDrawn } from "./util.js";
@@ -81,29 +78,26 @@ const pace = makeQueue({
 });
 if (window.bingleTest) Object.assign(window.bingleTest, { pace, shown: () => S.rows, taken: () => S.taken });
 
-/** The pace's gaps, or null where moves are shown as they come (docs/ui.md). */
 function paceGaps() {
 	const gaps = PACES[S.settings.movePace];
 	if (!gaps || document.hidden || S.tut || !isLive() || inAnalysis() || !S.info || !S.game) return null;
-	// A game for one seat, a game against oneself, and a table of bots alone (a bot match,
-	// which the server paces itself).
+	// A game for one seat, a game against oneself, and a table of bots alone (which the
+	// server paces itself).
 	if (S.info.seats.length < 2 || S.mine.length > 1) return null;
 	const seats = S.game.seats || [];
 	if (seats.length && seats.every((s) => s.bot)) return null;
 	return gaps;
 }
 
-/** A game whose clock does not wait for the board: a time per move, a game clock, or real time. */
 function isTimed() {
 	return !!S.game && (S.game.move_time_seconds > 0 || !!S.game.clock || !!S.game.real_time);
 }
 
-/** Whether this page draws its seat's own view of a game with secrets, read apart from the event. */
 function ownView() {
 	return isRuleset() && !!S.me.seat && !!S.me.name;
 }
 
-/** Shows every move still waiting, and resolves once it is shown. */
+/** Resolves once every move still waiting is shown. */
 function catchUp() {
 	return pace.flush();
 }
@@ -116,13 +110,9 @@ let confirmTimer = null;
 let mapFit = null; // the observer that keeps what is above and below a map as wide as the map
 let mapOverlay = null; // a card laid over the map (a unit's), put back each time the map is drawn
 
-// ---------------------------------------------------------------------------
-// Boot
-// ---------------------------------------------------------------------------
-
 async function boot() {
 	initOptions();
-	// The games going, a way to join one and the profile; the title and the icon of the tab are this game's.
+	// The title and the icon of the tab are this game's.
 	installTopbar({ manageTitle: false });
 	try {
 		S.game = await api.game(code);
@@ -174,13 +164,11 @@ async function boot() {
 	window.setInterval(checkInSync, SYNC_CHECK_MS);
 }
 
-/** How often, and after how long a silence, a page waiting on another seat checks it has missed nothing. */
 const SYNC_CHECK_MS = 20000;
 
 /**
- * A page waiting on another seat asks the server, after a silence, whether the game
- * moved on without it: a burst of bot moves can outrun the page, and then it waits
- * on a seat that has long since played. One small request, only while waiting.
+ * A burst of bot moves can outrun the page, which then waits on a seat that has long
+ * since played: after a silence it asks whether the game moved on without it.
  */
 async function checkInSync() {
 	if (!S.game || S.game.status !== "active" || !isLive() || inAnalysis() || S.busy || isMyImpulse()) return;
@@ -199,9 +187,8 @@ async function checkInSync() {
 }
 
 function resolveIdentity() {
-	// The seat the server says is this browser's (its guest's or account's),
-	// when this browser has no name of its own for the game: a phone that
-	// adopted the guest key of the laptop that took the seat.
+	// The seat the server says is this browser's, for when the browser has no name for
+	// the game: a phone that adopted the guest key of the laptop that took the seat.
 	const yours = (S.game.seats || []).find((s) => s.yours && !s.bot);
 	const name = nameFor(code) || (yours ? yours.name : null);
 	S.me = { name: null, seat: 0 };
@@ -212,16 +199,15 @@ function resolveIdentity() {
 	const lower = name.toLowerCase();
 	const seats = S.game.seats || [];
 	let seat = seats.find((s) => s.name && s.name.toLowerCase() === lower);
-	// A name is not a seat: one that an account or a guest holds is this browser's
-	// only when the server says so. A browser that remembers the name of a seat
-	// held elsewhere watches, as anybody does (the server refuses its moves anyway).
+	// A name is not a seat: one that an account or a guest holds is this browser's only
+	// when the server says so.
 	if (seat && (seat.handle || seat.guest) && !seat.yours) {
 		S.notYours = seat.name;
 		seat = null;
 	}
 	if (seat) {
 		// The seats played besides one's own in a game against oneself are named
-		// after their player: "Alice · Black Goat".
+		// after their player: "Alice · White".
 		S.mine = seats
 			.filter((s) => s.name && (s.seat === seat.seat || (s.name.toLowerCase().startsWith(lower + " · ") && (s.yours || !(s.handle || s.guest)))))
 			.map((s) => ({ seat: s.seat, name: s.name }));
@@ -243,7 +229,6 @@ function resolveIdentity() {
 	}
 }
 
-/** Several seats are mine: `me` is the one to move (else the one I last was). */
 function syncMe() {
 	if (S.mine.length < 2 || !S.game) return;
 	const onMove = isActive() ? S.mine.find((m) => m.seat === S.game.impulse_seat) : null;
@@ -251,7 +236,6 @@ function syncMe() {
 	S.me = { name: cur.name, seat: cur.seat };
 }
 
-/** Whether the seat is played from this browser. */
 function isMine(seat) {
 	return S.mine.some((m) => m.seat === seat);
 }
@@ -292,8 +276,8 @@ async function loadPosition() {
 	S.game.end_detail = st.end_detail;
 	S.viewCache.clear();
 	if (S.viewSeq !== null && S.viewSeq >= S.moves.length) S.viewSeq = null;
-	// What this load shows does not wait to be shown again. What came after it, while it
-	// was read, is shown now if it follows on; anything else is dropped (an undo's).
+	// What this load shows does not wait to be shown again. What came while it was read
+	// is shown now if it follows on; anything else is dropped (an undo's).
 	S.taken = S.rows;
 	S.takenPly = S.game.ply;
 	const after = pace.drop((item) => item.seq > S.rows);
@@ -322,21 +306,20 @@ async function refreshGame() {
 	await loadPosition();
 }
 
-/** Actions that stay a click even when nothing else is left: those of a panel, and those the game's page script names (Cthulhu Wars' Done, which confirms a Move). */
+/** Actions that stay a click even when nothing else is left to choose. */
 function manualActions() {
 	const rv = rulesetView() || {};
 	return [...(rv.panel_actions || []), ...(page().manualActions ? page().manualActions(rv) : [])];
 }
 
-/** Where the builder's gestures were made: the same position loaded again keeps them. */
+/** The same position loaded again keeps the builder's gestures. */
 function builderSpot() {
 	return `${S.rows}:${S.game.impulse_seat}:${pendingSelections().length}`;
 }
 
 /**
- * Loads the options of the position. The ones shown stay until the new ones
- * come, since nothing is drawn in between: a gesture made meanwhile on the same
- * position stands, and one made on a position since left goes.
+ * The options shown stay until the new ones come, since nothing is drawn in between: a
+ * gesture made meanwhile on the same position stands, and one on a position since left goes.
  */
 async function loadLegal() {
 	S.passAsked = false;
@@ -357,7 +340,6 @@ async function loadLegal() {
 	resetBuilder(kept);
 }
 
-/** A new builder over S.legal, with the gestures `kept` made again while they are still offered. */
 function resetBuilder(kept = []) {
 	MoveBuilder.manual = manualActions();
 	S.builder = new MoveBuilder(S.legal);
@@ -372,14 +354,11 @@ function resetBuilder(kept = []) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// The pending move (ADR 0114): the selections of this impulse made so far. They
-// stay in the page, which shows the position after them, until they end the
-// impulse; then the move goes to the server whole, in one call. Back takes
-// selections off it without asking anyone. A game for one seat may stop after
-// any selection, and a tutorial's script counts them, so those send each
-// selection as it is made.
-// ---------------------------------------------------------------------------
+// The pending move (ADR 0114): the selections of this impulse made so far. They stay
+// in the page, which shows the position after them, until they end the impulse; then
+// the move goes to the server whole. Back takes selections off it without asking the
+// server. A game for one seat may stop after any selection, and a tutorial's script
+// counts them, so those send each selection as it is made.
 
 const SELECTION_SEPARATOR = "; ";
 
@@ -395,12 +374,11 @@ function pendingNotation(groups) {
 	return groups.flat().join(SELECTION_SEPARATOR);
 }
 
-/** The selections of the pending move, one notation each. */
 function pendingSelections() {
 	return S.pending ? S.pending.groups.flat() : [];
 }
 
-/** Holds groups as the pending move, at the position the selections query answered with. */
+/** `view` is the selections query's answer at this position. */
 function holdPending(groups, ply, view) {
 	S.pending = { ply, groups, state: view.state, legal: view.options || [] };
 	S.state = S.pending.state;
@@ -421,9 +399,8 @@ function dropPending() {
 }
 
 /**
- * Puts the pending move back over the position just loaded, if it was made at
- * this ply; one kept from before a reload is asked about again. False when
- * there is none.
+ * Puts back the pending move if it was made at this ply; one kept from before a reload
+ * is asked about again. False when there is none.
  */
 async function resumePending() {
 	if (!wholeImpulses()) return false;
@@ -451,10 +428,7 @@ async function resumePending() {
 	return false;
 }
 
-/**
- * Plays selections: onto the pending move, which is sent once they end the
- * impulse, or one call each where the game takes them one at a time.
- */
+/** Adds to the pending move, sent once they end the impulse, or sends one call each. */
 async function playSelections(notations) {
 	const oneByOne = !wholeImpulses();
 	let sent = 0;
@@ -492,7 +466,7 @@ async function playSelections(notations) {
 	}
 }
 
-/** Back past the last selection of the pending move, which the server never had. */
+/** The server never had the pending move. */
 async function backSelection() {
 	const { ply, groups } = S.pending;
 	const rest = groups.slice(0, -1);
@@ -515,16 +489,11 @@ async function backSelection() {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Derived state
-// ---------------------------------------------------------------------------
-
 function noteServerTime(iso) {
 	const t = Date.parse(iso || "");
 	if (!Number.isNaN(t)) S.skewMs = t - Date.now();
 }
 
-/** Milliseconds left on the current turn's clock, or null when untimed. */
 function msLeft() {
 	const g = S.game;
 	if (!g || g.status !== "active" || !g.impulse_deadline) return null;
@@ -548,16 +517,12 @@ function formatClock(ms) {
 let clockTimer = null;
 let expiryRefreshed = false;
 
-/** The game clock of this game (a chess clock), or null without one. */
 function gameClock() {
 	const c = S.game && S.game.clock;
 	return c && Array.isArray(c.seats) && c.seats.length ? c : null;
 }
 
-/**
- * Milliseconds left on a seat's own clock: the seat whose clock is running
- * counts down to the turn's deadline, the others hold what they had.
- */
+/** The seat whose clock runs counts down to the turn's deadline; the others hold what they had. */
 function seatMsLeft(seat) {
 	const c = gameClock();
 	if (!c) return null;
@@ -611,13 +576,12 @@ function isMyImpulse() {
 	return isActive() && S.me.seat !== 0 && S.game.impulse_seat === S.me.seat;
 }
 
-/** Whether the board is a map of areas, which has one way up and no board theme. */
+/** A map of areas has one way up and no board theme. */
 function isAreaMap() {
 	return !!S.info && !!S.info.board && S.info.board.style === "areas";
 }
 
 const ask = (name, fallback) => (...args) => (page()[name] ? page()[name](...args) : fallback);
-// A counter's pictogram is the game's when it draws one, else every game's.
 const statIcon = (kind, label, px) => (page().statIcon && gameDrawn(page().statIcon(kind, label, px))) || plainStatIcon(kind, label, px);
 const spellMark = ask("spellMark", null);
 const enterBlock = ask("enterBlock", null);
@@ -625,14 +589,13 @@ const bookRequirements = ask("bookRequirements", []);
 const abilitiesBlock = ask("abilitiesBlock", null);
 const unitText = ask("unitText", null);
 const neutralTip = ask("neutralTip", null);
-// A unit that holds a place (Cthulhu Wars' unit on a Gate) is its type with a
-// prefix the game's notation gives it, which its page script names.
+// A unit that holds a place is its type with a prefix the game's notation gives it,
+// which its page script names.
 const heldPrefix = () => page().heldPrefix || "";
 const isHeld = (piece) => !!heldPrefix() && String(piece).startsWith(heldPrefix());
 const heldPiece = (type) => heldPrefix() + type;
 const hasEmergence = ask("hasEmergence", false);
 
-/** The seat the board accepts clicks for right now, or 0. */
 function actingSeat() {
 	if (tutorialLookingBack()) return 0;
 	if (inAnalysis()) {
@@ -647,22 +610,19 @@ function seatLabel(seat) {
 	return d ? d.label : tr("game.seat_n", { n: seat });
 }
 
-/** The CSS gradient of a seat of two colors, or null. `stop` writes each color's paint. */
+/** `stop` writes each color's paint. */
 function seatGradient(seat, stop = (paint) => paint) {
 	const blend = (seatDef(seat) || {}).blend;
 	return blend && blend.length === 2 ? `linear-gradient(90deg, ${stop(colorPaint(blend[0]))}, ${stop(colorPaint(blend[1]))})` : null;
 }
 
-/** A seat's name in its colors. Mixed with the text color, so that yellow or black can be read on any theme. */
+/** Mixed with the text color, so that yellow or black can be read on any theme. */
 function seatWord(seat) {
 	const gradient = seatGradient(seat, (paint) => `color-mix(in srgb, ${paint} 72%, var(--text))`);
 	return h("span", { class: "seat-word", style: gradient ? `background-image: ${gradient}` : null }, seatLabel(seat));
 }
 
-/**
- * Text with the names of the seats of two colors drawn in them: a line of the log, the result of the game.
- * The players' names are marked as theirs, which no language translates.
- */
+/** The players' names are marked as theirs, which no language translates. */
 function withSeatWords(text) {
 	const seats = S.info.seats.filter((s) => seatGradient(s.seat));
 	const people = [...new Set((S.game.seats || []).map((s) => s.name).filter(Boolean))].sort((a, b) => b.length - a.length);
@@ -678,7 +638,7 @@ function withSeatWords(text) {
 		});
 }
 
-/** Who held the seat at move seq: a bot's seat was somebody's until it took over. */
+/** A seat a bot took over was somebody's until then. */
 function seatNameAt(seat, seq) {
 	const was = (seatInfo(seat) || {}).replaced;
 	return was && seq && seq <= was.move_seq ? was.name : seatName(seat);
@@ -722,9 +682,8 @@ function currentCells() {
 }
 
 /**
- * The board while a move is half made: once the player has chosen where a piece goes and
- * what is left is where it aims (an Amazon's arrow), the piece stands where it went, so
- * the shot is chosen from there. Only a declared game's: a ruleset's aim may mean
+ * While a declared game's move is half made and only its aim is left (an Amazon's
+ * arrow), the piece stands where it went. Not for a ruleset, whose aim may mean
  * something else.
  */
 function movedSoFar(cells) {
@@ -740,7 +699,7 @@ function movedSoFar(cells) {
 	return { ...cells, [from]: stack, [to]: [...(cells[to] || []), piece] };
 }
 
-/** The board with the units of the queue lifted off it: they are in the impulse card now. */
+/** Queued units are shown in the impulse card instead of on the board. */
 function withoutQueued(cells) {
 	const color = colorOf(S.game.impulse_seat);
 	const out = { ...cells };
@@ -753,7 +712,6 @@ function withoutQueued(cells) {
 	return out;
 }
 
-/** Who stands on each Gate, without a unit that is in the queue. */
 function shownHolders() {
 	const holders = (rulesetView() || {}).holders || null;
 	const q = S.moveQueue;
@@ -814,33 +772,26 @@ function scores() {
 	});
 }
 
-// ---------------------------------------------------------------------------
-// Ruleset games (Courtfall): their rules are written in Go and a turn is a
-// sequence of small decisions. The server derives a view of every position —
-// terrain tints, unit badges, scoreboards, the pending decision and the dice
-// on the table — and sends it as state.ext.view. An install pack's rules
-// publish one too (ADR 0147), which the page reads the same way, though it
-// draws a pack's game otherwise as it draws a declared one.
-// ---------------------------------------------------------------------------
+// Ruleset games: the server derives a view of every position and sends it as
+// state.ext.view. An install pack's rules publish one too (ADR 0147); the page
+// otherwise draws a pack's game as a declared one.
 
-/** A game with one seat: there is no turn to hand on, so a move never waits for Submit. */
+/** With one seat there is no turn to hand on, so a move never waits for Submit. */
 function playingAlone() {
 	return !!S.info && S.info.seats.length === 1;
 }
 
-/** The position's view (ext.view): a ruleset's or an install pack's, or null. */
 function rulesetView() {
 	const st = currentState();
 	return (st && st.ext && st.ext.view) || null;
 }
 
-/** A seat's part of the position's view (ext.view.seats), for its strip. */
 function seatView(seat) {
 	const view = rulesetView();
 	return (view && view.seats && view.seats[String(seat)]) || null;
 }
 
-/** The cells a declared game's end-of-turn effects tint, which the server works out (ADR 0116). */
+/** The server works these out (ADR 0116). */
 function declaredTints() {
 	if (isRuleset()) return null;
 	const st = currentState();
@@ -853,29 +804,21 @@ function rulesetEvents() {
 	return (st && st.ext && st.ext.events) || [];
 }
 
-/** Moves of ruleset games are small decisions: they go in without a preview. */
 /**
- * Whether the finished move waits for Submit. A move stands once it is played, so
- * one that cannot be taken back is looked at first (the player can turn this off).
- * In a game whose turn has several steps the server says which those are; a
- * tutorial's script has already said what to play.
- */
-/**
- * Whether an impulse may be several selections: a ruleset's, or a declared game
- * with a turn of several (ADR 0115), which offers done. Its selections are
- * built into a pending move until the server says the impulse is complete.
+ * A ruleset's impulses may be several selections, as may those of a declared game that
+ * offers done (ADR 0115). They are built into a pending move until the server says the
+ * impulse is complete.
  */
 function severalSelections() {
 	return isRuleset() || (S.info.actions || []).some((a) => a.id === "done");
 }
 
-/** What the pieces to place are called: the last word their names share ("Red stone", "Blue stone": stone). */
+/** The last word the piece names share ("Red stone", "Blue stone": stone). */
 function pieceNoun() {
 	const words = (S.info.pieces || []).map((p) => (p.label || "").trim().split(/\s+/).pop().toLowerCase());
 	return words.length && words.every((w) => w && w === words[0]) ? words[0] : tr("game.piece");
 }
 
-/** The word on the buttons of the pieces to place: a ruleset's, or the place action's label. */
 function pieceWord() {
 	const rv = rulesetView();
 	if (rv) return rv.piece_action || "";
@@ -884,6 +827,11 @@ function pieceWord() {
 	return place ? place.label : "";
 }
 
+/**
+ * Whether the finished move waits for Submit. A move stands once played, so one that
+ * cannot be taken back is looked at first (the player can turn this off). Where a turn
+ * has several steps the server says which those are.
+ */
 function needsConfirm() {
 	if (!S.settings.confirm || S.tut || playingAlone()) return false;
 	if (!severalSelections()) return true;
@@ -895,17 +843,12 @@ function actionDef(id) {
 	return (S.info.actions || []).find((a) => a.id === id) || null;
 }
 
-/** What a count selection means, from the action chosen just before it. */
 function countLabel(b) {
 	const labels = S.info.count_labels || {};
 	const last = [...b.gestures].reverse().find((st) => st.kind === "action");
 	if (last && labels[last.value]) return labels[last.value];
 	return isRuleset() ? labels[""] || tr("game.choose") : tr("game.pick_up");
 }
-
-// ---------------------------------------------------------------------------
-// Actions
-// ---------------------------------------------------------------------------
 
 function afterBuilderChange() {
 	MoveBuilder.manual = manualActions();
@@ -934,7 +877,7 @@ function afterBuilderChange() {
 	if (done && needsConfirm()) requestPreview(done.notation);
 }
 
-/** A button says what it does, so pressing it is the decision: End turn is a Submit. */
+/** Pressing a button is the decision: End turn is a Submit. */
 function clickedAButton(b) {
 	const manual = b.manualGestures();
 	return manual.length > 0 && manual[manual.length - 1].kind === "action";
@@ -963,7 +906,7 @@ async function askIfFinal(notation) {
 	showPreview(notation, view);
 }
 
-/** The board after a whole move, as the selections query sends it: absent where it could show a roll or a draw. */
+/** The selections query sends no state where it could show a roll or a draw. */
 function showPreview(notation, view) {
 	if (view && view.complete && view.state) S.preview = { notation, cells: view.state.cells };
 	render();
@@ -993,10 +936,8 @@ function onCell(pos, ev) {
 	// A tutorial takes only the selection its step points at.
 	if (S.tut && !tutorialAllows("pos", pos)) return;
 	if (!b.nextPositions().has(pos)) {
-		// Quick placement: an empty square clicked with nothing selected
-		// places a piece straight away. No modifier uses the piece used last
-		// (else the game's first), Shift the second kind, Ctrl/Alt the third.
-		// Where the pieces are buttons with a word (Blooms' stones), a piece is chosen first.
+		// Quick placement: an empty square clicked with nothing selected places a piece
+		// at once. Where the pieces are buttons with a word, one is chosen first.
 		const kinds = isRuleset() || pieceWord() ? null : b.quickPlacements().get(pos);
 		if (!kinds || !kinds.length) return;
 		let pick;
@@ -1024,7 +965,7 @@ function choosePiece(piece) {
 	afterBuilderChange();
 }
 
-/** Whether a Pass would give up something the seat still has to spend: the game asks first, as an impulse of its own. */
+/** The game asks before a Pass gives up something the seat still has to spend. */
 function passCostsPower(id) {
 	return id === "pass" && !inAnalysis() && !S.tut && !!seatGlyph(actingSeat()) && powerOf(actingSeat()) > 0;
 }
@@ -1052,16 +993,11 @@ function chooseCount(n) {
 	afterBuilderChange();
 }
 
-// ---- tokens on area maps ------------------------------------------------------
-// Units are drawn as tokens; clicking one stands for the piece (and area)
-// steps of the move being built: the origin of a move, the unit that retreats
-// or takes a result, the one that is sacrificed.
-
-// The game's page script names the actions a click on a token may go through
-// (`tokenActions.through`: an action whose next step is the unit), and those
-// that name only the area of the unit they work on (`tokenActions.inArea`:
-// action -> unit type), which a click on that kind of unit chooses there when
-// nothing else claims it.
+// Tokens on area maps: clicking one stands for the piece (and area) steps of the move
+// being built. The game's page script names the actions such a click may go through
+// (`tokenActions.through`: an action whose next step is the unit) and those that name
+// only the unit's area (`tokenActions.inArea`: action -> unit type), which a click on
+// that kind of unit chooses there when nothing else claims it.
 const tokenActions = () => page().tokenActions || {};
 
 function trialBuilder(b, extra) {
@@ -1070,7 +1006,7 @@ function trialBuilder(b, extra) {
 	return t;
 }
 
-/** The steps a click on a token of `piece` in area `pos` stands for, or null. */
+/** Null when a click on this token stands for no steps. */
 function tokenSteps(b, pos, piece) {
 	const queue = [[]];
 	for (let guard = 0; queue.length && guard < 40; guard++) {
@@ -1099,15 +1035,13 @@ function tokenSteps(b, pos, piece) {
 	return null;
 }
 
-// ---- the queue of a group move ------------------------------------------------
-// In a game whose page script has a groupMove, units are gathered here, from any
-// areas, and sent together when the player clicks their destination: one
-// selection for each, which the rules judge as they do any other. Nothing
-// reaches the server until then. The page script reads the game's notation and
-// view: which selections move a unit, what each costs, how many units of a kind
-// may go, and what a group pays together.
+// The queue of a group move, in a game whose page script has a groupMove: units are
+// gathered from any areas and sent when their destination is clicked, one selection
+// each. Nothing reaches the server until then. The page script reads the game's
+// notation and view: which selections move a unit, what each costs, how many units of
+// a kind may go, and what a group pays together.
 
-/** The moves of units on offer: {piece, from, to, cost, notation}. */
+/** Each is {piece, from, to, cost, notation}. */
 function queueMoves() {
 	const gm = groupMove();
 	const rv = rulesetView() || {};
@@ -1120,26 +1054,22 @@ function queueMoves() {
 	return out;
 }
 
-/** What one unit's step costs. */
 const stepCost = (mv) => mv.cost;
 
-/** The areas the units of the queue leave. */
 function queueOrigins() {
 	return S.moveQueue ? [...new Set(queuedUnits().map((u) => u.from))] : [];
 }
 
-/** The least a unit can cost from where it stands: its destination may be dearer or free. */
+/** The cheapest, as the destination is not known yet. */
 function unitCost(moves, piece, from) {
 	const costs = moves.filter((m) => m.piece === piece && m.from === from).map(stepCost);
 	return costs.length ? Math.min(...costs) : null;
 }
 
-/** The running cost of the queue, before its destination is known. */
 function queueCost(moves = queueMoves()) {
 	return queuedUnits().reduce((sum, u) => sum + (unitCost(moves, u.piece, u.from) || 0), 0);
 }
 
-/** A seat's counter in the view, by id: {id, label, value}. */
 function counterOf(seat, id) {
 	const counters = ((((rulesetView() || {}).seats || {})[String(seat)] || {}).counters || []);
 	return counters.find((c) => c.id === id) || { id, label: id, value: 0 };
@@ -1149,14 +1079,9 @@ function powerOf(seat) {
 	return counterOf(seat, "power").value;
 }
 
-/** What the seat on impulse has to pay for a group move with: the counter its page script names. */
 const groupPurse = () => counterOf(S.game.impulse_seat, groupMove().counter);
 
-/**
- * The areas every unit of the queue can reach and the player can pay to send them to.
- * The units may stand in different areas (a group gathers them from wherever they are);
- * each moves once. `extra` is a {from, piece} to try with them.
- */
+/** The areas every queued unit can reach and the seat can pay to send them to. `extra` is a {from, piece} to try with them. */
 function queueDestinations(extra = null) {
 	const moves = queueMoves();
 	const units = S.moveQueue ? queuedUnits() : [];
@@ -1167,14 +1092,13 @@ function queueDestinations(extra = null) {
 	for (const to of places) {
 		const steps = units.map((u) => moves.find((m) => m.piece === u.piece && m.from === u.from && m.to === to));
 		if (steps.includes(undefined)) continue;
-		// What the units pay together is the game's to say, and whether they may go together at all.
+		// Whether the units may go together at all is the game's to say, as is the price.
 		const total = groupMove().total(steps);
 		if (total !== null && total <= groupPurse().value) out.add(to);
 	}
 	return out;
 }
 
-/** Whether a click on this token adds its unit to the queue. */
 function queueTakes(pos, piece) {
 	if (S.busy || activeBuilder().manualGestures().length) return false;
 	const moves = queueMoves();
@@ -1183,7 +1107,7 @@ function queueTakes(pos, piece) {
 	const q = S.moveQueue;
 	if (S.tut && !tutorialWantsUnit(pos, piece)) return false;
 	if (!q) return cost <= groupPurse().value;
-	// A unit from any area joins, as long as some area is still in reach of them all.
+	// Units may come from different areas, as long as some area is still in reach of them all.
 	const have = q.units.get(queueKey(pos, piece)) || 0;
 	const room = groupMove().room(rulesetView() || {}, piece, pos);
 	if (have >= room || queueCost(moves) + cost > groupPurse().value) return false;
@@ -1207,7 +1131,7 @@ function removeFromQueue(key) {
 	render();
 }
 
-/** Sends the queue to its destination, the units beside a Gate before the one on it. */
+/** The units beside a Gate go before the one on it. */
 async function sendMoveQueue(to) {
 	const moves = queueMoves();
 	const units = queuedUnits().sort((a, b) => Number(isHeld(a.piece)) - Number(isHeld(b.piece)));
@@ -1221,11 +1145,11 @@ async function sendMoveQueue(to) {
 		return;
 	}
 	S.moveQueue = null;
-	// Every unit of the queue is one selection, and they come back together.
+	// One selection per unit, taken back together.
 	await playSelections(notations);
 }
 
-/** The units on their way and what they cost: a click on a unit takes it out again. */
+/** A click on a unit here takes it out of the queue. */
 function moveQueueDisplay() {
 	const q = S.moveQueue;
 	const seat = S.game.impulse_seat;
@@ -1256,8 +1180,8 @@ function tokenOk(pos, piece, color) {
 	if (color === mine && queueMoves().length && (S.moveQueue || queueTakes(pos, piece))) return queueTakes(pos, piece);
 	if (S.moveQueue) return false;
 	if (color !== mine) {
-		// Another faction's unit may only be chosen when the rules say so
-		// (Hastur's Vengeance); never when we have the same kind here.
+		// Another seat's unit may be chosen only when the rules say so, and never
+		// when we have the same kind here.
 		const stack = currentCells()[pos] || [];
 		if (stack.some((pc) => pc.piece === piece && pc.color === mine)) return false;
 	}
@@ -1267,12 +1191,10 @@ function tokenOk(pos, piece, color) {
 	return path !== null;
 }
 
-/** The unit type of a piece value, without the prefix of a unit that holds a place. */
 function plainPiece(piece) {
 	return isHeld(piece) ? String(piece).slice(heldPrefix().length) : piece;
 }
 
-/** A piece value's name and icon shape; a piece that holds a place is named so, in the game's words when its page script has them. */
 function pieceLook(piece) {
 	const onGate = isHeld(piece);
 	const def = S.info.pieces.find((p) => p.type === plainPiece(piece));
@@ -1281,10 +1203,7 @@ function pieceLook(piece) {
 	return { label: held, shape: def ? def.shape : "disc", color: def ? def.color : "", onGate };
 }
 
-/**
- * The corner of the map farthest from a clicked unit, where its card is laid over the map:
- * "nw", "ne", "sw" or "se". A click on a unit in the north-west puts the card in the south-east.
- */
+/** A unit's card is laid over the corner farthest from the click: "nw", "ne", "sw" or "se". */
 function farCorner(ev) {
 	const board = document.getElementById("board");
 	const tok = ev && ev.target && ev.target.getBoundingClientRect ? ev.target : null;
@@ -1297,7 +1216,7 @@ function farCorner(ev) {
 }
 
 function onToken(pos, piece, color, ev) {
-	// The unit on a Gate is its own token, and shows the card of its kind.
+	// A unit that holds a place shows the card of its kind.
 	const kind = plainPiece(piece);
 	const onGate = kind !== piece;
 	const same = !!S.unitInfo && S.unitInfo.pos === pos && S.unitInfo.piece === kind && S.unitInfo.color === color && !!S.unitInfo.onGate === onGate;
@@ -1377,18 +1296,17 @@ async function submitMove() {
 	await playSelections([mv.notation]);
 }
 
-// settle re-reads everything after our own action; WebSocket events for the
-// same change are harmless because they are applied idempotently.
+// WebSocket events for our own action's change are harmless: they are applied idempotently.
 async function settle() {
 	await refreshGame();
 	notifyIfMyImpulse(false);
 }
 
 /**
- * After a move made in this page: the replies of bots that answered at once came as events
- * before the answer, and wait their turn to be shown. So the game is read for its clocks,
- * seats and deadline only, and the position is left to them. If they fall short of where the
- * server is, they are waited for a moment, then the game is loaded as settle() does.
+ * The replies of bots that answered at once came as events before the answer to our
+ * move, and wait their turn to be shown. So only clocks, seats and deadline are read
+ * here. If the events fall short of the server, they are waited for a moment before
+ * the game is loaded as settle() does.
  */
 async function settleOwnMove() {
 	if (!paceGaps()) return settle();
@@ -1402,12 +1320,11 @@ async function settleOwnMove() {
 	notifyIfMyImpulse(false);
 }
 
-/** Takes back the last step of the turn being played, which the server has. */
 async function backStep() {
 	S.busy = true;
 	render();
 	try {
-		// The units of one destination went together, and come back together.
+		// Selections sent together come back together.
 		const group = S.moveGroup && S.moveGroup.seq === S.moves.length ? S.moveGroup.count : 1;
 		S.moveGroup = null;
 		for (let i = 0; i < group; i++) await api.undo(code, S.me.name);
@@ -1484,7 +1401,6 @@ function slowTurnBanner() {
 	);
 }
 
-/** The deadline for a first move in a real-time tournament's game, for whoever it is on. */
 function firstMoveBanner() {
 	const first = S.game.real_time && S.game.real_time.first_move;
 	if (!first || !isMine(first.seat) || !isLive()) return null;
@@ -1492,7 +1408,6 @@ function firstMoveBanner() {
 	return h("div", { class: "notice attention", id: "first-move" }, tr("game.first_move_by", { time: by }));
 }
 
-/** The next game of a real-time tournament has started, and its clock with it. */
 function nextGameBanner() {
 	if (!S.nextGame) return null;
 	return h("div", { class: "notice attention", id: "next-game" }, h("span", {}, tr("game.next_started") + " "), h("a", { class: "button primary", href: `/game/${encodeURIComponent(S.nextGame)}` }, tr("game.go_to_it")));
@@ -1506,7 +1421,6 @@ function showNextGame(room) {
 	if (place) place.before(nextGameBanner());
 }
 
-/** Other people at the table who show as connected, not counting the seat's own player. */
 function connectedOthers(seat) {
 	const person = (name) => name.split(" · ")[0].toLowerCase();
 	const target = person(seatName(seat) || "");
@@ -1517,7 +1431,7 @@ function connectedOthers(seat) {
 	return people.size;
 }
 
-/** Whether this viewer can open a vote to replace the player at seat (the server has the last word). */
+/** The server has the last word. */
 function canVoteKick(seat) {
 	const g = S.game;
 	const si = seatInfo(seat);
@@ -1527,7 +1441,7 @@ function canVoteKick(seat) {
 	return connectedOthers(seat) >= 2;
 }
 
-/** The votes open to replace a player. Always there, so that a vote can be painted in without a re-render. */
+/** Always there, so that a vote can be painted in without a re-render. */
 function kickVoteBanner() {
 	const votes = (S.game.real_time && S.game.real_time.kick_votes) || [];
 	const box = h("div", { id: "kick-vote", hidden: !votes.length || S.game.status !== "active" || !isLive() });
@@ -1608,15 +1522,13 @@ function drawOfferBanner() {
 	);
 }
 
-// positionKey identifies the position a hint was asked for, so a stale hint
-// disappears as soon as the position on screen changes.
+// A hint for another position than the one on screen disappears.
 function positionKey() {
 	const a = S.analysis;
 	return [S.moves.length, S.viewSeq, a ? `${a.base}:${a.moves.join(",")}` : ""].join("|");
 }
 
-// canHint: hints are only offered where they cannot be used against a person
-// (see the server's rule): every other seat is a bot, or the game is over.
+// As the server rules it: hints only where they cannot be used against a person.
 function canHint() {
 	if (!S.me.seat || !S.me.name) return false;
 	if (S.game.status === "waiting") return false;
@@ -1704,12 +1616,11 @@ function hintSquares() {
 }
 
 /**
- * How many moves at the end of the list are selections of an impulse not yet
- * over: they count only once it is (ADR 0114), so the move list leaves them
- * out. Only a tutorial, which sends each selection as it is made, or a game
- * stored before moves were sent whole, has any. In a game for one seat they are
- * the moves since the last one that showed a card, which Back takes back one at
- * a time.
+ * How many moves at the end of the list are selections of an impulse not yet over,
+ * which the move list leaves out until it is (ADR 0114). Only a tutorial, which sends
+ * each selection as it is made, or a game stored before moves were sent whole has any.
+ * In a game for one seat they are the moves since the last one that showed a card,
+ * which Back takes back one at a time.
  */
 function openSteps() {
 	if (!isActive()) return 0;
@@ -1736,14 +1647,10 @@ function openSteps() {
 	return n === auto ? 0 : n;
 }
 
-/** A move of a game for one seat that can still be taken back (POST …/undo). */
+/** Games for one seat only (POST …/undo). */
 function canUndo() {
 	return playingAlone() && !tutorialLookingBack() && !!S.me.seat && S.game.impulse_seat === S.me.seat && openSteps() > 0;
 }
-
-// ---------------------------------------------------------------------------
-// History navigation
-// ---------------------------------------------------------------------------
 
 function setHash(seq) {
 	try {
@@ -1817,7 +1724,7 @@ async function analyzeHere() {
 	return startAnalysis();
 }
 
-/** Goes to a move of the history, with Next under the player's hand. */
+/** Leaves the focus on Next. */
 async function jumpToMove(seq) {
 	stopAutoplay();
 	S.railTab = "history";
@@ -1832,10 +1739,6 @@ function stepHistory(delta) {
 	const next = Math.min(total, Math.max(0, cur + delta));
 	viewMove(next >= total ? null : next);
 }
-
-// ---------------------------------------------------------------------------
-// Live updates
-// ---------------------------------------------------------------------------
 
 function connect() {
 	if (wsStopped) return;
@@ -1889,10 +1792,7 @@ function updateConn() {
 	}
 }
 
-/**
- * Adds a selection that was played (a move event) to the move list: to the move
- * of its ply, which then tells all of them, or as a new move (ADR 0114).
- */
+/** A move event holds one selection: it joins the move of its ply, or starts one (ADR 0114). */
 function addSelection(sel) {
 	S.rows++;
 	const last = S.moves[S.moves.length - 1];
@@ -1905,9 +1805,8 @@ function addSelection(sel) {
 }
 
 /**
- * A move event as it comes. Some of it is the server's latest, whatever the
- * board shows: the clocks, the turn's deadline, the server's time. The rest is a
- * position to show (showMove), when the pace says (game-pace.js).
+ * The clocks, deadline and server time are applied at once, whatever the board shows;
+ * the position waits for the pace (showMove).
  */
 async function receiveMove(d) {
 	if (d.seq <= S.taken && S.state) return; // already taken (our own move's echo)
@@ -1924,9 +1823,9 @@ async function receiveMove(d) {
 	S.game.draw_offer_seat = null; // any move withdraws an offer
 	if (S.game.real_time) S.game.real_time.wait = null; // and a move restarts the wait
 	noteServerTime(d.server_time);
-	// The broadcast position is the public one: a player's own secrets (the values of
-	// hidden tokens) come from their own view, read as the move arrives, of the position
-	// after it. A selection inside an impulse is read live when shown (`at_ply` counts impulses).
+	// The broadcast position is the public one: a player's own secrets come from their
+	// own view of the position after the move, read as it arrives. A selection inside an
+	// impulse is read live when shown (`at_ply` counts impulses).
 	const item = { ...d };
 	if (ownView() && d.ends_impulse) item.own = api.state(code, d.ply, S.me.name).catch(() => null);
 	// The player's own move is shown at once, with whatever waits ahead of it.
@@ -1934,7 +1833,6 @@ async function receiveMove(d) {
 	await pace.push(item, { now: own });
 }
 
-/** Shows the position a group of move events brought: the board, the log, the impulse card, the result. */
 async function showMove(group, { last, current }) {
 	if (group[0].seq !== S.rows + 1) return; // a load has shown it already
 	for (const d of group) {
@@ -2006,7 +1904,7 @@ async function showMove(group, { last, current }) {
 async function onEvent(env) {
 	if (!env || !S.info) return;
 	S.lastHeard = Date.now();
-	// The voice chat's own events (who is in the call, and the messages for our seat).
+	// Voice chat's events (who is in the call, and the messages for our seat).
 	if (voiceEvent(env, code)) return;
 	if (env.type === "move") {
 		await receiveMove(env.data || {});
@@ -2065,10 +1963,6 @@ async function onEvent(env) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Notifications
-// ---------------------------------------------------------------------------
-
 let lastNotifiedSeq = -1;
 
 function notifyIfMyImpulse(fromEvent) {
@@ -2091,9 +1985,9 @@ document.addEventListener("visibilitychange", () => {
 	if (document.hidden) catchUp();
 });
 
-// While moves wait, a click on the board or the cards, or a key outside a text field, shows
-// them all, and does nothing else: a square chosen on a position about to change could mean
-// another selection on the next.
+// While moves wait, a click on the board or the cards, or a key outside a text field,
+// only shows them all: a square chosen on a position about to change could mean another
+// selection on the next.
 function showTheRest(ev) {
 	if (!pace.waiting()) return;
 	if (ev.type === "keydown") {
@@ -2109,17 +2003,13 @@ function showTheRest(ev) {
 document.addEventListener("click", showTheRest, true);
 document.addEventListener("keydown", showTheRest, true);
 
-// ---------------------------------------------------------------------------
-// Stack inspector: hovering (or focusing) a square spells out what is on it,
-// which matters for stacks whose lower pieces are hidden.
-// ---------------------------------------------------------------------------
+// The stack inspector spells out what is on a square, since lower pieces are hidden.
 
 function onHover(pos) {
 	S.inspect = pos;
 	updateInspector();
 }
 
-/** The display name of a position (areas are named; squares are not). */
 function areaName(id) {
 	const a = ((S.info.board && S.info.board.areas) || []).find((x) => x.id === id);
 	return a ? a.name : id;
@@ -2152,7 +2042,7 @@ function updateInspector() {
 	if (el) el.textContent = inspectorText();
 }
 
-/** The board theme in force: the player's choice, unless this game does not offer it. */
+/** A choice this game does not offer is not applied. */
 function boardTheme() {
 	const want = S.settings.board || "wood";
 	if (themeById(want) && !themesFor(S.info).length) return "wood";
@@ -2165,10 +2055,6 @@ function applyTheme() {
 	document.documentElement.dataset.ambient = S.settings.animate !== false ? "on" : "off";
 	document.documentElement.style.setProperty("--tile-scale", String(S.settings.tileScale || 1));
 }
-
-// ---------------------------------------------------------------------------
-// Rendering
-// ---------------------------------------------------------------------------
 
 function render() {
 	mapOverlay = null;
@@ -2250,12 +2136,10 @@ function render() {
 }
 
 
-// ---- the fitted layout --------------------------------------------------------------------
-//
-// The page is exactly as tall as the window and never scrolls: the play area fills the
-// space on the left and the cards beside it scroll on their own (ADR 0092).
+// The fitted layout: the page is exactly as tall as the window and never scrolls; the
+// play area fills the left and the cards beside it scroll on their own (ADR 0092).
 
-/** So must a board too big for its room: the player's part of it stays in view. */
+/** A board too big for its room scrolls, and must keep the player's place in it. */
 function rememberBoardScroll() {
 	const b = document.getElementById("board");
 	if (b && (b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)) S.boardScroll = { left: b.scrollLeft, top: b.scrollTop };
@@ -2267,12 +2151,10 @@ function rememberRailScroll() {
 	if (rail) S.railScroll = rail.scrollTop;
 }
 
-/** Whether the game waits for a seat just now, in the position being looked at. */
 function onImpulse() {
 	return isLive() && !inAnalysis() && isActive() && !tutorialLookingBack() && !tutorialShown();
 }
 
-/** The name of the seat on impulse. Somebody playing several seats needs to be told which. */
 function impulseTitle() {
 	const seat = S.game.impulse_seat;
 	const name = seatName(seat);
@@ -2280,7 +2162,6 @@ function impulseTitle() {
 	return S.mine.length > 1 ? `${name} (${seatLabel(seat)})` : name;
 }
 
-/** The heading of an impulse: the seat's name, in a faction's color and with its glyph where it has them. */
 function impulseHeading() {
 	const seat = S.game.impulse_seat;
 	const glyph = seatGlyph(seat);
@@ -2290,13 +2171,12 @@ function impulseHeading() {
 	return h("h3", { id: "impulse-title", class: "impulse-seat", style: `color: ${seatInk(seat)}`, translate: own }, glyph, impulseTitle());
 }
 
-/** What a highlighted place is called on this board. */
 function cellWord() {
 	const { style, kind } = S.info.board;
 	return style === "areas" ? "area" : style === "points" ? "point" : kind === "hex" ? "hex" : "square";
 }
 
-/** "Place a stone.": a game whose every move places the one piece it has (a pass or a swap aside). */
+/** For a game whose every move places the one piece it has (a pass or a swap aside). */
 function placeOnlyImpulse() {
 	const acts = (S.info.actions || []).filter((a) => a.type !== "pass" && a.type !== "swap");
 	if (!acts.length || acts.some((a) => a.type !== "place")) return null;
@@ -2307,7 +2187,6 @@ function placeOnlyImpulse() {
 	return tr(/^[aeiou]/.test(name) ? "game.place_an" : "game.place_a", { piece: name });
 }
 
-/** "Place a stone or move a stack.": a game with no words of its own says what its actions are. */
 function genericImpulse() {
 	const placing = placeOnlyImpulse();
 	if (placing) return placing;
@@ -2317,7 +2196,6 @@ function genericImpulse() {
 	return tr("game.actions_or", { actions: text });
 }
 
-/** What the player is asked once they have made a choice of their own in a game with its rules in Go. */
 function rulesetStepImpulse(b, rv) {
 	const opts = b.options();
 	if (!opts.length) return needsConfirm() ? tr("game.check_preview") : tr("game.submitting");
@@ -2337,7 +2215,6 @@ function rulesetStepImpulse(b, rv) {
 	return def && def.label ? tr("game.action_choice", { action: def.label, choice: choice.charAt(0).toLocaleLowerCase(lang) + choice.slice(1) }) : choice;
 }
 
-/** What the player on impulse in a game on the generic engine is asked just now. */
 function genericActingImpulse(b) {
 	const opts = b.options();
 	const hasPiece = opts.some((o) => o.kind === "piece");
@@ -2369,9 +2246,9 @@ function genericActingImpulse(b) {
 }
 
 /**
- * What the seat on impulse is asked to choose. Everyone is shown the same words, from the
- * position. A choice the player has made and not sent is a step of their own, which is
- * their next impulse: only their browser knows of it, so only they see it (ADR 0099).
+ * What the seat on impulse is asked to choose. Everyone is shown the same words, from
+ * the position. A choice made and not sent is a further step, which only the choosing
+ * browser knows of, so only it shows it (ADR 0099).
  */
 function impulseText() {
 	const rv = rulesetView();
@@ -2389,17 +2266,15 @@ function impulseText() {
 }
 
 /**
- * The impulse card: whose impulse it is as the title and what they are asked to choose
- * under it, for everyone, then what the player can do about it. `note` is what the bar says
- * on other pages when it has something to tell or a button to press: a result, history,
- * analysis, a wait.
+ * `note` is what the bar says on other pages when it has something to tell or a button
+ * to press: a result, history, analysis, a wait.
  */
 function impulseCard(note, choices = []) {
 	// Not actingSeat(): that lapses while a step is being sent, and the card would jump.
 	const acting = inAnalysis() ? !!actingSeat() : isLive() && isMyImpulse() && !tutorialLookingBack();
 	const bar = moveBar();
 	const g = S.game;
-	// The note says it already: "Browsing history" under "Viewing the position after move 3".
+	// The note may say it already.
 	if (note && !inAnalysis()) bar.querySelector(":scope > .hint")?.remove();
 	const impulse = onImpulse();
 	const text = bar.textContent.trim();
@@ -2424,10 +2299,9 @@ function impulseCard(note, choices = []) {
 }
 
 /**
- * A map short of height is drawn narrower than its column, in the middle of it:
- * the round bar above it and the cards under it are then as wide as the map is
- * drawn (--map-width on the wrap), so their edges are the map's. --map-height is
- * the height it is drawn at, for a card laid over one of its corners.
+ * A map short of height is drawn narrower than its column. The round bar above and the
+ * cards under it are made as wide as it is drawn (--map-width), so their edges meet.
+ * --map-height is for a card laid over one of its corners.
  */
 function fitToMap(wrap, boardHost, aspect) {
 	if (mapFit) mapFit.disconnect();
@@ -2456,9 +2330,8 @@ function renderFitted(seats, bottomSeat, seatStack) {
 	wrap.append(boardHost);
 	for (const panel of cardPanels()) wrap.append(panel);
 	wrap.append(h("div", { class: "inspector small muted", id: "inspector", "aria-live": "off" }, inspectorText()));
-	// A map leaves height under it, and what happens on the map is best read next to it: the battle
-	// under it, at its left edge. The card of the unit last clicked is laid over the map, in the
-	// corner farthest from the unit.
+	// A map leaves height under it, where the battle is shown. The card of the unit last
+	// clicked is laid over the map.
 	let unitCard = null;
 	if (areas) {
 		const under = h("div", { class: "map-under", id: "map-under" });
@@ -2471,7 +2344,7 @@ function renderFitted(seats, bottomSeat, seatStack) {
 			// A click on the card is not a click on the map.
 			unitCard.addEventListener("click", (ev) => ev.stopPropagation());
 		}
-		// A click on the map that is not on a unit closes the unit's card (a unit's click stops at the unit).
+		// A click elsewhere on the map closes the unit's card (a unit's click stops at the unit).
 		boardHost.addEventListener("click", closeUnitInfo);
 	}
 	const main = h("div", { class: "board-column" }, wrap);
@@ -2544,9 +2417,8 @@ function renderFitted(seats, bottomSeat, seatStack) {
 }
 
 /**
- * The supply card under the players' card, for a game whose look draws regions there
- * (game-supply.js): while the player is making a move, a row it may start from is a click
- * on that region's cell.
+ * For a game whose look draws supply regions (game-supply.js): during a move, a row it
+ * may start from is clickable on that region's cell.
  */
 function supplyPanel() {
 	// What a ruleset's view says its supply holds (a bag) is rows of the card too.
@@ -2561,7 +2433,7 @@ function supplyPanel() {
 	return supplyCard(S.info, currentCells(), { offered, chosen, held, choose: (pos) => onCell(pos) });
 }
 
-/** The tabs of the column of cards, and their panes: all stay on the page, so a message typed there is kept. */
+/** All panes stay on the page, so a message typed in one is kept. */
 function railTabs(panes) {
 	const saved = S.railTab || store.get("bingle.railTab", panes[0].id);
 	const current = panes.some((p) => p.id === saved) ? saved : panes[0].id;
@@ -2596,13 +2468,10 @@ function railTabs(panes) {
 	return out;
 }
 
-// ---- the phone layout --------------------------------------------------------------------
-//
-// One full-screen view at a time under a slim top bar, swiped between like the
-// pages of an app: the map, the actions, the round, each seat's card, the log
-// and the chat. The same pieces as the desktop page, laid out differently.
+// The phone layout: the same pieces as the desktop page, as full-screen views swiped
+// between under a slim top bar.
 
-/** Takes the ids off a copy of a piece of page (it appears twice, the ids must stay unique). */
+/** For a piece of page that appears twice. */
 function withoutIds(el) {
 	if (!el) return el;
 	el.removeAttribute("id");
@@ -2610,7 +2479,6 @@ function withoutIds(el) {
 	return el;
 }
 
-/** Remembers how far each view was scrolled: the page is rebuilt on every move. */
 function rememberMobileScroll() {
 	const pages = document.querySelectorAll("#m-track .m-page");
 	if (!pages.length) return;
@@ -2618,7 +2486,7 @@ function rememberMobileScroll() {
 	for (const p of pages) S.mScroll[p.dataset.page] = p.scrollTop;
 }
 
-/** Whether the player can see the chat now: its card stays on the page while another tab or view is up. */
+/** The chat's card stays on the page while another tab or view is up. */
 function chatOnScreen() {
 	if (document.hidden) return false;
 	// A phone on its side shows the map alone.
@@ -2627,7 +2495,7 @@ function chatOnScreen() {
 	return !pane || !pane.hidden;
 }
 
-/** The chat badge and the "your turn" mark of the bottom bar, kept current without a redraw. */
+/** Without a redraw. */
 function paintMobileBadges() {
 	const railBadge = document.getElementById("rail-chat-unread");
 	if (railBadge) {
@@ -2659,8 +2527,7 @@ function renderMobile(seats, bottomSeat) {
 		return;
 	}
 
-	// Held upright, the phone has the cards, and the map is a turn of the wrist away.
-	// Everything about acting, in large controls, under what asks for attention.
+	// Upright, the phone has the cards; the map is on its side.
 	const actions = h("div", { class: "m-stack" }, statusBar());
 	if (S.tut) actions.append(tutorialCard());
 	for (const banner of [kickVoteBanner(), slowTurnBanner(), nextGameBanner(), firstMoveBanner(), drawOfferBanner(), hintBanner()]) if (banner) actions.append(banner);
@@ -2726,7 +2593,7 @@ function renderMobile(seats, bottomSeat) {
 	buzzOnMyImpulse(myImpulse);
 }
 
-/** On its side, the phone is all map: to tap areas, move units, pinch and drag. */
+/** A phone on its side is all map. */
 function renderMobileMap(myImpulse) {
 	document.body.classList.add("m-landscape");
 	const boardHost = h("div", { id: "board" });
@@ -2751,17 +2618,12 @@ function mobileHintOnce() {
 	toast(tr("game.phone_hint"));
 }
 
-/** A turn that has just come to the player buzzes the phone, once. */
 function buzzOnMyImpulse(myImpulse) {
 	if (!myImpulse || S.mBuzzed === S.moves.length) return;
 	S.mBuzzed = S.moves.length;
 	if (navigator.vibrate && document.visibilityState === "visible") navigator.vibrate(60);
 }
 
-/**
- * The phone layout of a card game: the play (the trick and your hand), the board
- * of terms, the players, the moves and the chat, one view each.
- */
 function renderMobileCards(seats, bottomSeat) {
 	document.body.classList.add("m-mode");
 	const myImpulse = isLive() && S.game.status === "active" && isMyImpulse();
@@ -2825,15 +2687,14 @@ function renderMobileCards(seats, bottomSeat) {
 	}
 	if (S.mPage === "chat") chatSeen();
 	paintMobileBadges();
-	// A turn that has just come to the player buzzes the phone, once.
+	// Buzz once as the turn comes.
 	if (myImpulse && S.mBuzzed !== S.moves.length) {
 		S.mBuzzed = S.moves.length;
 		if (navigator.vibrate && document.visibilityState === "visible") navigator.vibrate(60);
 	}
 }
 
-// ghostPiece describes the piece a click on an empty square would place (a
-// translucent preview on hover), or null when clicks do not place pieces.
+// The translucent preview on hover, or null when clicks do not place pieces.
 function ghostPiece() {
 	if (!actingSeat()) return null;
 	const b = activeBuilder();
@@ -2852,16 +2713,11 @@ function ghostPiece() {
 	return def ? { shape: def.shape, color: def.color || placementColor() } : null;
 }
 
-/** The game waits for its players: its lobby is on screen, not the board. */
 function inLobby() {
 	return !!S.game && S.game.status === "waiting" && isLive() && !inAnalysis() && (S.game.lobby || S.info.seats.length > 2);
 }
 
-/**
- * The factions an open seat can be given in the lobby, from the setup options
- * of the game this one was made from (none for a game whose seats have no
- * faction to choose).
- */
+/** From the setup options of the game this one was made from; none where seats have no faction to choose. */
 async function loadFactions() {
 	S.factions = [];
 	try {
@@ -2875,13 +2731,12 @@ async function loadFactions() {
 	render();
 }
 
-/** The factions this table may choose from: those chosen at setup, when more were chosen than there are seats. */
+/** Narrowed when more factions were chosen at setup than there are seats. */
 function tableFactions() {
 	const pool = (S.info.params && S.info.params.faction_pool) || [];
 	return pool.length ? (S.factions || []).filter((c) => pool.includes(c.id)) : S.factions || [];
 }
 
-/** What the lobby card draws from, and what its buttons do. */
 function lobbyContext() {
 	const done = async (fn) => {
 		if (S.lobbyBusy) return;
@@ -2977,10 +2832,9 @@ function drawBoard(host) {
 	const acting = actingSeat();
 	const interactive = acting !== 0;
 	const b = activeBuilder();
-	// On an area map its game draws (Cthulhu Wars'), units are picked by
-	// clicking their tokens: the areas they stand in are not themselves
-	// targets until a choice is under way. A map drawn without the game's
-	// script has no tokens to click, and its areas are targets at once.
+	// On an area map its game draws, units are picked by clicking their tokens: areas
+	// are not targets until a choice is under way. Without the game's script there are
+	// no tokens, and areas are targets at once.
 	const tokensFirst = S.info.board.style === "areas" && !!(S.info.page && S.info.page.renderAreaMap) && b.gestures.length === 0;
 	let targets = S.moveQueue && interactive ? queueDestinations() : interactive && !tokensFirst ? b.nextPositions() : new Set();
 	// In a tutorial only the square the step points at can be clicked.
@@ -3121,9 +2975,8 @@ function statusBar() {
 	return bar;
 }
 
-// A game of patience is dealt from a seed (ADR 0136). It is shown once the game
-// is over, since it says where every face-down card lies, or from the start of
-// a deal the player chose; a click copies it, to type into a new game's Deal.
+// A game of patience's seed (ADR 0136) says where every face-down card lies, so it is
+// shown once the game is over, or from the start of a deal the player chose.
 function seedBadge(g) {
 	const title = g.start_chosen
 		? tr("game.seed_chosen")
@@ -3149,7 +3002,6 @@ function seedBadge(g) {
 	);
 }
 
-/** Deals the same cards again, in a new game of the same variant. */
 function replayDealButton(g) {
 	return h(
 		"button",
@@ -3175,9 +3027,8 @@ function rematchControl() {
 	// No new game can be made of a withdrawn game: the others of its family are offered.
 	const withdrawn = !!S.info.withdrawn;
 	if (S.me.seat && opp && !withdrawn) {
-		// A game from a custom position (a puzzle, "play from here") is
-		// replayed from that position on the same side; otherwise it is the
-		// same bot with the other side of the board.
+		// A game from a custom position is replayed from it on the same side;
+		// otherwise the bot gets the other side of the board.
 		const custom = !!S.game.start_state && !isRuleset();
 		return h(
 			"button",
@@ -3213,7 +3064,6 @@ function rematchControl() {
 	return h("a", { class: "button primary", id: "new-game", href: `/?game=${encodeURIComponent(next)}` }, tr("game.new_game"));
 }
 
-/** The page of a game this server no longer offers: who played, how it ended, the moves. */
 function retiredRecord() {
 	const g = S.game;
 	const seats = g.seats || [];
@@ -3302,12 +3152,7 @@ function resultMessage() {
 	return tr("end.won", { who, how, detail });
 }
 
-// ---- connected / disconnected ---------------------------------------------------------------
-
-/**
- * The picture of a player, in the color of the seat, when the game's page
- * script draws one (info.page.seatIcon: Nyet!'s animals); null otherwise.
- */
+/** Null unless the game's page script draws one. */
 function seatPicture(seat, px) {
 	const draw = S.info && S.info.page && S.info.page.seatIcon;
 	if (!draw) return null;
@@ -3315,7 +3160,7 @@ function seatPicture(seat, px) {
 	return gameDrawn(draw(label, { color: paintWord(colorOf(seat)), size: px, title: label }));
 }
 
-/** The same for a player named by label, as the captions under the trick's cards do. */
+/** As the captions under the trick's cards name players. */
 function seatPictureByLabel(label, px) {
 	const si = (S.info.seats || []).find((x) => x.label === label);
 	return si ? seatPicture(si.seat, px) : null;
@@ -3332,10 +3177,7 @@ function seatDisconnected(seat) {
 	return !!seatName(seat) && !(si && si.bot) && !S.connected.has(seat);
 }
 
-/**
- * Paints who is connected onto the seat strips, in place: a connection coming and
- * going must not re-render the page, which would close a card the viewer is reading.
- */
+/** In place: a re-render would close a card the viewer is reading. */
 function paintConnections() {
 	for (const strip of document.querySelectorAll(".seat-strip[data-seat]")) {
 		const off = seatDisconnected(Number(strip.dataset.seat));
@@ -3347,25 +3189,22 @@ function paintConnections() {
 	}
 }
 
-/** The colored box beside a player's name, or the player's picture when the game draws one. */
 function seatSwatch(seat, color) {
 	const picture = seatPicture(seat, 30);
 	if (picture) return h("span", { class: "seat-icon" }, picture);
 	return keyOf(seat, color);
 }
 
-/** The key beside a seat's name: a swatch in the viewer's paint of each color the seat plays (ADR 0154). */
+/** A swatch in the viewer's paint of each color the seat plays (ADR 0154). */
 function keyOf(seat, color = colorOf(seat), opts) {
 	return seatKey(seatDef(seat) || { seat, color }, S.info, opts);
 }
 
-/** The glyph of a seat's faction, in a game whose factions have them: it says what the name would. */
 function seatGlyph(seat) {
 	const glyph = S.info.page && S.info.page.seatGlyph;
 	return glyph ? gameDrawn(glyph(seatLabel(seat))) : null;
 }
 
-/** The direction of play, beside the first player's name. */
 function firstPlayerMark(seat) {
 	const rv = rulesetView();
 	if (!rv || rv.first !== seat || !rv.dir) return null;
@@ -3373,10 +3212,7 @@ function firstPlayerMark(seat) {
 	return h("span", { class: "first-mark", id: "first-mark", title: word, "aria-label": word }, rv.dir < 0 ? "↺" : "↻");
 }
 
-/**
- * A detail of a seat in a ruleset's view, which describes itself by its kind (ADR 0172): a seat is
- * shown by its key and label. A kind the page does not know is left out, so a new kind breaks nothing.
- */
+/** A seat detail of a ruleset's view (ADR 0172). An unknown kind is left out, so a new one breaks nothing. */
 function seatDetail(d) {
 	if (!d || !d.label) return null;
 	if (d.kind === "seat" && seatDef(d.seat)) {
@@ -3386,7 +3222,7 @@ function seatDetail(d) {
 	return null;
 }
 
-/** A seat's color for words: mixed with the text color, so that it can be read on any theme. */
+/** Mixed with the text color, so that it can be read on any theme. */
 function seatInk(seat) {
 	return `color-mix(in srgb, ${colorPaint(colorOf(seat))} 72%, var(--text))`;
 }
@@ -3475,21 +3311,21 @@ function seatStrip(seat) {
 			const term = (S.info.display && S.info.display.terms && S.info.display.terms[sv.court]) || "";
 			head.append(h("span", { class: "court-tag", title: term, "data-court": sv.court }, sv.court_label || sv.court));
 		}
-		// The numbers stay together: the group wraps as a whole.
+		// The numbers wrap as a group.
 		const stats = h("span", { class: "seat-stats" });
 		head.append(stats);
 		for (const c of sv.counters || []) {
-			// A counter of a color is that color's piece and its count.
+			// A counter of a color is shown as that color's piece and a count.
 			const ofColor = colorCounter(S.info, c);
 			if (ofColor) {
 				stats.append(ofColor);
 				continue;
 			}
-			// A counter may say what its value is made of.
+			// c.note may say what the value is made of.
 			const title = tr(c.max ? "game.counter_title_max" : "game.counter_title", { label: c.label, value: c.value, max: c.max }) + (c.note ? " (" + c.note + ")" : "");
 			const icon = statIcon(c.id, c.label, 15);
 			if (icon) {
-				// A counter with a pictogram shows it in place of its name.
+				// The pictogram stands in for the name.
 				stats.append(h("span", { class: "score counter stat", title, "data-counter": c.id, "aria-label": title }, icon, h("strong", {}, String(c.value))));
 				continue;
 			}
@@ -3539,10 +3375,7 @@ const unitInfoCard = (...args) => (seatCardsView().unitInfoCard ? seatCardsView(
 const unitTip = (...args) => (seatCardsView().unitTip ? seatCardsView().unitTip(...args) : null);
 
 
-/**
- * The email notifications section of the options window: only for the person
- * in a seat, and only when the server can send mail. Built once per seat.
- */
+/** Only for a seated person on a server that can send mail. Built once per seat. */
 let notifyBuiltFor = "";
 function updateNotify() {
 	if (!optionsWin) return;
@@ -3562,10 +3395,7 @@ function updateNotify() {
 	applyProfileDefault({ code, name: S.me.name });
 }
 
-/** A seat's details under a heading each, as the game's view gives them. */
-
-
-/** The triangle under a card in summary. One card is open at a time, across the seats and the neutral items. */
+/** One card is open at a time, across the seats and the neutral items. */
 function expandToggle(key, label) {
 	const open = S.expanded === key;
 	return h(
@@ -3588,7 +3418,6 @@ function expandToggle(key, label) {
 	);
 }
 
-/** Seats in table order starting at `first`, wrapping round (clockwise). */
 function seatsFrom(first) {
 	const all = S.info.seats.map((x) => x.seat);
 	const i = Math.max(0, all.indexOf(first));
@@ -3603,10 +3432,6 @@ function cardOrder(first) {
 }
 
 
-/**
- * The panels of a card game (a board of choices, the card table), drawn from
- * the view's table and grid; empty for other games.
- */
 function cardPanels() {
 	const v = rulesetView();
 	if (!v || !S.info.cards || !v.table) return [];
@@ -3618,12 +3443,10 @@ function cardPanels() {
 	return [table.node];
 }
 
-/** The table of a card game: a game of patience lays its cards out its own way. */
 function drawCardTable(ctx) {
 	return ctx.view.solitaire ? solitaireTable(ctx) : cardTable(ctx);
 }
 
-/** What the card table and the board of terms need to draw this position and to act on it. */
 function cardContext(v) {
 	const b = actingSeat() ? activeBuilder() : null;
 	const actions = new Set(b ? b.nextActions() : []);
@@ -3642,7 +3465,7 @@ function cardContext(v) {
 		playable: (tid) => actions.has(`card-${tid}`),
 		onCard: (tid) => chooseAction(`card-${tid}`),
 		onAction: (id) => chooseAction(id),
-		// A game of patience chooses in two clicks, and works out the second itself.
+		// For a game of patience, which chooses in two clicks and works out the second itself.
 		options: () => (actingSeat() ? activeBuilder().nextActions() : []),
 		cancelMove: () => {
 			if (!actingSeat()) return;
@@ -3660,16 +3483,10 @@ function cardContext(v) {
 	};
 }
 
-/** The board of terms of a card game with its round number. */
 function termsBoard(v, ctx) {
 	return h("div", { class: "ct-grid-wrap", id: "terms-board" }, h("div", { class: "ct-round small muted" }, tr("game.round_of", { round: v.round, rounds: v.rounds })), choiceGrid(v.grid, ctx));
 }
 
-/**
- * What a game's own view gives the player to choose from beside the actions,
- * drawn by its page script (info.page.choicePanel: Onitama's move cards); null
- * for the other games.
- */
 function cardsPanel() {
 	const draw = page().choicePanel;
 	return draw ? gameDrawn(draw(viewContext())) : null;
@@ -3690,7 +3507,6 @@ const replayBattleAt = (seq) => (battleView().replayAt ? battleView().replayAt(s
 const emergedUnit = (line) => (battleView().emergedUnit ? battleView().emergedUnit(line) : null);
 const emergesBadge = (unit, e) => battleView().emergesBadge(unit, e);
 
-/** The parts of this page a game's own view needs (see battleView). */
 function viewContext() {
 	return { S, abilitiesBlock, actingSeat, actionCost, activeBuilder, areaName, bookRequirements, chooseAction, closeUnitInfo, code, colorOf, currentCells, displayName, drawBoard, enterBlock, expandToggle, inAnalysis, isLive, isMyImpulse, isRuleset, latestLog, neutralTip, onToken, pendingSelections, pieceLook, rulesetView, seatGlyph, seatInk, seatLabel, seatName, spellMark, statIcon, tokenOk, unitCardFor, unitText, unitTip };
 }
@@ -3839,9 +3655,8 @@ function moveBar() {
 			}
 			// The game's page script may say more on a button (what it is worth just now).
 			if (page().actionLabel) label = page().actionLabel(id, label, rv, acting);
-			// An action that brings a unit onto the board has a button of its own
-			// when the page script says which ({kind, type}): its icon, and what
-			// it costs just now; the details are in the card that opens on hover.
+			// An action the page script says brings a unit on ({kind, type}) has a button
+			// of its own.
 			const unit = page().unitAction ? page().unitAction(id) : null;
 			if (unit) {
 				const button = unitButton(unit.kind, unit.type, acting, id);
@@ -3918,8 +3733,8 @@ function moveBar() {
 		// A move that is a word and a cell (Blooms), a piece and a place (Havannah), or anything on a map: Back is enough.
 		if (!pieceWord() && S.info.board.style !== "areas" && !placeOnlyImpulse()) actions.append(h("button", { id: "reset-move", class: "ghost", onclick: resetMove, title: tr("move.clear") }, tr("move.reset")));
 	}
-	// Taking back a step already sent: in the list of actions when there is one,
-	// else here. With a selection on the go, Back clears that first.
+	// Taking back a step already sent is in the list of actions when there is one. With a
+	// selection on the go, Back clears that first.
 	if (!actionIds.length && !inAnalysis() && !(acting && b.manualGestures().length)) {
 		const back = backButton();
 		if (back) actions.append(back);
@@ -3939,24 +3754,18 @@ function moveBar() {
 	return bar;
 }
 
-/**
- * Back: the way out of a move not played yet, and of a step of this turn already
- * sent. It is the only way back there is, and needs no second click, because what
- * it takes back has not counted yet.
- */
+/** The only way back from a move not played or a step already sent. It asks no confirmation: what it takes back has not counted yet. */
 function backButton() {
 	if (inAnalysis() || !isLive() || !S.me.seat || !S.me.name || S.busy) return null;
 	if (!S.pending && !canUndo()) return null;
-	// A selection another one undoes (Cthulhu Wars' stepping off a Gate in place,
-	// which putting the unit back undoes) is taken back that way, and the game's
-	// page script names it.
+	// A selection that another one undoes (the page script's noBack) is taken back
+	// that way.
 	const last = S.pending ? { notation: pendingSelections().at(-1), seat: S.me.seat } : S.moves[S.moves.length - 1];
 	if (last && last.seat === S.me.seat && page().noBack && page().noBack(last.notation || "")) return null;
 	if (S.pending) return h("button", { id: "back", class: "ghost", onclick: goBack, title: tr("move.take_back_part") }, tr("move.back"));
 	return h("button", { id: "back", class: "ghost", onclick: goBack, title: tr("move.take_back_step") }, tr("move.back"));
 }
 
-/** The unit card the page knows for a seat's unit type, or null. */
 function unitCardFor(seat, type) {
 	const rv = rulesetView();
 	const sv = rv && rv.seats ? rv.seats[String(seat)] : null;
@@ -3964,7 +3773,7 @@ function unitCardFor(seat, type) {
 }
 
 
-/** What an action costs just now, as the server worked it out: null when it is free (or unknown). */
+/** Null when it is free or unknown. */
 function actionCost(id) {
 	const rv = rulesetView();
 	const c = rv && rv.costs ? rv.costs[id] : null;
@@ -3979,7 +3788,6 @@ function actionListView() {
 }
 const actionButton = (...args) => (actionListView().actionButton ? actionListView().actionButton(...args) : plainActionButton(...args));
 
-/** An action's button for a game whose page draws none of its own: its name, and its rule on hover. */
 function plainActionButton(id, def, label) {
 	const button = h("button", { id: `action-${id}`, "data-action": id, onclick: () => chooseAction(id) }, h("span", {}, label));
 	if (def && def.hint) {
@@ -3991,8 +3799,7 @@ function plainActionButton(id, def, label) {
 }
 const unitButton = (...args) => (actionListView().unitButton ? actionListView().unitButton(...args) : null);
 
-// carryDisplay draws the picked-up pieces in drop order (bottom of the
-// carried group first), dimming those already dropped.
+// In drop order (bottom of the carried group first), dimming those already dropped.
 function carryDisplay(b, carried, dropped) {
 	const origin = b.gestures[0] && b.gestures[0].kind === "pos" ? b.gestures[0].value : null;
 	const wrap = h("span", { class: "carry", id: "carry", title: tr("move.carrying", { n: carried, left: carried - dropped }) });
@@ -4173,7 +3980,6 @@ function restartSocket() {
 	connect();
 }
 
-/** Lets a seated player fill an open seat of a waiting table with a bot. */
 function addBotControl() {
 	if (S.game.status !== "waiting" || !S.me.seat || !S.me.name) return null;
 	if (!(S.game.seats || []).some((x) => !x.name)) return null;
@@ -4216,12 +4022,10 @@ function addBotControl() {
 	return row;
 }
 
-/** The moves played, with the history controls (and the log, in its own tab). */
 function movesPane() {
 	return h("div", { class: "history-pane", id: "moves-pane" }, moveList());
 }
 
-/** The buttons that step through the moves, whichever way they are written out. */
 function historyControls() {
 	const total = S.moves.length;
 	const cur = isLive() ? total : S.viewSeq;
@@ -4244,7 +4048,7 @@ function historyControls() {
 	);
 }
 
-/** Brings the newest entry of the history and the moves into view, once the page has been laid out. */
+/** Waits for the page to be laid out. */
 function showLogEnd() {
 	const go = () => {
 		// A step back through the history in the meantime keeps its own place in the list.
@@ -4258,11 +4062,7 @@ function showLogEnd() {
 	setTimeout(go, 250);
 }
 
-/**
- * The history of the game, on one card with one set of buttons to step through it.
- * A game that narrates its turns can write it out in words or as its notation; the
- * choice is remembered. One that does not, or has not yet, has only the notation.
- */
+/** A game that narrates its turns can show them in words or as notation; the choice is remembered. */
 function historyCard() {
 	const log = narrates() ? eventsPane() : null;
 	const card = h("div", { class: "card side-moves", id: "history-card" });
@@ -4303,15 +4103,9 @@ function historyCard() {
 	return card;
 }
 
-// ---- the game options window ---------------------------------------------------
-
 let optionsWin = null;
 
-/**
- * The buttons of the bar at the top of the page — Rules and Options — and the
- * window the second one opens. Built once: both live outside the area that is
- * redrawn on every move.
- */
+/** Built once: both live outside the area that is redrawn on every move. */
 function initOptions() {
 	const host = document.getElementById("topbar-actions");
 	if (!host || optionsWin) return;
@@ -4348,16 +4142,14 @@ function initOptions() {
 }
 
 /**
- * The layers of an area map its page script adds, beside the names and the units:
- * mapLayers(info) gives [{id, label, on}], on being what a player who has not chosen
- * sees. Each is shown as the player last chose, in any game, or else as the script says.
+ * The page script's mapLayers(info) gives [{id, label, on}], on being the default.
+ * The player's last choice, in any game, overrides it.
  */
 function pageLayers() {
 	const layers = (S.info && page().mapLayers && page().mapLayers(S.info)) || [];
 	return layers.map((l) => ({ ...l, shown: store.get(`bingle.layer.${l.id}`, null) ?? !!l.on }));
 }
 
-/** Which layers of an area map are drawn, by id, for its page script. */
 function mapLayersShown() {
 	const out = { names: S.settings.names, units: S.settings.units };
 	for (const l of pageLayers()) out[l.id] = l.shown;
@@ -4371,7 +4163,6 @@ function hexStyle() {
 	return store.get(hexStyleKey(), defaultHexStyle(S.info));
 }
 
-/** A labelled check box that keeps a setting and redraws the page. */
 function settingToggle(key, id, label, storeKey, redraw = true) {
 	const box = h("input", { type: "checkbox", id, checked: S.settings[key] });
 	box.addEventListener("change", () => {
@@ -4382,7 +4173,6 @@ function settingToggle(key, id, label, storeKey, redraw = true) {
 	return h("label", { class: "check" }, box, h("span", {}, label));
 }
 
-/** The check box of a layer the page script adds, remembered as bingle.layer.<id>. */
 function layerToggle(layer) {
 	const box = h("input", { type: "checkbox", id: `opt-layer-${layer.id}`, checked: layer.shown });
 	box.addEventListener("change", () => {
@@ -4392,19 +4182,18 @@ function layerToggle(layer) {
 	return h("label", { class: "check" }, box, h("span", {}, layer.label));
 }
 
-/** Brings every section of the options window up to date (cheaply: a section is rebuilt only when its signature changes). */
+/** Cheap: a section is rebuilt only when its signature changes. */
 function refreshOptions() {
 	if (!optionsWin || !S.info || !S.game) return;
 	const w = optionsWin;
 	const areas = S.info.board.style === "areas";
 	const lobby = inLobby();
 
-	// Reactions: the question's "stop being asked" lives here, in place.
+	// The reaction question's "stop being asked" lives here.
 	updateReactionDock();
 	updateAutoPlay();
 	updateNotify();
 
-	// The layers of an area map.
 	w.hide("layers", !areas);
 	if (areas) {
 		const extra = pageLayers();
@@ -4417,7 +4206,6 @@ function refreshOptions() {
 		});
 	}
 
-	// Display.
 	w.update("display", [isRuleset(), S.settings.confirm, boardTheme(), S.settings.tileScale, areas, layoutChoice(), hexStyle(), S.settings.movePace], (el) => {
 		if (areas) {
 			// The phone layout is picked by screen by default; a player may force either.
@@ -4459,14 +4247,14 @@ function refreshOptions() {
 			});
 			el.append(h("label", { class: "field" }, h("span", { class: "small" }, tr("options.board_style")), styleSel));
 		}
-		// A map of areas has its own look, which no board theme changes.
+		// No board theme changes a map of areas.
 		if (!isAreaMap()) {
 			const themeSel = h("select", { id: "opt-board", "aria-label": tr("options.board_theme") });
 			const chosen = boardTheme();
 			for (const [value, label] of [["wood", tr("options.theme_wood")], ["slate", tr("options.theme_slate")], ["green", tr("options.theme_green")], ["paper", tr("options.theme_paper")]]) {
 				themeSel.append(h("option", { value, selected: chosen === value }, label));
 			}
-			// Games played with stones also offer the illustrated themes.
+			// Illustrated themes.
 			const fancy = themesFor(S.info);
 			if (fancy.length) {
 				const group = h("optgroup", { label: tr("options.illustrated") });
@@ -4507,7 +4295,6 @@ function refreshOptions() {
 		}
 	});
 
-	// Tools.
 	w.hide("tools", lobby);
 	w.update("tools", [inAnalysis(), isLive(), S.game.status, canHint(), S.hintBusy, S.info.notation, areas], (el) => {
 		const row = h("div", { class: "row" });
@@ -4554,7 +4341,6 @@ function refreshOptions() {
 		el.append(row);
 	});
 
-	// The invite link.
 	w.update("share", S.game.invite_url || "", (el) => {
 		const link = S.game.invite_url || location.origin + "/game/" + code;
 		const linkInput = h("input", { type: "text", readonly: true, value: link, id: "share-link", "aria-label": tr("options.link") });
@@ -4612,7 +4398,6 @@ function refreshOptions() {
 		}
 	});
 
-	// Taking a move back, a draw, resigning.
 	const twoParty = S.info.seats.length === 2;
 	const seated = !!(S.me.seat && S.me.name);
 	w.hide("game", !seated);
@@ -4665,7 +4450,7 @@ function refreshOptions() {
 	);
 }
 
-/** Whether a bot could be added to an open seat now (the bots are fetched on the way). */
+/** The bots are fetched on the way. */
 function addBotControlReady() {
 	if (S.game.status !== "waiting" || !S.me.seat || !S.me.name) return false;
 	if (!(S.game.seats || []).some((x) => !x.name)) return false;
@@ -4684,10 +4469,7 @@ function addBotControlReady() {
 	return S.bots.length > 0;
 }
 
-/**
- * The dice of the turn, when the view has them ({value, piece, used}): each
- * die's number and the piece it moves, a used one dimmed.
- */
+/** From the view's dice, {value, piece, used}. */
 function dicePanel() {
 	const v = rulesetView();
 	if (!v || !Array.isArray(v.dice) || !v.dice.length) return null;
@@ -4779,14 +4561,10 @@ function rerollDie(k) {
 	if (activeBuilder().nextCounts().includes(k)) chooseCount(k);
 }
 
-// ---- the log: what happened since your last move --------------------------------
-
-/** What the latest decisions did, newest last: [{ply, seat, lines}]. */
-/** The story of the game up to the position in view, or with `whole` as far as it has gone. */
 /**
- * The move a position log's entry tells of. The log counts the engine's plies,
- * one per selection; the page counts moves (impulses, ADR 0114). An entry past
- * the moves known (the pending move's) is the next one.
+ * A position log counts the engine's plies, one per selection; the page counts moves
+ * (impulses, ADR 0114). An entry past the known moves counts as the next one: the
+ * pending move's.
  */
 function logPly(enginePly) {
 	let rows = 0;
@@ -4797,7 +4575,6 @@ function logPly(enginePly) {
 	return S.moves.length + 1;
 }
 
-/** A position's own latest events, by move, the parts of one move together. */
 function latestLog(st) {
 	const out = [];
 	for (const e of (st && st.ext && st.ext.log) || []) {
@@ -4887,10 +4664,6 @@ function escapeRegExp(text) {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * One line of the log: seat names in their colors and the verb in bold (or
- * the label that opens an effect).
- */
 function logLine(text) {
 	const banner = /^—\s*(.+?)\s*—$/.exec(text);
 	if (banner) return h("li", { class: "log-banner" }, banner[1]);
@@ -4923,7 +4696,6 @@ function logLine(text) {
 	return li;
 }
 
-/** The heading of a seat's lines in the log: its color, its label and who held it. */
 function logActor(seat, ply, mark = null) {
 	const sd = seatDef(seat);
 	const who = seatNameAt(seat, ply);
@@ -4937,7 +4709,7 @@ function logActor(seat, ply, mark = null) {
 	);
 }
 
-/** What the History tab says of one move, drawn as it is there; null if it says nothing. */
+/** Null if the History tab says nothing of the move. */
 function moveStory(seq) {
 	const entries = rulesetLog().filter((e) => e.ply === seq && e.lines && e.lines.length);
 	if (!entries.length) return null;
@@ -4950,10 +4722,10 @@ function moveStory(seq) {
 }
 
 /**
- * Where the viewer's last move is in the log: the first entry of it (`mark`), whether they
- * have moved before (`markSeen`) and the entries from there on (`recent`). It is from the
- * player's last decision that someone else's followed, so a turn in progress keeps the
- * others' summary on view and adds the player's own decisions to it.
+ * `mark` is the log's first entry of the viewer's last move, `markSeen` whether they
+ * have moved before, `recent` the entries from the mark on. They start at the player's
+ * last decision that another's followed, so a turn in progress keeps the others'
+ * summary in view and adds the player's own decisions to it.
  */
 function lastMoveMark(log) {
 	const none = { mark: null, markSeen: false, recent: [] };
@@ -4977,7 +4749,6 @@ function lastMoveMark(log) {
 	return { mark: recent[0] || null, markSeen: true, recent };
 }
 
-/** The rule at the viewer's last move: a way back to it, to step on from there. */
 function sinceRule(seq) {
 	return h(
 		"div",
@@ -4986,7 +4757,6 @@ function sinceRule(seq) {
 	);
 }
 
-/** One entry's line of the log, which goes to its move when clicked. */
 function logStep(line, e) {
 	const emerged = emergedUnit(line);
 	if (emerged) return h("li", { class: "log-emerges-line" }, emergesBadge(emerged, e));
@@ -5012,13 +4782,9 @@ function narrates() {
 	return rulesetLog(true).some((e) => e.lines && e.lines.length) || rulesetEvents().length > 0;
 }
 
-// eventsPane narrates the whole game so far, with a rule marking where the
-// viewer's last decision was (what the other seats did meanwhile comes after
-// it). A spectator sees the whole log without the mark. It returns
-// {node, since} for the History tab, or null for a game that is not a ruleset.
-// Once a game has narrated, it keeps the tab: when there is nothing to tell
-// (a stretch of silent decisions such as Done), the tab says so instead of
-// vanishing and leaving only Moves.
+// A spectator sees the log without the mark. Null for a game that is not a ruleset.
+// Once a game has narrated it keeps the tab: with nothing to tell (only silent
+// decisions such as Done), the tab says so instead of leaving only Moves.
 function eventsPane() {
 	if (!isRuleset()) return null;
 	const log = rulesetLog(true);
@@ -5181,7 +4947,6 @@ function moveList() {
 	return list;
 }
 
-/** The list of moves on the move in view, or on its end when the game is live. */
 function showMoveInList() {
 	const el = document.getElementById("move-list");
 	if (!el) return;
@@ -5190,8 +4955,7 @@ function showMoveInList() {
 }
 
 
-// saveBoardImage downloads the board as a standalone SVG: the live element
-// with the styles that matter inlined, so the file renders anywhere.
+// The live board with the styles that matter inlined, so the file renders anywhere.
 function saveBoardImage() {
 	const svg = document.getElementById("board-svg");
 	if (!svg) return;
@@ -5221,8 +4985,7 @@ function saveBoardImage() {
 	}, 1000);
 }
 
-// copyTPS puts the position on screen — live, historical or in analysis — on
-// the clipboard in Tak's TPS notation (the server formats it).
+// The position on screen (live, historical or in analysis), in Tak's TPS notation.
 async function copyTPS() {
 	try {
 		let sim;

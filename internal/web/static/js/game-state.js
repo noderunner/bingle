@@ -93,14 +93,12 @@ export function isLive() {
 	return S.viewSeq === null;
 }
 
-// The game's own page script (ADR 0124): the parts of a ruleset's view only it
-// knows how to draw (a game's own counters, marks and unit cards). A game
-// without them draws its view without these parts.
+// The game's own page script (ADR 0124) draws the parts of a ruleset's view that
+// only it knows (counters, marks, unit cards).
 export const page = () => (S.info && S.info.page) || {};
 
-// A game whose impulse gathers units from any areas and sends them into one
-// together (Cthulhu Wars' Move, ADR 0100) says how through its page script's
-// groupMove; on any other map a unit moves alone.
+// A game whose impulse gathers units from any areas into one destination (ADR 0100)
+// says how through its page script's groupMove; elsewhere a unit moves alone.
 export const groupMove = () => page().groupMove || null;
 
 export function inAnalysis() {
@@ -112,9 +110,8 @@ export function activeBuilder() {
 }
 
 /**
- * Whether the server describes the game with a view (state.ext.view) and its
- * moves as a run of small decisions: a Go ruleset, or a declared game of
- * patience, which sends the view its ruleset did (ADR 0122).
+ * Whether the server describes the game with a view (state.ext.view): a Go ruleset,
+ * or a declared game of patience, which sends the view its ruleset did (ADR 0122).
  */
 export function isRuleset() {
 	return !!S.info && (S.info.engine === "ruleset" || !!S.info.view);
@@ -130,12 +127,11 @@ export function seatName(seat) {
 	return null;
 }
 
-/** The key of a queued unit: the area it leaves and its piece. */
 export function queueKey(from, piece) {
 	return `${from}|${piece}`;
 }
 
-/** The units in the queue, one entry per unit: {from, piece}. */
+/** One entry per unit: {from, piece}. */
 export function queuedUnits() {
 	return [...S.moveQueue.units.entries()].flatMap(([key, n]) => {
 		const i = key.indexOf("|");
