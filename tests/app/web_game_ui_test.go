@@ -97,9 +97,16 @@ func clickCell(t *testing.T, ctx context.Context, pos string) {
 // clickCellUntil clicks a square and waits for cond to hold, clicking again when
 // it does not within a moment: the page redraws when a turn changes hands (a
 // game against yourself even changes whose seat it plays for), and a click that
-// lands in the redraw is lost.
+// lands in the redraw, or on a position drawn before what it offers has come, does
+// nothing (#501). So cond must be something only the click makes
+// true: one that already holds cannot tell a lost click from one that took, and
+// fails the test at once.
 func clickCellUntil(t *testing.T, ctx context.Context, pos, cond string, timeout time.Duration) {
 	t.Helper()
+	var before bool
+	if err := runSteps(ctx, stepEvalTo(`Boolean(`+cond+`)`, &before)); err == nil && before {
+		t.Fatalf("what the click on %s is to bring about holds before it: %s", pos, cond)
+	}
 	js := fmt.Sprintf(`(function(){
 		var el = document.querySelector('#board .cell[data-position=%q] .cell-hit');
 		if (!el) return false;
@@ -120,6 +127,14 @@ func clickCellUntil(t *testing.T, ctx context.Context, pos, cond string, timeout
 		}
 	}
 	waitJS(t, ctx, "the click on "+pos+" to take effect", cond, time.Second)
+}
+
+// selectCell clicks a square until the page marks it selected, as a piece chosen
+// to move is. (Some square being clickable proves nothing: the pieces that may
+// move are, before any click.)
+func selectCell(t *testing.T, ctx context.Context, pos string) {
+	t.Helper()
+	clickCellUntil(t, ctx, pos, `document.querySelector('#board .cell[data-position="`+pos+`"] .selected-ring') !== null`, 10*time.Second)
 }
 
 func clickSel(t *testing.T, ctx context.Context, sel string) {

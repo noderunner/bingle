@@ -25,7 +25,7 @@ func TestWebChess_MovesAndPromotesThroughTheUI(t *testing.T) {
 	openGameAs(t, ctx, baseURL, created.RoomCode, "chess", "Alice")
 	waitJS(t, ctx, "board", `document.querySelectorAll('#board .cell').length === 64`, 15*time.Second)
 	waitJS(t, ctx, "32 pieces", `document.querySelectorAll('#board .piece').length === 32`, 10*time.Second)
-	clickCellUntil(t, ctx, "e2", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	selectCell(t, ctx, "e2")
 	clickCell(t, ctx, "e4")
 	for deadline := time.Now().Add(20 * time.Second); cfGet(t, baseURL, created.RoomCode).MoveSeq < 2; time.Sleep(100 * time.Millisecond) {
 		if time.Now().After(deadline) {
@@ -45,7 +45,7 @@ func TestWebChess_MovesAndPromotesThroughTheUI(t *testing.T) {
 	}
 	openGameAs(t, ctx, baseURL, created.RoomCode, "chess", "Alice")
 	waitJS(t, ctx, "3 pieces", `document.querySelectorAll('#board .piece').length === 3`, 15*time.Second)
-	clickCellUntil(t, ctx, "b7", `document.querySelectorAll('#board .cell.clickable').length > 0`, 10*time.Second)
+	selectCell(t, ctx, "b7")
 	clickCell(t, ctx, "b8")
 	waitJS(t, ctx, "the four pieces to choose", `document.querySelectorAll('.action-buttons button').length === 4`, 10*time.Second)
 	clickSel(t, ctx, `.action-buttons button[data-action="knight"]`)
