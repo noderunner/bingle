@@ -529,7 +529,7 @@ Its sections:
   and, on a Primeval map, *Glacier Glyphs*), each `#opt-layer-<id>`, remembered as
   `bingle.layer.<id>` across games;
 * **Display** — coordinates, legal-move and last-move highlights, animation,
-  the board style of a hex board (`#opt-hex-style`, below), the board theme,
+  the pace at which moves are shown (`#opt-move-pace`, below), the board style of a hex board (`#opt-hex-style`, below), the board theme,
   preview-and-confirm (games without dice), turn notifications;
 * **Tools** — *Flip board*, *Analyze*, *Hint*, *Image*, *Export*, *TPS*/*PTN*;
 * **Share this game** — the link (`#share-link`, `#copy-link`);
@@ -882,8 +882,46 @@ decisive moves and an exhaustive solver confirms that every defence loses.
 
 Stored per browser: show coordinates, highlight legal squares, highlight the
 last move, move animations (pieces slide, drop in or flip; honours the OS
-"reduce motion" setting), board theme (wood, slate, green felt, paper),
+"reduce motion" setting), the pace at which moves are shown (below), board theme (wood, slate, green felt, paper),
 preview-and-confirm, turn notifications. Hovering a square shows what is on it (useful for stacks).
+
+### How fast moves are shown
+
+The server sends each selection as it is played, and bots answer at once, so several moves often
+arrive together. The page holds them back and shows them one at a time
+([ADR 0178](decisions/0178-each-client-paces-the-moves-it-shows.md); `js/game-pace.js`, a queue
+between the socket and what is drawn). **Move Pace** (`#opt-move-pace`, `bingle.movePace`):
+
+| Pace | Between two impulses | Between two selections of one |
+|---|---|---|
+| *At once* (`off`) | shown as they come | |
+| *Fast* (`fast`) | 400 ms | 250 ms |
+| *Normal* (`normal`, the default) | 800 ms | 300 ms |
+| *Slow* (`slow`) | 1500 ms | 500 ms |
+
+- A move is shown no sooner than that gap after the one before it was shown, so one that arrives
+  alone is shown at once, and a slow opponent costs nothing.
+- **A catch-up lasts at most 5 s, or 3 s** in a game with a time per move, a game clock or real
+  time, from the first move that has to wait until none does. When the moves waiting would take
+  longer, they share what is left equally, and a share under 100 ms shows the rest at once.
+- **The player's own move is shown at once**, with whatever waits ahead of it. A move the server
+  made for them (`auto`, `auto_play`) waits like any other.
+- **What follows the position shown:** the board, the log and the last-move mark, the impulse card
+  and the result, the toast that a seat passes, the notice that it is the player's turn. The
+  options of the player's turn, reactions and Auto-Play are asked once the last move is shown.
+  **What follows the server:** the clocks and the turn's deadline.
+- **Nothing waits** on loading the game, `refreshGame` (a reconnect, a `state` event such as an
+  undo, a seat replaced, a gap in the events), the history, *Analyze* or a hidden tab: those show
+  where the game stands. While moves wait, a click on the board or the cards, or a key outside a
+  text field, shows them all and does nothing else.
+- **Never queued:** a tutorial, a game for one seat, a game against oneself, and a table of bots
+  alone (a bot match, which the server paces).
+- **A seat's own secrets:** in a game with secrets the position after each impulse is read in the
+  player's own view (`GET …/state?at_ply=`) as the move arrives; a selection inside another seat's
+  impulse is shown with that impulse's end.
+- A test sets `window.bingleTest = {handClock: true}` before the page runs to move the queue's
+  clock itself (`window.bingleTest.clock.advance(ms)`); every test browser starts at *At once*
+  (`paceOffScript`).
 
 ### Illustrated board themes
 

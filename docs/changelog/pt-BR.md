@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.178.0 - 2026-11-30
+
+### Bingle Core 0.178.0
+- Jogadas que chegam juntas são mostradas uma de cada vez; o ritmo das jogadas, nas opções, define a velocidade
+
 ## 0.177.0 - 2026-11-30
 
 ### Bingle Core 0.177.0

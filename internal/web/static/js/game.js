@@ -35,6 +35,7 @@ import { initAutoPlay, loadAutoPlay, updateAutoPlay } from "./game-autoplay.js";
 import { initReactions, loadReactions, updateReactionDock, askShortcuts } from "./game-reactions.js";
 import { initAnalysis, startAnalysis, analysisPlay, analysisBack, exitAnalysis, showImport, playFromHere } from "./game-analysis.js";
 import { initKeyboard } from "./game-keyboard.js";
+import { makeQueue, realClock, handClock, PACES, CAP_MS, TIMED_CAP_MS } from "./game-pace.js";
 import { supplyCard, supplyRows, supplyName, colorCounter } from "./game-supply.js";
 import {
 	initTutorial,
@@ -64,6 +65,48 @@ initAnalysis({ render, seatLabel });
 initTutorial({ actingSeat, render, rulesetView, setHash, settle, viewMove });
 initReactions({ keyOf, optionsWindow: () => optionsWin, refreshGame, render, seatLabel });
 initAutoPlay({ optionsWindow: () => optionsWin, isActive, formatClock });
+
+// Moves that arrive together are shown one at a time (game-pace.js, ADR 0178). A test may
+// set window.bingleTest = {handClock: true} before the page runs, to move the clock itself.
+const paceClock = window.bingleTest && window.bingleTest.handClock ? handClock() : realClock;
+if (paceClock !== realClock) window.bingleTest.clock = paceClock;
+const pace = makeQueue({
+	clock: paceClock,
+	show: showMove,
+	gaps: paceGaps,
+	cap: () => (isTimed() ? TIMED_CAP_MS : CAP_MS),
+	// Behind a seat's own view, a selection inside another's impulse cannot be read on its
+	// own (`at_ply` counts impulses): it is shown with the impulse's end.
+	join: (a, b) => ownView() && !a.ends_impulse && b.ply === a.ply,
+});
+if (window.bingleTest) Object.assign(window.bingleTest, { pace, shown: () => S.rows, taken: () => S.taken });
+
+/** The pace's gaps, or null where moves are shown as they come (docs/ui.md). */
+function paceGaps() {
+	const gaps = PACES[S.settings.movePace];
+	if (!gaps || document.hidden || S.tut || !isLive() || inAnalysis() || !S.info || !S.game) return null;
+	// A game for one seat, a game against oneself, and a table of bots alone (a bot match,
+	// which the server paces itself).
+	if (S.info.seats.length < 2 || S.mine.length > 1) return null;
+	const seats = S.game.seats || [];
+	if (seats.length && seats.every((s) => s.bot)) return null;
+	return gaps;
+}
+
+/** A game whose clock does not wait for the board: a time per move, a game clock, or real time. */
+function isTimed() {
+	return !!S.game && (S.game.move_time_seconds > 0 || !!S.game.clock || !!S.game.real_time);
+}
+
+/** Whether this page draws its seat's own view of a game with secrets, read apart from the event. */
+function ownView() {
+	return isRuleset() && !!S.me.seat && !!S.me.name;
+}
+
+/** Shows every move still waiting, and resolves once it is shown. */
+function catchUp() {
+	return pace.flush();
+}
 
 let ws = null;
 let wsRetry = 0;
@@ -249,6 +292,19 @@ async function loadPosition() {
 	S.game.end_detail = st.end_detail;
 	S.viewCache.clear();
 	if (S.viewSeq !== null && S.viewSeq >= S.moves.length) S.viewSeq = null;
+	// What this load shows does not wait to be shown again. What came after it, while it
+	// was read, is shown now if it follows on; anything else is dropped (an undo's).
+	S.taken = S.rows;
+	S.takenPly = S.game.ply;
+	const after = pace.drop((item) => item.seq > S.rows);
+	if (after.length && after[0].seq === S.rows + 1) {
+		const l = after[after.length - 1];
+		S.taken = l.seq;
+		S.takenPly = l.ends_impulse ? l.ply : l.ply - 1;
+		pace.flush();
+	} else {
+		pace.clear();
+	}
 	await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
 }
 
@@ -421,7 +477,7 @@ async function playSelections(notations) {
 			await api.move(code, S.me.name, pendingNotation(groups), ply);
 			dropPending();
 		}
-		await settle();
+		await settleOwnMove();
 	} catch (err) {
 		toast(err.message || tr("game.move_rejected"), "error");
 		// The game moved on under the pending move (a timeout, a resignation): it is gone.
@@ -1328,6 +1384,24 @@ async function settle() {
 	notifyIfMyImpulse(false);
 }
 
+/**
+ * After a move made in this page: the replies of bots that answered at once came as events
+ * before the answer, and wait their turn to be shown. So the game is read for its clocks,
+ * seats and deadline only, and the position is left to them. If they fall short of where the
+ * server is, they are waited for a moment, then the game is loaded as settle() does.
+ */
+async function settleOwnMove() {
+	if (!paceGaps()) return settle();
+	const g = await api.game(code);
+	const shown = ["status", "impulse_seat", "ply", "move_seq", "winner_seat", "drawn_seats", "all_lost", "end_reason", "end_detail"];
+	const kept = Object.fromEntries(shown.map((k) => [k, S.game[k]]));
+	S.game = { ...g, ...kept };
+	noteServerTime(g.server_time);
+	for (let waited = 0; S.takenPly < (g.move_seq || 0) && waited < 2000; waited += 50) await new Promise((ok) => setTimeout(ok, 50));
+	if (S.takenPly < (g.move_seq || 0)) return settle();
+	notifyIfMyImpulse(false);
+}
+
 /** Takes back the last step of the turn being played, which the server has. */
 async function backStep() {
 	S.busy = true;
@@ -1707,6 +1781,8 @@ function toggleAutoplay() {
 }
 
 async function viewMove(seq) {
+	// The history lists every move: those waiting to be shown are shown first.
+	if (seq !== null) await catchUp();
 	const total = S.moves.length;
 	if (seq === null || seq >= total) {
 		S.viewSeq = null;
@@ -1733,6 +1809,12 @@ async function viewMove(seq) {
 	setHash(seq);
 	render();
 	replayBattleAt(seq).catch(() => {});
+}
+
+/** Analysis starts from the position the game is at: what waits is shown first. */
+async function analyzeHere() {
+	await catchUp();
+	return startAnalysis();
 }
 
 /** Goes to a move of the history, with Next under the player's hand. */
@@ -1825,55 +1907,68 @@ function addSelection(sel) {
 /**
  * A move event as it comes. Some of it is the server's latest, whatever the
  * board shows: the clocks, the turn's deadline, the server's time. The rest is a
- * position to show (showMove).
+ * position to show (showMove), when the pace says (game-pace.js).
  */
 async function receiveMove(d) {
-	if (d.seq !== S.rows + 1 || !S.state) {
-		if (d.seq <= S.moves.length) return; // already applied (our own move's echo)
+	if (d.seq <= S.taken && S.state) return; // already taken (our own move's echo)
+	if (d.seq !== S.taken + 1 || !S.state) {
 		await refreshGame();
 		notifyIfMyImpulse(true);
 		render();
 		return;
 	}
+	S.taken = d.seq;
+	S.takenPly = d.ends_impulse ? d.ply : d.ply - 1;
 	S.game.impulse_deadline = d.impulse_deadline || "";
 	S.game.clock = d.clock || null;
 	S.game.draw_offer_seat = null; // any move withdraws an offer
 	if (S.game.real_time) S.game.real_time.wait = null; // and a move restarts the wait
 	noteServerTime(d.server_time);
-	await showMove(d);
+	// The broadcast position is the public one: a player's own secrets (the values of
+	// hidden tokens) come from their own view, read as the move arrives, of the position
+	// after it. A selection inside an impulse is read live when shown (`at_ply` counts impulses).
+	const item = { ...d };
+	if (ownView() && d.ends_impulse) item.own = api.state(code, d.ply, S.me.name).catch(() => null);
+	// The player's own move is shown at once, with whatever waits ahead of it.
+	const own = isMine(d.seat) && !d.auto && !d.auto_play;
+	await pace.push(item, { now: own });
 }
 
-/** Shows the position a move event brought: the board, the log, the impulse card, the result. */
-async function showMove(d) {
-	addSelection({
-		seat: d.seat,
-		color: d.color,
-		from: d.from,
-		to: d.to,
-		captured: d.captured,
-		action: d.action,
-		piece: d.piece,
-		count: d.count,
-		path: d.path,
-		drops: d.drops,
-		aim: d.aim,
-		notation: d.notation,
-		auto: !!d.auto,
-		auto_play: !!d.auto_play,
-		locked: !!d.locked,
-		ply: d.ply,
-		created_at: new Date().toISOString(),
-	});
+/** Shows the position a group of move events brought: the board, the log, the impulse card, the result. */
+async function showMove(group, { last, current }) {
+	if (group[0].seq !== S.rows + 1) return; // a load has shown it already
+	for (const d of group) {
+		addSelection({
+			seat: d.seat,
+			color: d.color,
+			from: d.from,
+			to: d.to,
+			captured: d.captured,
+			action: d.action,
+			piece: d.piece,
+			count: d.count,
+			path: d.path,
+			drops: d.drops,
+			aim: d.aim,
+			notation: d.notation,
+			auto: !!d.auto,
+			auto_play: !!d.auto_play,
+			locked: !!d.locked,
+			ply: d.ply,
+			created_at: new Date().toISOString(),
+		});
+	}
+	const d = group[group.length - 1];
 	S.state = d.state;
 	// In a game against oneself the seat that acts changes with the turn.
 	S.game.impulse_seat = d.impulse_seat;
 	S.game.status = d.status;
 	syncMe();
-	// The broadcast position is the public one: a player's own
-	// secrets (the values of hidden tokens) come from their own view.
-	if (isRuleset() && S.me.seat && S.me.name) {
+	if (ownView()) {
 		try {
-			const own = await api.state(code, null, S.me.name);
+			const own = d.own ? await d.own : await api.state(code, null, S.me.name);
+			// A load meanwhile has shown where the game is: this is no longer to be drawn.
+			if (!current() || S.rows !== d.seq) return;
 			if (own && own.state && own.ply === (d.ends_impulse ? d.ply : d.ply - 1)) S.state = own.state;
 		} catch (_) {
 			/* the public position is still right; only private details are missing */
@@ -1890,7 +1985,14 @@ async function showMove(d) {
 	S.game.end_detail = d.end_detail;
 	if (S.game.real_time && S.game.real_time.first_move) await refreshGame(); // the other player's deadline starts
 	S.viewCache.clear();
-	await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
+	// What the server waits for now is asked once the last move waiting is shown; until
+	// then nothing is offered on a position that is not the game's.
+	if (last) {
+		await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
+	} else {
+		S.legal = [];
+		resetBuilder();
+	}
 	if (!d.game_ended && d.ends_impulse && d.impulse_seat === d.seat && S.info.seats.length > 1 && !isRuleset()) {
 		// The next seat had no legal move and was skipped. (A ruleset's
 		// turn is a run of decisions by the same seat: nothing to say.)
@@ -1913,7 +2015,7 @@ async function onEvent(env) {
 		paintConnections();
 		// A move played between loading the game and this socket's subscribing
 		// came as no event: the game is loaded again.
-		if (env.data && env.data.move_seq > S.rows) {
+		if (env.data && env.data.move_seq > S.takenPly) {
 			await refreshGame();
 			render();
 		}
@@ -1955,6 +2057,7 @@ async function onEvent(env) {
 		receiveTranslation(env.data);
 	} else if (env.type === "state") {
 		if (env.data && env.data.reason === "draw-offer") toast(tr("game.draw_offered"));
+		pace.clear(); // the game changed under what waits (an undo): it is loaded as it is
 		await refreshGame();
 		if (env.data && env.data.reason === "undo") S.viewSeq = null;
 		notifyIfMyImpulse(true);
@@ -1982,6 +2085,29 @@ function updateTitle() {
 }
 
 document.addEventListener("visibilitychange", updateTitle);
+
+// A hidden page shows what waits (the browser slows its timers): the turn's notice is not held up.
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) catchUp();
+});
+
+// While moves wait, a click on the board or the cards, or a key outside a text field, shows
+// them all, and does nothing else: a square chosen on a position about to change could mean
+// another selection on the next.
+function showTheRest(ev) {
+	if (!pace.waiting()) return;
+	if (ev.type === "keydown") {
+		const t = ev.target;
+		if (ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+	} else if (!(ev.target && ev.target.closest && ev.target.closest("#board, .card-table"))) {
+		return;
+	}
+	ev.preventDefault();
+	ev.stopPropagation();
+	catchUp();
+}
+document.addEventListener("click", showTheRest, true);
+document.addEventListener("keydown", showTheRest, true);
 
 // ---------------------------------------------------------------------------
 // Stack inspector: hovering (or focusing) a square spells out what is on it,
@@ -2986,7 +3112,7 @@ function statusBar() {
 	} else if (tutorialLookingBack()) {
 		// Next and Back are in the tutorial's own card.
 	} else if (!isLive()) {
-		bar.append(h("button", { id: "analyze-here", onclick: startAnalysis }, tr("game.analyze_here")));
+		bar.append(h("button", { id: "analyze-here", onclick: analyzeHere }, tr("game.analyze_here")));
 		bar.append(h("button", { class: "primary", id: "return-live", onclick: () => viewMove(null) }, tr("game.return_live")));
 	} else if (g.status === "finished") {
 		bar.append(rematchControl());
@@ -4292,7 +4418,7 @@ function refreshOptions() {
 	}
 
 	// Display.
-	w.update("display", [isRuleset(), S.settings.confirm, boardTheme(), S.settings.tileScale, areas, layoutChoice(), hexStyle()], (el) => {
+	w.update("display", [isRuleset(), S.settings.confirm, boardTheme(), S.settings.tileScale, areas, layoutChoice(), hexStyle(), S.settings.movePace], (el) => {
 		if (areas) {
 			// The phone layout is picked by screen by default; a player may force either.
 			const layoutSel = h("select", { id: "opt-layout", "aria-label": tr("options.page_layout") });
@@ -4313,6 +4439,15 @@ function refreshOptions() {
 			settingToggle("animate", "opt-animate", tr("options.animate"), "bingle.animate"),
 			...(page().battles ? [settingToggle("battleAnim", "opt-battle-anim", page().battleOption || tr("options.battles"), "bingle.battleAnim")] : [])
 		);
+		// How fast moves that arrive together are shown (game-pace.js); a change counts from the next move.
+		const paceSel = h("select", { id: "opt-move-pace", "aria-label": tr("options.move_pace") });
+		for (const value of ["off", "fast", "normal", "slow"]) paceSel.append(h("option", { value, selected: S.settings.movePace === value }, tr(`options.pace_${value}`)));
+		paceSel.addEventListener("change", () => {
+			S.settings.movePace = paceSel.value;
+			store.set("bingle.movePace", paceSel.value);
+			if (!paceGaps()) catchUp();
+		});
+		el.append(h("label", { class: "field" }, h("span", { class: "small" }, tr("options.move_pace")), paceSel));
 		if (hasHexStyles(S.info)) {
 			const styleSel = h("select", { id: "opt-hex-style", "aria-label": tr("options.board_style") });
 			for (const [value, label] of [["cells", tr("options.hexagons")], ["grid", tr("options.hex_grid")]]) {
@@ -4399,7 +4534,7 @@ function refreshOptions() {
 				{
 					id: "analyze",
 					disabled: inAnalysis() || (isLive() && S.game.status !== "active"),
-					onclick: startAnalysis,
+					onclick: analyzeHere,
 					title: tr("options.analyze_title"),
 				},
 				tr("options.analyze")
