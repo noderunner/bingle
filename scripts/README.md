@@ -8,8 +8,8 @@ Helper programs. None is needed to build, run or test bingle.
 | `smoke-test.sh` | Builds the binary, runs it on a real port and checks `/healthz` (CI runs it). |
 | `run.example.sh` | An example of starting bingle with HTTPS, email and a TURN relay. Copy it to `run_bingle.sh` (git ignores that name) and edit. |
 | `gendocs/` | `go run scripts/gendocs/main.go > docs/games.md` regenerates the game catalog. |
-| `genpuzzles/` | `go run scripts/genpuzzles/main.go` regenerates and re-proves `internal/puzzles/puzzles.json`. |
-| `tune/` | Plays bots against each other to tune the guide weights of a game whose practice study has knobs (ADR 0126). |
+| `genpuzzles/` | `go run scripts/genpuzzles/main.go` regenerates and re-proves `internal/puzzles/puzzles.json`. Its bots search each game with the game's own `bots:` settings (ADR 0181). |
+| `tune/` | Plays bots against each other to tune the guide weights of a game whose practice study has knobs (ADR 0126). Its bots play with the game's own `bots:` settings, as a batch's do (ADR 0181). |
 | `cardsheet/` | `go run scripts/cardsheet/main.go <url> <game> internal/games/<package>/guide/cards.svg` draws every card of a card game as one picture for its rules, with the page's own card drawing in headless Chrome. Run it again when the cards or the suits change. |
 | `shot/` | Takes screenshots of a running server with headless Chrome, for reviewing UI changes (the images in `docs/screenshots`). |
 | `audit/` | `go run ./scripts/audit` measures sizes, function lengths, comments, churn, coupling, unused names and duplication for the code audit; `ci-logs.sh` and `ci-report.sh` download and summarise recent CI runs through the GitHub App (docs/history/code-and-architecture-audit-findings.md). |

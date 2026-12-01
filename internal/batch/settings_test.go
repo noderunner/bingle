@@ -5,6 +5,8 @@ package batch_test
 
 import (
 	"context"
+	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -12,6 +14,11 @@ import (
 
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/bots"
+	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
+	"github.com/noderunner/bingle/internal/games/classics"
+	"github.com/noderunner/bingle/internal/games/meridians"
+	"github.com/noderunner/bingle/internal/store"
 )
 
 // finished starts spec on m and waits for it: its report and, in the order of
@@ -154,5 +161,42 @@ func TestABotWithNothingSetIsReportedByItsIDAlone(t *testing.T) {
 	}
 	if got := (bots.Config{MinimaxNoConnectivity: true, MCTSExploration: 2}).Name("minimax"); got != "minimax no_connectivity" {
 		t.Errorf("name %q", got)
+	}
+}
+
+// A report says once how the game's bots searched it, as the game said when
+// the batch was queued (#479), and nothing of a game that says nothing.
+func TestAReportRecordsTheGamesOwnSettings(t *testing.T) {
+	m := meridians.Module()
+	var def map[string]any
+	if err := json.Unmarshal(m.Definition, &def); err != nil {
+		t.Fatal(err)
+	}
+	def["bots"] = map[string]any{"mcts_playout_plies": 45}
+	m.Definition, _ = json.Marshal(def)
+	cat := catalog.NewCatalog()
+	for _, mod := range append(classics.Modules(), m) {
+		if err := cat.RegisterModule(mod); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	mgr := batch.NewManager(st, cat)
+
+	spec := batch.Spec{Base: "meridians", Games: 1, Seed: 1, MaxPlies: 2, EventGames: 1, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
+	// A request cannot say it for the game.
+	spec.GameBots = &dsl.BotsDef{MinimaxDepth: 3}
+	rep, _ := finished(t, mgr, spec)
+	if want := (dsl.BotsDef{MCTSPlayoutPlies: 45}); rep.GameBots == nil || *rep.GameBots != want {
+		t.Errorf("the report has %+v, want %+v", rep.GameBots, want)
+	}
+	hex := hex9(1)
+	hex.EventGames = 1
+	if plain, _ := finished(t, mgr, hex); plain.GameBots != nil {
+		t.Errorf("hex-9's report has %+v", plain.GameBots)
 	}
 }

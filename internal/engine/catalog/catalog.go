@@ -229,6 +229,10 @@ func (c *Catalog) RegisterWith(id string, defJSON []byte, cb callback.GameCallba
 		return fmt.Errorf("catalog: game %q has default_clock_minutes %d (1 to 60)", id, m)
 	}
 
+	if err := checkBots(id, def.Bots); err != nil {
+		return err
+	}
+
 	// The pie rule brings an action and a setup option with it (ADR 0056).
 	if err := applyPieRule(id, def); err != nil {
 		return err

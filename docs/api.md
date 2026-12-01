@@ -603,7 +603,8 @@ MCP: `start_batch`, `get_batch`, `list_batches`, `cancel_batch` (starting and ca
 
 A player of a batch, and each bot of `POST /api/matches` (`bot_a_settings` and `bot_b_settings`, objects of the same
 fields), may set how its bot searches. Each option is for the bot named and others take no notice of it; zero, `false`
-or left out keeps the default.
+or left out keeps the default: the game's own where its definition sets one (`bots:`, ADR 0181), and the table's
+otherwise. A game that turns `minimax_no_connectivity` on has it on whatever a player says.
 
 | Field | Bot | Default | |
 |---|---|---|---|
@@ -618,9 +619,12 @@ A report's `bots` has one entry for each bot and settings, so players of one bot
 `bot` is the bot's id, and where anything was set for that bot `name` is the id and what was set, such as
 `minimax depth=4` or `mcts iterations=200 exploration=0.5`. It is the same whether a setting equals the default or
 not: `minimax depth=6` is an entry of its own beside `minimax`. A seat's `bots` lists ids alone. In a match,
-`bot_iterations` applies to a bot whose settings have no `mcts_iterations`.
+`bot_iterations` applies to a bot whose settings have no `mcts_iterations`. An entry is named by what the spec set,
+so `minimax` is the bot at the game's own settings; the report's `game_bots`, and the spec's, say once what those
+were when the batch was queued (absent where the game sets nothing, and for a batch from before API 1.44).
 
-Every option but `minimax_no_connectivity` has a ceiling (below), for a batch and for a match.
+Every option but `minimax_no_connectivity` has a ceiling (below), for a batch and for a match. A game's own setting is
+held only to fixed bounds when the game loads (the default ceilings), not to an operator's.
 
 ### Limits on batches
 

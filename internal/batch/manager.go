@@ -496,6 +496,7 @@ func (m *Manager) Report(ctx context.Context, id int64) (Report, error) {
 	}
 	rep.Seats = seatReports(m.cat, b.GameDefID, recs)
 	rep.Bots = botReports(recs)
+	rep.GameBots = spec.GameBots
 	if final {
 		m.mu.Lock()
 		if len(m.reports) >= maxCachedReports {

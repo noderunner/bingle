@@ -24,6 +24,8 @@ pie_rule                      standard | optional: the game can be played with t
 default_clock_minutes         the time the setup suggests when a game clock is chosen, 1 to 60
                               (absent: 10); does not turn a clock on; a variant's patch can
                               set its own, for a bigger board with longer games (ADR 0081)
+bots                          how the server's built-in bots search the game, where it differs
+                              from their defaults (see *bots* below, ADR 0181)
 board                         required: generator or explicit graph, regions, style
                               (a "hexhex" board takes size2 as well: four long sides and two
                               short ones, a hexagon with no middle cell — Meridians)
@@ -615,6 +617,30 @@ variants:
 in YAML like the rest: `null` removes a field); register
 with `Catalog.RegisterModule` and every variant becomes a game of its own
 (grouped by `family` in the lobby).
+
+## bots
+
+```yaml
+bots:
+  minimax_depth: 4              # 1 to 64; default 6
+  minimax_no_connectivity: true # turn off the connection term of minimax's heuristic
+  mcts_playout_plies: 60        # 1 to 1000; default 120
+  mcts_exploration: 1.0         # above 0, up to 100; default 1.4
+```
+
+How the server's own bots search the game, wherever they play it: a room's
+bot seat, a hint, a bot match, a batch (and so the bot ladder), `match_bots`, a
+training environment's opponent. Set only what a batch has shown suits the game
+better than the default, and raise the game's minor `version` with it: seeded
+games play differently (a prototype's version stays as it is). The names are a
+batch player's own, so a line of a winning spec can be copied here, and a
+batch player's or `match_bots` bot's own setting wins over the game's. What a
+search costs (`mcts_iterations`, `minimax_nodes`, time) is the server's and a
+batch's, not the game's: the loader refuses those names. A value out of its
+bounds is refused when the game loads. A variant changes the block by merge
+patch (`bots: null` takes it away). A pack's game may set it too, but its
+search has no connection term, so `minimax_no_connectivity` does nothing there.
+See [ADR 0181](decisions/0181-a-game-says-how-the-bots-search-it.md).
 
 ## options
 

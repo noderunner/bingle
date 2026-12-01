@@ -77,6 +77,11 @@ are cut off after 120 plies and scored by the game's heuristic where it has one,
 where it has none; and it searches only the moves the tactical filter considers safe, so it never
 has to discover that giving the game away is bad.
 
+The 120 plies, the 1.4, and minimax's 6 plies are defaults. A game may ship its own (`bots:` in its
+definition), found with a batch, and every built-in bot then plays that game with them: in a room,
+in a hint, on the ladder, in a batch. A batch player's own setting still wins, and a batch's report
+says what the game's were.
+
 The honest weakness of random playouts is that random play is nothing like good play. In games
 where a position's value depends on a long accurate sequence, the playouts are noise, and MCTS
 needs either many more of them or a better playout policy than random (which is what a learned
