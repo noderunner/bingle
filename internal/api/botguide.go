@@ -9,10 +9,6 @@ import (
 	"github.com/noderunner/bingle/internal/web/botguide"
 )
 
-// The guide to the bots, for the Analysis tab: GET /bot-guide is the Markdown,
-// GET /bot-guide/assets/* its drawings. It is one embedded document, so there
-// is nothing to configure and nothing to go missing.
-
 func (h *handlers) handleBotGuide(w http.ResponseWriter, r *http.Request) {
 	text, err := botguide.Text()
 	if err != nil {

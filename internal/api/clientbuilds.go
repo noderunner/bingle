@@ -9,10 +9,8 @@ import (
 	"github.com/noderunner/bingle/internal/clientbuilds"
 )
 
-// The bingle-3d client itself, for download (ADR 0151): the builds the
-// operator keeps on the server's disk, and a setup file made for this server
-// and whoever asks. A game's own files for a client are another thing
-// (clients.go).
+// The bingle-3d client for download (ADR 0151). A game's own files for a client
+// are another thing (clients.go).
 
 // WithClientBuilds mounts GET /client, GET /client/files/{file} and, with
 // WithGuests, POST /client/setup and POST /client/code. A nil set leaves all
@@ -30,7 +28,6 @@ type clientBuildsResponse struct {
 	Builds []clientbuilds.Build `json:"builds"`
 }
 
-// handleClientBuilds implements GET /client.
 func (h *handlers) handleClientBuilds(w http.ResponseWriter, r *http.Request) {
 	builds := h.clientBuilds.Builds()
 	if builds == nil {
@@ -39,8 +36,6 @@ func (h *handlers) handleClientBuilds(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, clientBuildsResponse{Builds: builds})
 }
 
-// handleClientBuildFile implements GET /client/files/{file}: one build's
-// archive, sent from the disk as it is read (serveUnread).
 func (h *handlers) handleClientBuildFile(w http.ResponseWriter, r *http.Request) {
 	build, f, err := h.clientBuilds.Open(chi.URLParam(r, "file"))
 	switch {

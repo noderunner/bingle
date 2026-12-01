@@ -20,9 +20,8 @@ type selectionsResponse struct {
 	State    json.RawMessage `json:"state,omitempty"`
 }
 
-// handleSelections implements GET /games/{code}/selections?made=…&ply=N: what
-// the impulse seat may select after the selections made (joined by "; "), the
-// position after them as that seat sees it, and whether they are a move.
+// handleSelections takes the selections made joined by "; ", and answers with
+// the position after them as the impulse seat sees it.
 func (h *handlers) handleSelections(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 	var ply *int

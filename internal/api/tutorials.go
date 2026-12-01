@@ -28,8 +28,6 @@ type tutorialSummary struct {
 	Done bool `json:"done,omitempty"`
 }
 
-// handleListTutorials implements GET /game-defs/{id}/tutorials: the
-// tutorials offered with this game, by kind then order.
 func (h *handlers) handleListTutorials(w http.ResponseWriter, r *http.Request) {
 	family, list, err := h.mgr.TutorialsFor(chi.URLParam(r, "id"))
 	if err != nil {
@@ -67,8 +65,6 @@ type nextTutorial struct {
 	Title string `json:"title"`
 }
 
-// handleGetTutorial implements GET /game-defs/{id}/tutorials/{tutorial}: one
-// tutorial with its steps and their guide, for the tutorial page.
 func (h *handlers) handleGetTutorial(w http.ResponseWriter, r *http.Request) {
 	t, guide, err := h.mgr.TutorialGuide(chi.URLParam(r, "id"), chi.URLParam(r, "tutorial"))
 	if err != nil {
@@ -87,10 +83,9 @@ type tutorialDoneRequest struct {
 	RoomCode string `json:"room_code"`
 }
 
-// handleTutorialDone implements POST /tutorials/done: the learner has come to the
-// end of the tutorial a room plays, and a signed-in account keeps that, for the
-// marks on the lists. A guest's browser keeps its own, so for a guest nothing is
-// recorded; nor is anything for a room whose script has not all been played.
+// handleTutorialDone records for accounts only: a guest's browser keeps its own
+// marks. Nothing is recorded either for a room whose script has not all been
+// played.
 func (h *handlers) handleTutorialDone(w http.ResponseWriter, r *http.Request) {
 	var req tutorialDoneRequest
 	if !decodeBody(w, r, &req) {
@@ -116,8 +111,7 @@ type startTutorialRequest struct {
 	PlayerName string `json:"player_name"`
 }
 
-// handleStartTutorial implements POST /tutorials: open a room for a
-// tutorial, with the learner in every seat; it answers as POST /games does.
+// handleStartTutorial puts the learner in every seat.
 func (h *handlers) handleStartTutorial(w http.ResponseWriter, r *http.Request) {
 	var req startTutorialRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {

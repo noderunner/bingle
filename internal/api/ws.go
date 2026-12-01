@@ -13,21 +13,13 @@ import (
 	"github.com/noderunner/bingle/internal/session"
 )
 
-// handleWS implements GET /ws/{code}: validate name/role exactly like
-// handleJoinGame's, join the room, and — only once that has succeeded —
-// upgrade to a WebSocket connection that pushes a "joined" event first,
-// followed by every subsequent session.Event published for this room until
-// the client disconnects. See docs/history/plan.md section 6.9 for the full
-// contract.
+// handleWS joins the room before it upgrades (docs/history/plan.md section 6.9).
+// Every rejection comes before websocket.Accept, while a plain HTTP error can
+// still be sent.
 //
-// With only=voice the socket belongs to a voice call, not to a page: it
-// carries just the call's events (who is in it and the messages for the
-// player's seat), it stays open while the player moves from page to page, and
-// it does not count as the player being connected to the game.
-//
-// Every rejection here (bad input, unknown room, seats full, ...) happens
-// BEFORE websocket.Accept, as a plain http.Error — an HTTP error response
-// can no longer be sent once the WebSocket upgrade has succeeded.
+// With only=voice the socket belongs to a voice call, not to a page: it carries
+// just the call's events, it stays open while the player moves from page to
+// page, and it does not count as the player being connected to the game.
 func (h *handlers) handleWS(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
@@ -62,35 +54,31 @@ func (h *handlers) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = conn.CloseNow() }()
 
-	// This connection is server-push only: clients never send messages, so
-	// hand reading over to a background goroutine (which also keeps
-	// ping/pong/close frames flowing) and use the context it returns, which
-	// is cancelled the moment the connection closes for any reason — that's
-	// what causes the wsjson.Write below to start failing and the loop to
-	// exit once the client disconnects.
+	// Clients send nothing. CloseRead reads in the background, which keeps control
+	// frames flowing, and cancels ctx when the connection closes for any reason.
 	ctx := conn.CloseRead(withReader(r))
 
 	events, unsubscribe := h.mgr.Subscribe(code)
 	defer unsubscribe()
 	voiceOnly := r.URL.Query().Get("only") == "voice"
-	// The chat's lines are put into this reader's language while the socket
-	// is open (ADR 0143); a voice call's socket reads no chat.
+	// The chat's lines are put into this reader's language while the socket is open
+	// (ADR 0143).
 	lang := ""
 	if !voiceOnly {
 		lang = h.mgr.TranslationLanguage(ctx)
 		defer h.mgr.ReadIn(ctx, code)()
 	}
-	// A socket that stops answering is closed, which ends this handler like any
-	// other close and so disconnects the seat.
+	// Closing a socket that stops answering ends this handler, which disconnects
+	// the seat.
 	go pingUntilDead(ctx, conn, h.mgr.ConnectionTimes())
-	// This socket connects the seat, and while it does no "your turn" mail is
-	// sent to its player.
+	// While this socket connects the seat, no "your turn" mail is sent to its
+	// player.
 	if !voiceOnly && result.Role == session.RolePlayer && result.Seat > 0 {
 		defer h.mgr.TrackConnection(code, result.Seat)()
 	}
 
-	// The voice call's socket also receives the messages meant for its seat
-	// (and only those): a nil channel for any other socket never fires.
+	// Only the voice socket gets its seat's RTC messages: for any other, a nil
+	// channel never fires.
 	var rtc <-chan session.Event
 	if voiceOnly && result.Role == session.RolePlayer && result.Seat > 0 {
 		var stop func()
@@ -98,12 +86,11 @@ func (h *handlers) handleWS(w http.ResponseWriter, r *http.Request) {
 		defer stop()
 	}
 
-	// Subscribed before the player is told they are joined: a client that waits
-	// for "joined" then loses nothing (a call must not miss the first offer).
-	// It also says who is connected, read after this socket's own seat has been
-	// counted, and how many selections the game has played, read after
-	// subscribing: the client has no gap to fill between either and the events,
-	// and a page that loaded the game before a move it then missed sees it has.
+	// Subscribe before "joined": a client that waits for it then loses nothing (a
+	// call must not miss the first offer). The connected seats are read after this
+	// socket's own is counted, and the selection count after subscribing, so there
+	// is no gap between them and the events, and a page that loaded the game before
+	// a move it then missed sees that it has.
 	moveSeq, err := h.mgr.MoveSeq(ctx, code)
 	if err != nil {
 		return
@@ -178,8 +165,6 @@ func pingUntilDead(ctx context.Context, conn *websocket.Conn, times session.Conn
 	}
 }
 
-// handleGlobalChatWS implements GET /ws-chat: a server-push stream of the
-// global chat room's messages, for the home page. Nobody joins anything.
 func (h *handlers) handleGlobalChatWS(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {

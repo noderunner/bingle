@@ -19,14 +19,10 @@ type configResponse struct {
 	PublicURL string `json:"public_url"`
 }
 
-// handleConfig implements GET /config.
 func (h *handlers) handleConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, configResponse{PublicURL: h.publicURL})
 }
 
-// inviteURL is the link that brings a person to the game: the configured
-// public URL (or, failing that, the address this request came to) plus the
-// game's page.
 func (h *handlers) inviteURL(r *http.Request, code string) string {
 	base := h.publicURL
 	if base == "" {
@@ -54,8 +50,6 @@ type seatRequest struct {
 	Seat int `json:"seat"`
 }
 
-// handleStartGame implements POST /games/{code}/start: the host begins a
-// game that waits in its lobby.
 func (h *handlers) handleStartGame(w http.ResponseWriter, r *http.Request) {
 	var req playerRequest
 	if !decodeBody(w, r, &req) {
@@ -73,8 +67,6 @@ func (h *handlers) handleStartGame(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleChooseSeat implements POST /games/{code}/seat: a player moves to an
-// open seat before the game starts.
 func (h *handlers) handleChooseSeat(w http.ResponseWriter, r *http.Request) {
 	var req seatRequest
 	if !decodeBody(w, r, &req) {
@@ -105,8 +97,8 @@ type factionBody struct {
 	Faction string `json:"faction"`
 }
 
-// handleSetSeatFaction implements POST /games/{code}/seat-faction: before the
-// game starts, anyone at the table changes the faction of an open seat.
+// handleSetSeatFaction: anyone at the table may change an open seat's faction,
+// before the game starts.
 func (h *handlers) handleSetSeatFaction(w http.ResponseWriter, r *http.Request) {
 	var req factionBody
 	if !decodeBody(w, r, &req) {
@@ -128,8 +120,6 @@ func (h *handlers) handleSetSeatFaction(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleLeave implements POST /games/{code}/leave: a player gives up their
-// seat before the game starts.
 func (h *handlers) handleLeave(w http.ResponseWriter, r *http.Request) {
 	var req playerRequest
 	if !decodeBody(w, r, &req) {
@@ -147,8 +137,8 @@ func (h *handlers) handleLeave(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleReleaseSeat implements POST /games/{code}/release: the host gives up a seat kept for a
-// friend, so that anybody can sit there.
+// handleReleaseSeat is the host's: it opens a seat kept for a friend to
+// anybody.
 func (h *handlers) handleReleaseSeat(w http.ResponseWriter, r *http.Request) {
 	var req seatRequest
 	if !decodeBody(w, r, &req) {
@@ -170,8 +160,7 @@ func (h *handlers) handleReleaseSeat(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleRemoveSeat implements POST /games/{code}/remove: the host clears
-// another seat before the game starts.
+// handleRemoveSeat is the host's, before the game starts.
 func (h *handlers) handleRemoveSeat(w http.ResponseWriter, r *http.Request) {
 	var req seatRequest
 	if !decodeBody(w, r, &req) {
@@ -213,12 +202,8 @@ func statusFromSnapshot(snap session.StateSnapshot) gameStatusResponse {
 	return gameStatusResponse{Status: snap.Status, Lobby: snap.Lobby, HostSeat: snap.HostSeat, MoveSeq: snap.MoveSeq, ImpulseSeat: snap.ImpulseSeat}
 }
 
-// --- reactions ------------------------------------------------------------------
-
-// handleGetReactions implements GET /games/{code}/reactions?player_name=: the
-// reaction abilities the player holds, the occasions on which they want to be
-// asked about them (the rest are declined for them) and the seats that choice
-// may name.
+// handleGetReactions: reactions the player has not asked to be asked about are
+// declined for them.
 func (h *handlers) handleGetReactions(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("player_name")
 	if err := checkName(name); err != nil {
@@ -253,7 +238,6 @@ type reactionsRequest struct {
 	Seats *[]int `json:"seats"`
 }
 
-// handleSetReactions implements PUT /games/{code}/reactions.
 func (h *handlers) handleSetReactions(w http.ResponseWriter, r *http.Request) {
 	var req reactionsRequest
 	if !decodeBody(w, r, &req) {
@@ -285,10 +269,6 @@ func (h *handlers) handleSetReactions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, set)
 }
 
-// --- auto-play timeout ---------------------------------------------------------------
-
-// handleGetAutoPlay implements GET /games/{code}/autoplay?player_name=: the
-// person's Auto-Play Timeout.
 func (h *handlers) handleGetAutoPlay(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("player_name")
 	if err := checkName(name); err != nil {
@@ -312,7 +292,6 @@ type autoPlayRequest struct {
 	TimeoutSeconds *int `json:"timeout_seconds"`
 }
 
-// handleSetAutoPlay implements PUT /games/{code}/autoplay.
 func (h *handlers) handleSetAutoPlay(w http.ResponseWriter, r *http.Request) {
 	var req autoPlayRequest
 	if !decodeBody(w, r, &req) {
@@ -330,10 +309,6 @@ func (h *handlers) handleSetAutoPlay(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, set)
 }
 
-// --- chat ----------------------------------------------------------------------------
-
-// handleGetChat implements GET /games/{code}/chat?after=ID&limit=N: the
-// latest messages, or those after message ID.
 func (h *handlers) handleGetChat(w http.ResponseWriter, r *http.Request) {
 	after, limit, err := chatPaging(r)
 	if err != nil {
@@ -348,7 +323,6 @@ func (h *handlers) handleGetChat(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, lines)
 }
 
-// chatPaging reads the after and limit query parameters of a chat request.
 func chatPaging(r *http.Request) (after int64, limit int, err error) {
 	if raw := r.URL.Query().Get("after"); raw != "" {
 		n, perr := strconv.ParseInt(raw, 10, 64)
@@ -376,8 +350,6 @@ type chatRequest struct {
 	Text       string `json:"text"`
 }
 
-// handlePostChat implements POST /games/{code}/chat: say something at the
-// table, as a player or a spectator.
 func (h *handlers) handlePostChat(w http.ResponseWriter, r *http.Request) {
 	var req chatRequest
 	if !decodeBody(w, r, &req) {
@@ -395,8 +367,6 @@ func (h *handlers) handlePostChat(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, line)
 }
 
-// handleGetGlobalChat implements GET /chat?after=ID&limit=N: the latest
-// messages of the global chat room, or those after message ID.
 func (h *handlers) handleGetGlobalChat(w http.ResponseWriter, r *http.Request) {
 	after, limit, err := chatPaging(r)
 	if err != nil {
@@ -411,7 +381,6 @@ func (h *handlers) handleGetGlobalChat(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, lines)
 }
 
-// handlePostGlobalChat implements POST /chat: say something in the global chat.
 func (h *handlers) handlePostGlobalChat(w http.ResponseWriter, r *http.Request) {
 	var req chatRequest
 	if !decodeBody(w, r, &req) {
@@ -429,8 +398,8 @@ func (h *handlers) handlePostGlobalChat(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, line)
 }
 
-// handleAutoPlayImpulse implements POST /games/{code}/auto-play-impulse: another connected
-// player has a bot play the turn the game has waited on past the second warning.
+// handleAutoPlayImpulse lets another connected player have a bot play the turn
+// the game has waited on past the second warning.
 func (h *handlers) handleAutoPlayImpulse(w http.ResponseWriter, r *http.Request) {
 	var req playerRequest
 	if !decodeBody(w, r, &req) {
@@ -448,8 +417,7 @@ func (h *handlers) handleAutoPlayImpulse(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleKickVote implements POST /games/{code}/kick-vote: a player's vote, opening one
-// if none is open, to have a bot take the seats of the person at seat.
+// handleKickVote opens a vote if none is open.
 func (h *handlers) handleKickVote(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		PlayerName string `json:"player_name"`
@@ -470,8 +438,8 @@ func (h *handlers) handleKickVote(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, statusFromSnapshot(snap))
 }
 
-// handleGetConnections implements GET /games/{code}/connections: the seats with
-// a socket open, or that lost their last one within the grace period.
+// handleGetConnections also lists seats still within the grace period after
+// their last socket closed.
 func (h *handlers) handleGetConnections(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string][]int{"seats": h.mgr.ConnectedSeats(chi.URLParam(r, "code"))})
 }

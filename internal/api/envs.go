@@ -16,7 +16,6 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// envErrorStatus maps environment errors to HTTP statuses.
 func envErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, envs.ErrNotFound):
@@ -62,7 +61,6 @@ type envResetRequest struct {
 	PlaneDepth    int             `json:"plane_depth"`
 }
 
-// handleEnvReset implements POST /envs: start an episode.
 func (h *handlers) handleEnvReset(w http.ResponseWriter, r *http.Request) {
 	var req envResetRequest
 	if !decodeBody(w, r, &req) {
@@ -164,8 +162,6 @@ func (h *handlers) handleEnvClose(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"closed": id})
 }
 
-// handleEnvBatchStep implements POST /envs/batch-step: {"steps": [{env_id,
-// move | action_id}, ...]}.
 func (h *handlers) handleEnvBatchStep(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Steps []envs.StepRequest `json:"steps"`
@@ -180,7 +176,6 @@ func (h *handlers) handleEnvBatchStep(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"results": h.envs.StepMany(r.Context(), req.Steps)})
 }
 
-// handleEnvSpec implements GET /env-specs/{game}?include_actions=1&plane_depth=N.
 func (h *handlers) handleEnvSpec(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	depth, _ := strconv.Atoi(q.Get("plane_depth"))

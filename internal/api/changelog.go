@@ -23,10 +23,8 @@ type changelogEntry struct {
 // version may be in brackets, the date is optional, the dash may be – or —).
 var entryHeading = regexp.MustCompile(`^##\s+\[?(\d+\.\d+\.\d+)\]?(?:\s+[-–—]\s+(\d{4}-\d{2}-\d{2}))?\s*$`)
 
-// changelogEntries returns the releases of a changelog in the order written,
-// the newest first: each one's version, date and the Markdown under its
-// heading (up to the next release or the next heading of its level). Text
-// before the first release belongs to none.
+// changelogEntries keeps the order written, the newest first. Text before the
+// first release belongs to none.
 func changelogEntries(md string) []changelogEntry {
 	var out []changelogEntry
 	var body []string
@@ -56,8 +54,7 @@ func changelogEntries(md string) []changelogEntry {
 	return out
 }
 
-// newerThan reports whether version a comes after version b ("0.10.0" after
-// "0.9.3"). A version that is not three numbers comes before every other.
+// newerThan puts a version that is not three numbers before every other.
 func newerThan(a, b string) bool {
 	pa, okA := versionParts(a)
 	pb, okB := versionParts(b)
@@ -112,8 +109,6 @@ func WithChangelog(md string, translations map[string]string) Option {
 	}
 }
 
-// inLanguage is a release as the request's reader would read it: in their
-// language when it is translated, else in English.
 func (h *handlers) inLanguage(r *http.Request, e changelogEntry) changelogEntry {
 	lang := requestLanguage(r)
 	if md, ok := h.changelogs[lang][e.Version]; ok {
@@ -122,8 +117,6 @@ func (h *handlers) inLanguage(r *http.Request, e changelogEntry) changelogEntry 
 	return e
 }
 
-// handleChangelog implements GET /changelog: the newest release of the
-// changelog, or 404 when the server has none.
 func (h *handlers) handleChangelog(w http.ResponseWriter, r *http.Request) {
 	if len(h.changelog) == 0 {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no changelog"})
@@ -138,10 +131,8 @@ type changelogEntriesResponse struct {
 	Entries []changelogEntry `json:"entries"`
 }
 
-// handleChangelogEntries implements GET /changelog/entries?since=: every
-// release newer than since, the newest first, so that a player who last read
-// the changes at one version can read all that came after it. Without since,
-// every release. A since that is not a version is refused.
+// handleChangelogEntries lets a player who last read the changes at one version
+// read all that came after it.
 func (h *handlers) handleChangelogEntries(w http.ResponseWriter, r *http.Request) {
 	since := r.URL.Query().Get("since")
 	if _, ok := versionParts(since); since != "" && !ok {

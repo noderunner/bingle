@@ -9,12 +9,6 @@ import (
 	"github.com/noderunner/bingle/internal/session/presence"
 )
 
-// GET /games lists the games that are still going (the *All games* tab), and
-// /here is who is about: the accounts that have said so lately. See
-// internal/session/openlist.go and internal/session/presence.
-
-// handleListOpenGames implements GET /games: every unfinished game of this
-// server, newest change first, with who is seated and how many seats are open.
 func (h *handlers) handleListOpenGames(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	var viewer int64
@@ -55,8 +49,7 @@ type hereResponse struct {
 	Address string            `json:"address,omitempty"`
 }
 
-// handlePostHere implements POST /here: mark this account present (or away)
-// and answer with everybody who is here. Accounts only (ADR 0073).
+// handlePostHere is for accounts only (ADR 0073).
 func (h *handlers) handlePostHere(w http.ResponseWriter, r *http.Request) {
 	addr, name, ok := member(w, r)
 	if !ok {
@@ -78,8 +71,8 @@ func (h *handlers) handlePostHere(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, hereResponse{People: people, Address: addr})
 }
 
-// handleGetHere implements GET /here: who is about, without saying that the
-// caller is. For accounts: it is who they could write to.
+// handleGetHere does not mark the caller present. It is for accounts: it lists
+// who they could write to.
 func (h *handlers) handleGetHere(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := member(w, r); !ok {
 		return

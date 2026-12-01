@@ -21,7 +21,6 @@ import (
 // SchemaID is the $id of docs/api.schema.json.
 const SchemaID = "https://github.com/noderunner/bingle/docs/api.schema.json"
 
-// schemaEndpoint is one endpoint of the index whose messages the schema describes.
 type schemaEndpoint struct {
 	route    string
 	request  reflect.Type // nil: no body
@@ -29,8 +28,8 @@ type schemaEndpoint struct {
 	media    string       // the response's media type, when it is not JSON
 }
 
-// schemaEndpoints are the index's endpoints (indexEndpoints), GET /api itself
-// and GET /api/me/deals.
+// schemaEndpoints cover all of indexEndpoints and more (tests/app holds the
+// schema to the index).
 var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api", response: reflect.TypeFor[apiIndex]()},
 	{route: "POST /api/guest", response: reflect.TypeFor[auth.GuestKey]()},
@@ -149,7 +148,6 @@ var schemaEvents = []struct {
 // the server passes on unread: the schema says what a browser puts there.
 var signalMessages = []string{"VoiceSignalRequest", "RTCSignal", "DirectSignalRequest", "DirectSignal"}
 
-// signalData is the schema of a WebRTC message's data, for each kind.
 var signalData = map[string]any{
 	"description": "What a browser's RTCPeerConnection exchanges, by the message's kind. The server does not read it: it checks only that it is JSON, not null and at most 16 KB. A client that is not a browser sends and expects what a browser does (docs/voice.md).",
 	"oneOf": []any{
@@ -201,8 +199,7 @@ var schemaDirectEvents = []struct {
 	{"friends", reflect.TypeFor[session.FriendsEventData]()},
 }
 
-// eventSchemas are the data of each event type, by type, and the schema of
-// each event as a whole, for a WebSocketEvent's oneOf.
+// eventSchemas also lists each event whole, for a WebSocketEvent's oneOf.
 func eventSchemas(m *schemagen.Messages, list []struct {
 	typ  string
 	data reflect.Type

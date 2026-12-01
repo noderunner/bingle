@@ -11,11 +11,9 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// statusForError maps a Manager error to the HTTP status code that should
-// be returned for it, per docs/history/plan.md section 6.8. The default case covers
-// both ApplyMove's illegal-move rejections (a deliberate 400) and any truly
-// unexpected internal error — see plan.md 6.8's "Known, deliberate v1
-// simplification" note.
+// statusForError: see docs/history/plan.md section 6.8. The default, 400, covers
+// an illegal move on purpose, and so also any unexpected internal error (that
+// section's known v1 simplification).
 func statusForError(err error) int {
 	var allowance *batch.AllowanceError
 	switch {
@@ -63,10 +61,9 @@ func statusForError(err error) int {
 	case errors.Is(err, session.ErrGameRetired):
 		return http.StatusGone
 	case errors.Is(err, session.ErrRulesetPanic), errors.Is(err, session.ErrStartFailed), errors.Is(err, session.ErrClientFileChanged):
-		// A ruleset that panicked, or could not start a game, is the
-		// server's fault, not the client's: the move may well have been
-		// perfectly legal. A repro bundle will have been written for a panic
-		// if BINGLE_DEBUG_DIR is set.
+		// A ruleset that panicked or could not start a game is the server's fault: the
+		// move may well have been legal. A panic leaves a repro bundle if
+		// BINGLE_DEBUG_DIR is set.
 		return http.StatusInternalServerError
 	default:
 		return http.StatusBadRequest
@@ -76,8 +73,7 @@ func statusForError(err error) int {
 // maxBodyBytes caps JSON request bodies; every real request is tiny.
 const maxBodyBytes = 1 << 20
 
-// checkName validates a player name by the session's rule (session.CheckName),
-// which MCP keeps to as well, and returns the error to report, or nil.
+// checkName applies the session's rule, which MCP keeps to as well.
 func checkName(name string) error {
 	if err := session.CheckName(name); err != nil {
 		return errors.New("api: " + err.Error())
@@ -96,8 +92,6 @@ type errorResponse struct {
 	Max   int    `json:"max,omitempty"`
 }
 
-// writeError writes err to w as a JSON error body, with the status mapped
-// by statusForError.
 func writeError(w http.ResponseWriter, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusForError(err))

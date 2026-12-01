@@ -17,22 +17,13 @@ import (
 	"github.com/noderunner/bingle/internal/clientbuilds"
 )
 
-// A build of the client downloaded from the page with the player's own setup
-// file beside the program (issue #475): unpack, run, and the client starts
-// on this server as that player.
-//
-//	POST /api/client/download {file}    where to download it, for whoever asks
-//	GET  /api/client/download/{ticket}  the archive with the setup file in it
-//
-// The POST is the setup file's (auth.ClientSetup): from the page, the same
-// gates, counted against the same setups an hour. Its answer is an address
-// good once, for a minute, so the browser downloads the archive as it does
-// any file, to disk, without holding it. The copy claims no hash and no
-// signature: what GET /client lists, and what a client fetches to update
-// itself, is still the published archive. Anybody the file would not name (a
-// visitor with no guest key) is sent to the published archive.
+// A build of the client downloaded with the player's setup file beside the
+// program (ADR 0174): POST /api/client/download, then GET of the address it
+// answers with. The POST has the setup file's gates (auth.ClientSetup) and counts
+// against the same setups an hour. The copy claims no hash and no signature: what
+// GET /client lists, and a client fetches to update itself, stays the published
+// archive.
 
-// downloadFor is how long a download's address waits to be used.
 const downloadFor = time.Minute
 
 // clientDownloadRequest is POST /client/download's body.
@@ -49,14 +40,12 @@ type clientDownloadResponse struct {
 	Setup bool `json:"setup,omitempty"`
 }
 
-// downloadTicket is one download waiting to be made.
 type downloadTicket struct {
 	file    string
 	setup   []byte
 	expires time.Time
 }
 
-// downloadTickets are the downloads waiting, by their secret.
 type downloadTickets struct {
 	mu      sync.Mutex
 	waiting map[string]downloadTicket
@@ -89,7 +78,6 @@ func (d *downloadTickets) take(secret string, now time.Time) (downloadTicket, bo
 	return t, ok && !now.After(t.expires)
 }
 
-// handleClientDownload implements POST /client/download.
 func (h *handlers) handleClientDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	var req clientDownloadRequest
@@ -121,10 +109,8 @@ func (h *handlers) handleClientDownload(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, clientDownloadResponse{URL: "/api/client/download/" + secret, Setup: true})
 }
 
-// handleClientDownloadTicket implements GET /client/download/{ticket}: the
-// archive with the setup file in it, made as it is sent. Never cached, no
-// ranges, no ETag: it is a file that holds a credential, and another each
-// time.
+// handleClientDownloadTicket allows no caching, ranges or ETag: the file holds a
+// credential, and differs each time.
 func (h *handlers) handleClientDownloadTicket(w http.ResponseWriter, r *http.Request) {
 	ticket, ok := h.clientDownloads.take(chi.URLParam(r, "ticket"), time.Now())
 	if !ok {
