@@ -1,6 +1,7 @@
 # 0092. A game page that fits the screen
 
-Status: accepted (2026-11-02).
+Status: accepted (2026-11-02), partly replaced by [0176](0176-a-hex-board-stops-shrinking-at-a-tappable-cell.md): a
+hex board stops shrinking at 24px a cell, and then scrolls in its own box.
 
 ## Context
 

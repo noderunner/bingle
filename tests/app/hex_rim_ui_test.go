@@ -210,7 +210,8 @@ func TestWebHexRim_NoCoordinateIsClippedByTheFrame(t *testing.T) {
 			t.Errorf("%s: %d labels, the closest %.1f units from the edge of the picture, want at least 6", what, r.N, r.Least)
 		}
 	}
-	for _, def := range []string{"hex-7", "hex-11", "yavalath"} {
+	// hex-19 in a window this size has the coordinates at their largest in the picture's units.
+	for _, def := range []string{"hex-7", "hex-11", "hex-19", "yavalath", "havannah-10"} {
 		openNewGame(t, ctx, baseURL, def)
 		waitJS(t, ctx, def+": labels", `document.querySelectorAll("#board .coord").length > 0`, 20*time.Second)
 		room(def)

@@ -4,6 +4,7 @@
 package classics_test
 
 import (
+	"fmt"
 	"math/rand"
 	"slices"
 	"testing"
@@ -219,6 +220,46 @@ func TestHexEachPlayerConnectsTheirOwnEdges(t *testing.T) {
 	res = playAll(t, g, moves...)
 	if !res.GameEnded || res.WinnerSeat == nil || *res.WinnerSeat != 2 {
 		t.Errorf("ended %v winner %v, want Blue to win by connecting left and right", res.GameEnded, res.WinnerSeat)
+	}
+}
+
+// A game on the largest board, won by each side in turn: a chain of 19 stones from one of the
+// seat's edges to the other, and not before the nineteenth.
+func TestHex19WonByConnection(t *testing.T) {
+	g := load(t, "hex-19")
+	for _, region := range []string{"top", "bottom", "left", "right"} {
+		if ids, _ := g.Board.Region(region); len(ids) != 19 {
+			t.Errorf("%s has %d cells, want 19", region, len(ids))
+		}
+	}
+	cell := func(col byte, row int) string { return fmt.Sprintf("%c%d", col, row) }
+	for winner := 1; winner <= 2; winner++ {
+		var plies []string
+		for i := range 19 {
+			if winner == 1 {
+				// Red down column j; Blue down column a, which joins neither of its edges.
+				plies = append(plies, cell('j', i+1), cell('a', i+1))
+			} else {
+				// Blue along row 10; Red along row 1, which joins neither of its edges.
+				plies = append(plies, cell(byte('a'+i), 1), cell(byte('a'+i), 10))
+			}
+		}
+		if winner == 1 {
+			plies = plies[:len(plies)-1] // Red's nineteenth stone ends the game
+		} else {
+			plies[len(plies)-2] = "a19" // Red's last stone, off row 1, which stays open at s1
+		}
+		st := state.InitialState(g)
+		for i, c := range plies {
+			res := place(t, g, st, 1+i%2, c)
+			st = res.NewState
+			if last := i == len(plies)-1; res.GameEnded != last {
+				t.Fatalf("seat %d to win: ply %d (%s): ended %v", winner, i+1, c, res.GameEnded)
+			}
+			if res.GameEnded && (res.WinnerSeat == nil || *res.WinnerSeat != winner || res.EndReason != "connection") {
+				t.Errorf("winner %v by %q, want seat %d by connection", res.WinnerSeat, res.EndReason, winner)
+			}
+		}
 	}
 }
 

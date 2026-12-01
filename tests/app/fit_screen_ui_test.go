@@ -40,8 +40,24 @@ func fittedGame(t *testing.T, ctx context.Context, base, def string, w, h int64)
 	waitJS(t, ctx, "the stones", `document.querySelectorAll("#impulse-card #piece-buttons button").length === 2`, 15*time.Second)
 }
 
+// scrollsInItsBoxJS is true when a hex board too big to be whole at its least cell (ADR 0176)
+// keeps the page still: the board's box and the cards are in the window, and the board
+// scrolls inside the box, its cells 24 pixels wide.
+const scrollsInItsBoxJS = `(function () {
+	var page = document.scrollingElement;
+	if (page.scrollHeight > innerHeight || page.scrollWidth > innerWidth) return false;
+	var inside = function (id) {
+		var r = document.getElementById(id).getBoundingClientRect();
+		return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5;
+	};
+	var b = document.getElementById("board");
+	return inside("play-rail") && inside("board") && b.scrollWidth > b.clientWidth &&
+		document.querySelector("#board .cell-hit").getBoundingClientRect().width >= 23.9;
+})()`
+
 // At every size of window the page stays still: the board is all in view with the
 // cards beside it (under it, on an upright phone), and the cards scroll on their own.
+// A hex board that cannot be whole with cells big enough to tap scrolls in its box.
 func TestWebFitScreen_TheBoardStaysInViewAtEverySize(t *testing.T) {
 	base := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
@@ -50,23 +66,29 @@ func TestWebFitScreen_TheBoardStaysInViewAtEverySize(t *testing.T) {
 		def   string
 		w, h  int64
 		below bool
+		// The board is wider than its room at 24 pixels a cell.
+		scrolls bool
 	}{
-		{"blooms", 1920, 1080, false},
-		{"blooms", 1280, 720, false},
-		{"blooms-6", 1024, 600, false},
-		{"blooms", 844, 390, false},
-		{"blooms", 390, 844, true},
-		{"blooms", 360, 640, true},
-		{"blooms-10", 1024, 600, false},
-		{"blooms-10", 390, 844, true},
+		{"blooms", 1920, 1080, false, false},
+		{"blooms", 1280, 720, false, false},
+		{"blooms-6", 1024, 600, false, false},
+		{"blooms", 844, 390, false, false},
+		{"blooms", 390, 844, true, false},
+		{"blooms", 360, 640, true, false},
+		{"blooms-10", 1024, 600, false, false},
+		{"blooms-10", 390, 844, true, true},
 	} {
 		name := fmt.Sprintf("%s at %dx%d", size.def, size.w, size.h)
 		fittedGame(t, ctx, base, size.def, size.w, size.h)
-		if !evalBool(t, ctx, fitsTheWindowJS) {
+		fits := fitsTheWindowJS
+		if size.scrolls {
+			fits = scrollsInItsBoxJS
+		}
+		if !evalBool(t, ctx, fits) {
 			t.Errorf("%s: the page does not fit the window", name)
 		}
-		beside := `document.getElementById("play-rail").getBoundingClientRect().left >= document.querySelector("#board svg").getBoundingClientRect().right`
-		under := `document.getElementById("play-rail").getBoundingClientRect().top >= document.querySelector("#board svg").getBoundingClientRect().bottom`
+		beside := `document.getElementById("play-rail").getBoundingClientRect().left >= document.getElementById("board").getBoundingClientRect().right`
+		under := `document.getElementById("play-rail").getBoundingClientRect().top >= document.getElementById("board").getBoundingClientRect().bottom`
 		if want := map[bool]string{false: beside, true: under}[size.below]; !evalBool(t, ctx, want) {
 			t.Errorf("%s: the cards are not where they should be", name)
 		}

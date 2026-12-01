@@ -2,7 +2,7 @@
 id: hex-11
 name: Hex (11×11)
 description: Join your two sides of the hexagonal board with an unbroken chain of stones. One player always wins — there are no draws.
-version: 0.3.2
+version: 0.4.0
 designers: [Piet Hein, John Nash]
 rules:
   - Red and Blue alternate placing one stone on any empty hexagon; Red moves first.
@@ -74,3 +74,60 @@ variants:
     patch:
       board:
         generator: {width: 13, height: 13}
+  - id: hex-15
+    name: Hex (15×15)
+    patch:
+      board:
+        generator: {width: 15, height: 15}
+      # The sample game of the 11×11 board, in the middle of this one.
+      preview:
+        - {position: h8, piece: stone, color: red}
+        - {position: h7, piece: stone, color: red}
+        - {position: g9, piece: stone, color: red}
+        - {position: i6, piece: stone, color: red}
+        - {position: f10, piece: stone, color: red}
+        - {position: h5, piece: stone, color: red}
+        - {position: g8, piece: stone, color: blue}
+        - {position: i7, piece: stone, color: blue}
+        - {position: f9, piece: stone, color: blue}
+        - {position: j6, piece: stone, color: blue}
+        - {position: g10, piece: stone, color: blue}
+        - {position: i8, piece: stone, color: blue}
+  - id: hex-17
+    name: Hex (17×17)
+    patch:
+      board:
+        generator: {width: 17, height: 17}
+      # The sample game of the 11×11 board, in the middle of this one.
+      preview:
+        - {position: i9, piece: stone, color: red}
+        - {position: i8, piece: stone, color: red}
+        - {position: h10, piece: stone, color: red}
+        - {position: j7, piece: stone, color: red}
+        - {position: g11, piece: stone, color: red}
+        - {position: i6, piece: stone, color: red}
+        - {position: h9, piece: stone, color: blue}
+        - {position: j8, piece: stone, color: blue}
+        - {position: g10, piece: stone, color: blue}
+        - {position: k7, piece: stone, color: blue}
+        - {position: h11, piece: stone, color: blue}
+        - {position: j9, piece: stone, color: blue}
+  - id: hex-19
+    name: Hex (19×19)
+    patch:
+      board:
+        generator: {width: 19, height: 19}
+      # The sample game of the 11×11 board, in the middle of this one.
+      preview:
+        - {position: j10, piece: stone, color: red}
+        - {position: j9, piece: stone, color: red}
+        - {position: i11, piece: stone, color: red}
+        - {position: k8, piece: stone, color: red}
+        - {position: h12, piece: stone, color: red}
+        - {position: j7, piece: stone, color: red}
+        - {position: i10, piece: stone, color: blue}
+        - {position: k9, piece: stone, color: blue}
+        - {position: h11, piece: stone, color: blue}
+        - {position: l8, piece: stone, color: blue}
+        - {position: i12, piece: stone, color: blue}
+        - {position: k10, piece: stone, color: blue}

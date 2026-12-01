@@ -34,6 +34,11 @@ var patience = map[string]bool{
 	"spider-2":         true,
 }
 
+// largeBoards are left out of the full run: random play fills hundreds of cells, a request or
+// two a cell, and TestHex19IsWonByConnectionThroughTheAPI plays the largest. tests/allgames
+// plays them all.
+var largeBoards = map[string]bool{"hex-15": true, "hex-17": true, "hex-19": true}
+
 const (
 	maxMoves      = 5000 // well past the longest game seen, which ended at its limit of 2000
 	patienceMoves = 500
@@ -256,7 +261,53 @@ func TestEveryGamePlaysToAFinishThroughTheAPI(t *testing.T) {
 			continue
 		}
 		seen[def.Family] = true
+		if largeBoards[def.ID] {
+			continue
+		}
 		t.Run(def.ID, func(t *testing.T) { finish(t, base, key, def, nil, def.ID) })
+	}
+}
+
+// A whole game on the largest Hex board, one client playing both seats: Red down column j,
+// Blue down column a, until Red's nineteenth stone joins the top to the bottom.
+func TestHex19IsWonByConnectionThroughTheAPI(t *testing.T) {
+	base, key, _ := setUp(t)
+	c := &client{t: t, base: base, key: key}
+	var created struct {
+		Code string `json:"room_code"`
+	}
+	c.must(http.MethodPost, "/games", map[string]any{"game_def_id": "hex-19", "player_name": "Ana", "seat": 1, "also_seats": []int{2}}, &created)
+	game := "/games/" + created.Code
+	// The creator's second seat is a player of its own, with a name of its own.
+	var seated struct {
+		Seats []struct {
+			Seat int    `json:"seat"`
+			Name string `json:"name"`
+		} `json:"seats"`
+	}
+	c.must(http.MethodGet, game, nil, &seated)
+	names := map[int]string{}
+	for _, s := range seated.Seats {
+		names[s.Seat] = s.Name
+	}
+	play := func(seat int, cell string) {
+		c.must(http.MethodPost, game+"/moves", map[string]any{"player_name": names[seat], "notation": cell}, nil)
+	}
+	for row := 1; row <= 19; row++ {
+		play(1, "j"+strconv.Itoa(row))
+		if row < 19 {
+			play(2, "a"+strconv.Itoa(row))
+		}
+	}
+	var pos struct {
+		Status string `json:"status"`
+		Seq    int    `json:"move_seq"`
+		Reason string `json:"end_reason"`
+		Winner *int   `json:"winner_seat"`
+	}
+	c.must(http.MethodGet, game+"/state", nil, &pos)
+	if pos.Status != "finished" || pos.Seq != 37 || pos.Reason != "connection" || pos.Winner == nil || *pos.Winner != 1 {
+		t.Errorf("after 37 plies: %+v (winner %v), want Red by connection", pos, pos.Winner)
 	}
 }
 

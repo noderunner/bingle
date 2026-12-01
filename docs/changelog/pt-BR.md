@@ -2,6 +2,14 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.176.0 - 2026-11-30
+
+### Bingle Core 0.176.0
+- Tabuleiros hexagonais grandes continuam legíveis e fáceis de tocar: em telas pequenas, eles rolam
+
+### Hex 0.4.0
+- Novos tabuleiros: Hex 15×15, 17×17 e 19×19
+
 ## 0.175.3 - 2026-11-30
 
 ### Bingle Core 0.175.3

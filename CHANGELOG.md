@@ -4,6 +4,14 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.176.0 - 2026-11-30
+
+### Bingle Core 0.176.0
+- Large hex boards stay readable and easy to tap: on a small screen they scroll
+
+### Hex 0.4.0
+- New boards: Hex 15×15, 17×17 and 19×19
+
 ## 0.175.3 - 2026-11-30
 
 ### Bingle Core 0.175.3

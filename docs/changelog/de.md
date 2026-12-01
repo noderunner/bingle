@@ -2,6 +2,14 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.176.0 - 2026-11-30
+
+### Bingle Core 0.176.0
+- Große Sechseckbretter bleiben lesbar und gut antippbar: Auf kleinen Bildschirmen lassen sie sich scrollen
+
+### Hex 0.4.0
+- Neue Bretter: Hex 15×15, 17×17 und 19×19
+
 ## 0.175.3 - 2026-11-30
 
 ### Bingle Core 0.175.3

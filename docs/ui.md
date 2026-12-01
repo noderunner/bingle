@@ -549,6 +549,18 @@ names and the moves are the same. Until a player chooses, the definition's `boar
 A free board offers no choice, because it has no board to draw. See
 [ADR 0078](decisions/0078-hex-board-styles.md).
 
+### The size of a hex board
+
+On the game page a cell of a hex board is never drawn narrower than 24 CSS pixels, the smallest
+target a finger can be asked to hit (WCAG 2.5.8). `render.js` says what size of picture that is
+(`--board-min-width` and `--board-min-height`), the fitted layout gives the board that much room
+where it has it, and where it has not, `#board` scrolls both ways. It opens on the board's middle
+and stays where the player left it when the page is redrawn. The coordinates are as large as every
+board's (13 units of the picture) and grow where that would draw them under 9 px, to 28 units at
+most. Pictures of a board (the list, the setup page, the tour) are always fitted whole, and a free
+board is fitted to its tiles. See
+[ADR 0176](decisions/0176-a-hex-board-stops-shrinking-at-a-tappable-cell.md).
+
 ### Playing several seats
 
 A game created with `also_seats` (the home page's *Myself* opponent, or *You*
