@@ -1,9 +1,6 @@
 package fist
 
 import (
-	"encoding/json"
-	"fmt"
-
 	"github.com/noderunner/bingle/internal/engine/state"
 )
 
@@ -101,20 +98,8 @@ type publicExt struct {
 func (p *publicExt) CloneExt() any { return &publicExt{Data: p.clone(), View: p.View} }
 
 func dataOf(st *state.BoardState) (*Data, error) {
-	switch v := st.Ext().(type) {
-	case *Data:
-		return v, nil
-	case *publicExt:
-		return v.Data, nil
-	case json.RawMessage:
-		d := &Data{}
-		if err := json.Unmarshal(v, d); err != nil {
-			return nil, fmt.Errorf("fist: bad position payload: %w", err)
-		}
-		return d, nil
-	case nil:
-		return nil, fmt.Errorf("fist: position has no game payload")
-	default:
-		return nil, fmt.Errorf("fist: position payload has type %T", v)
+	if p, ok := st.Ext().(*publicExt); ok {
+		return p.Data, nil
 	}
+	return state.ExtData[Data](st, "fist")
 }

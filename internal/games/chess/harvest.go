@@ -1,7 +1,6 @@
 package chess
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -67,22 +66,10 @@ func (p *harvestPublic) CloneExt() any {
 }
 
 func harvestDataOf(st *state.BoardState) (*harvestData, error) {
-	switch v := st.Ext().(type) {
-	case *harvestData:
-		return v, nil
-	case *harvestPublic:
-		return v.harvestData, nil
-	case json.RawMessage:
-		d := &harvestData{}
-		if err := json.Unmarshal(v, d); err != nil {
-			return nil, fmt.Errorf("chess: bad position payload: %w", err)
-		}
-		return d, nil
-	case nil:
-		return nil, fmt.Errorf("chess: position has no game payload")
-	default:
-		return nil, fmt.Errorf("chess: position payload has type %T", v)
+	if p, ok := st.Ext().(*harvestPublic); ok {
+		return p.harvestData, nil
 	}
+	return state.ExtData[harvestData](st, "chess")
 }
 
 // What stands on a square.
