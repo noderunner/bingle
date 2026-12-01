@@ -75,7 +75,7 @@ func TestAPIIndex_SaysWhereToStartAndEveryEndpointItNamesIsThere(t *testing.T) {
 		}
 		for _, e := range idx.Endpoints {
 			// Each is a route of the API, not the answer to a path it lacks, and the docs describe it.
-			url := base + strings.NewReplacer("{id}", "hex-7", "{code}", "NOSUCH").Replace(e.Path)
+			url := base + strings.NewReplacer("{id}", "hex-9", "{code}", "NOSUCH").Replace(e.Path)
 			var raw json.RawMessage
 			code := doJSON(t, e.Method, url, map[string]any{}, &raw)
 			if code == http.StatusMethodNotAllowed || strings.Contains(string(raw), "no such endpoint") {
@@ -125,7 +125,7 @@ func TestAPIDocs_TheHexWalkthroughWorks(t *testing.T) {
 	key := newGuestKey(t, base)
 
 	var created createGameResponse
-	if code := doJSONAs(t, key, "POST", base+"/api/games", map[string]any{"game_def_id": "hex-7", "player_name": "Ana", "opponent": "random"}, &created); code != 200 || created.Status != "active" || created.Seat != 1 {
+	if code := doJSONAs(t, key, "POST", base+"/api/games", map[string]any{"game_def_id": "hex-9", "player_name": "Ana", "opponent": "random"}, &created); code != 200 || created.Status != "active" || created.Seat != 1 {
 		t.Fatalf("create: %d %+v", code, created)
 	}
 	game := base + "/api/games/" + created.RoomCode
@@ -142,7 +142,7 @@ func TestAPIDocs_TheHexWalkthroughWorks(t *testing.T) {
 			Notation string `json:"notation"`
 		} `json:"options"`
 	}
-	if code := doJSONAs(t, key, "GET", game+"/selections", nil, &legal); code != 200 || legal.Seat != 1 || len(legal.Moves) != 49 {
+	if code := doJSONAs(t, key, "GET", game+"/selections", nil, &legal); code != 200 || legal.Seat != 1 || len(legal.Moves) != 81 {
 		t.Fatalf("legal: %d seat %d, %d moves", code, legal.Seat, len(legal.Moves))
 	}
 	var played struct {

@@ -88,7 +88,7 @@ func (h *handlers) handleIndex(w http.ResponseWriter, r *http.Request) {
 		Start: []string{
 			"POST /api/guest, and send its key with every request",
 			"GET /api/game-defs, then GET /api/game-defs/{id} for a game's rules and notation",
-			`POST /api/games {"game_def_id": "hex-7", "player_name": "Ana", "opponent": "random"}`,
+			`POST /api/games {"game_def_id": "hex-9", "player_name": "Ana", "opponent": "random"}`,
 			"GET /api/games/{code}/selections, then POST /api/games/{code}/moves {player_name, notation}",
 		},
 		Endpoints: indexEndpoints,

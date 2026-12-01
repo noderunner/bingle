@@ -96,6 +96,9 @@ func PlayMatch(ctx context.Context, cat *catalog.Catalog, opts MatchOptions) (Ma
 	if !ok {
 		return MatchResult{}, fmt.Errorf("%w: %q", ErrUnknownGame, opts.GameDefID)
 	}
+	if cat.Withdrawn(opts.GameDefID) {
+		return MatchResult{}, fmt.Errorf("envs: %q is no longer offered for a new game", opts.GameDefID)
+	}
 	if opts.Games < 1 {
 		return MatchResult{}, fmt.Errorf("envs: games must be at least 1")
 	}

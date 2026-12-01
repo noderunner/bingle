@@ -19,12 +19,12 @@ func TestGroupedRecordsWaitNoLongerThanTheWindow(t *testing.T) {
 	}
 	defer func() { _ = st.Close() }()
 	ctx := context.Background()
-	id, err := st.CreateBatch(ctx, "g", "hex-7", "{}", 10, "x")
+	id, err := st.CreateBatch(ctx, "g", "hex-9", "{}", 10, "x")
 	if err != nil {
 		t.Fatal(err)
 	}
 	game := func(i int) store.BatchGame {
-		return store.BatchGame{BatchID: id, Index: i, GameID: "hex-7", Seating: "[]", EndReason: "win", Metrics: "null"}
+		return store.BatchGame{BatchID: id, Index: i, GameID: "hex-9", Seating: "[]", EndReason: "win", Metrics: "null"}
 	}
 	stored := func() int {
 		b, err := st.GetBatch(ctx, id)

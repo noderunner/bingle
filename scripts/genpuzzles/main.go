@@ -44,7 +44,7 @@ var plans = []plan{
 	{"tak-6x6", 300, []int{1, 3}, 3, 25 * time.Second},
 	{"yavalath", 500, []int{1, 3}, 3, 10 * time.Second},
 	{"havannah-4", 400, []int{1, 3}, 3, 10 * time.Second},
-	{"hex-7", 400, []int{1, 3}, 3, 10 * time.Second},
+	{"hex-9", 400, []int{1, 3}, 3, 10 * time.Second},
 	{"breakthrough", 400, []int{1, 3}, 3, 10 * time.Second},
 	{"draughts", 400, []int{1, 3}, 3, 10 * time.Second},
 	{"brandubh", 600, []int{1, 3}, 4, 10 * time.Second},
@@ -181,7 +181,7 @@ func candidatesFromGame(game *catalog.CompiledGame, pl plan, seed int64) []candi
 	var winner *int
 	ctx := context.Background()
 	for ply := 0; ply < 200; ply++ {
-		legal := state.LegalMoves(game, st, seat)
+		legal := state.LegalSelections(game, st, seat)
 		if len(legal) == 0 {
 			return nil
 		}

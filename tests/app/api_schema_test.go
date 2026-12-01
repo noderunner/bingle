@@ -168,12 +168,12 @@ func TestAPISchema_DescribesWhatTheServerSends(t *testing.T) {
 
 	ana.do("GET /api", "/api", nil, 200)
 	ana.do("GET /api/game-defs", "/api/game-defs", nil, 200)
-	for _, id := range []string{"hex-7", "tak-5x5", "blooms", "solitaire", "meridians"} {
+	for _, id := range []string{"hex-9", "tak-5x5", "blooms", "solitaire", "meridians"} {
 		ana.do("GET /api/game-defs/{id}", "/api/game-defs/"+id, nil, 200)
 	}
 	ana.do("GET /api/bots", "/api/bots", nil, 200)
 
-	created := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-7", "player_name": "Ana"}, 200)
+	created := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-9", "player_name": "Ana"}, 200)
 	code, _ := created["room_code"].(string)
 	game := "/api/games/" + code
 	ana.do("GET /api/games", "/api/games", nil, 200)
@@ -224,7 +224,7 @@ func TestAPISchema_DescribesWhatTheServerSends(t *testing.T) {
 
 	// A game in a lobby: a bot sits and is removed, the host changes seats, a
 	// player joins, leaves and comes back, and only the host starts it.
-	lobby := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-7", "player_name": "Ana", "lobby": true}, 200)
+	lobby := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-9", "player_name": "Ana", "lobby": true}, 200)
 	room := "/api/games/" + lobby["room_code"].(string)
 	ana.do("POST /api/games/{code}/bots", room+"/bots", map[string]any{"player_name": "Ana", "bot": "random"}, 200)
 	ana.do("POST /api/games/{code}/remove", room+"/remove", map[string]any{"player_name": "Ana", "seat": 2}, 200)
@@ -238,9 +238,9 @@ func TestAPISchema_DescribesWhatTheServerSends(t *testing.T) {
 	}
 
 	// Two bots play each other for a spectator, and a match without its bots is refused.
-	match := ana.do("POST /api/bot-matches", "/api/bot-matches", map[string]any{"game_def_id": "hex-7", "bot_a": "random", "bot_b": "random", "delay_ms": 150}, 200)
+	match := ana.do("POST /api/bot-matches", "/api/bot-matches", map[string]any{"game_def_id": "hex-9", "bot_a": "random", "bot_b": "random", "delay_ms": 150}, 200)
 	ana.do("GET /api/games/{code}", "/api/games/"+match["room_code"].(string), nil, 200)
-	ana.do("POST /api/bot-matches", "/api/bot-matches", map[string]any{"game_def_id": "hex-7"}, 400)
+	ana.do("POST /api/bot-matches", "/api/bot-matches", map[string]any{"game_def_id": "hex-9"}, 400)
 }
 
 // checkSchema lists how value breaks schema s, for the parts of JSON Schema
@@ -442,7 +442,7 @@ func TestAPISchema_DescribesTheAccountsCalls(t *testing.T) {
 	readEvent("dm-call")
 
 	// An invitation to a game, answered and dismissed.
-	created := bob.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-7", "player_name": "Bob"}, 200)
+	created := bob.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-9", "player_name": "Bob"}, 200)
 	room, _ := created["room_code"].(string)
 	bob.do("POST /api/friends/invite", "/api/friends/invite", map[string]any{"handle": "ana", "room": room}, 200)
 	ana.do("POST /api/friends/invite-answer", "/api/friends/invite-answer", map[string]any{"room": room, "accept": false}, 200)
@@ -477,7 +477,7 @@ func TestAPISchema_DescribesTheVoiceCalls(t *testing.T) {
 	schema := apiSchema(t)
 	ana := &schemaClient{t: t, base: base, key: newGuestKey(t, base), schema: schema}
 	bo := &schemaClient{t: t, base: base, key: newGuestKey(t, base), schema: schema}
-	created := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-7", "player_name": "Ana"}, 200)
+	created := ana.do("POST /api/games", "/api/games", map[string]any{"game_def_id": "hex-9", "player_name": "Ana"}, 200)
 	code, _ := created["room_code"].(string)
 	game := "/api/games/" + code
 	bo.do("POST /api/games/{code}/join", game+"/join", map[string]any{"player_name": "Bo"}, 200)

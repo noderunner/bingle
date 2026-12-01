@@ -66,7 +66,7 @@ func TestPieRule_GamesSayWhetherTheyOfferIt(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	for def, want := range map[string]string{
 		"hex-11":       "on",
-		"hex-7":        "on", // a variant inherits it
+		"hex-9":        "on", // a variant inherits it
 		"gomoku":       "on",
 		"yavalath":     "off",
 		"havannah-8":   "on",

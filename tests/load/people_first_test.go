@@ -193,7 +193,7 @@ func TestPeopleFirst(t *testing.T) {
 	}
 	searching := batch.Spec{Base: "hex-11", Games: 1_000_000, Seed: 1, Workers: runtime.NumCPU(), Rotate: true,
 		Players: []batch.Player{{Bot: "mcts", MCTSIterations: 150}, {Bot: "mcts", MCTSIterations: 150}}}
-	cheap := batch.Spec{Base: "hex-7", Games: 1_000_000, Seed: 1, Workers: runtime.NumCPU(),
+	cheap := batch.Spec{Base: "hex-9", Games: 1_000_000, Seed: 1, Workers: runtime.NumCPU(),
 		Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
 
 	phases := []struct {

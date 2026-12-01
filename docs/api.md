@@ -49,7 +49,7 @@ Position documents appear as `state` (full: `cells` = stacks bottom-to-top,
 
 ## Getting started with curl
 
-A game of Hex on the 7×7 board against the built-in random bot, from nothing. Every game is played
+A game of Hex on the 9×9 board against the built-in random bot, from nothing. Every game is played
 the same way: ask for the legal moves, send one back by its notation.
 
 **1. Find a game, and how its moves are written.** `GET /api/game-defs` lists every game; one game's
@@ -57,8 +57,8 @@ description has its `rules` and its `notation_help`.
 
 ```sh
 B=http://localhost:8080
-curl -s $B/api/game-defs                 # [{"id": "hex-7", "name": "Hex (7×7)", "seats_required": 2, …}, …]
-curl -s $B/api/game-defs/hex-7           # {"rules": […], "notation_help": ["Place a piece: just name the square.", …], "options": […], …}
+curl -s $B/api/game-defs                 # [{"id": "hex-9", "name": "Hex (9×9)", "seats_required": 2, …}, …]
+curl -s $B/api/game-defs/hex-9           # {"rules": […], "notation_help": ["Place a piece: just name the square.", …], "options": […], …}
 ```
 
 **2. Become somebody.** A guest key says which seats are yours. Send it with every request.
@@ -73,7 +73,7 @@ Without it the game waits for a second player, who joins with
 `POST /api/games/{code}/join {"player_name": "Ben"}` and their own key.
 
 ```sh
-curl -s -X POST -H "$A" $B/api/games -d '{"game_def_id": "hex-7", "player_name": "Ana", "opponent": "random"}'
+curl -s -X POST -H "$A" $B/api/games -d '{"game_def_id": "hex-9", "player_name": "Ana", "opponent": "random"}'
 # {"room_code": "5SU9GG", "seat": 1, "color": "red", "status": "active"}
 CODE=5SU9GG
 ```
@@ -218,8 +218,8 @@ that account.
 | `POST /tournaments/{id}/leave` | `{handle?}` | the caller leaves, or the organiser removes `handle`; in a running tournament that forfeits their games (below) |
 | `POST /tournaments/{id}/start` | | closes the entries and plays round 1. The organiser's. A real-time tournament starts by itself, and answers 409 |
 | `POST /tournaments/{id}/abandon` | | ends it, and its games with no result. The organiser's; an administrator may do all the organiser may |
-| `GET /game-defs` | | `[{id, name, seats_required, description, board_width, board_height, family, version, designers?, publisher?, tutorials?, private?, clients?}]` (`version` is the game's semantic version: below 1.0.0 is a beta, unless `prototype` is set, when each version of the rules is listed as a game of the family and `version` says which: ADR 0098; `tutorials` how many tutorials are offered with this game; `private` marks a game built from the private overlay: ADR 0140; `clients` names the clients other than the web page it has files for, below) |
-| `GET /game-defs/{id}` | | full description (`start` is the starting position; `preview`, when the game starts empty, a sample game in play for pictures; `sample_view`, for a game whose table is not a board, a game in progress in the shape of a state's `ext.view`): `rules`, `notation_help`, `board` (positions with layout, regions, borders, and `boards?`, each board's `positions` for a game played on several side by side, as Alice chess is: the rules see one board, and a client draws each as its own), `pieces`, `extra_colors?` (the colors a piece may have that no seat plays, in the definition's order: a client that paints an unknown color by seat paints these after the seats', ADR 0154), `pools`, `actions`, `opening`, `win_rules`, `endings?` (the game's own end reasons, or `reason:detail`, as the words that follow "won" or "a draw": `{"count": "on rings"}`; the platform's reasons are not in it, ADR 0150), `goals?` (the regions each seat must connect, as data: `[{seat?, type: connect, regions?, of?, touch?, tag?, piece?}]`, Hex's `{seat: 1, type: "connect", regions: [["top", "bottom"]]}`; a client skips a type it does not know), `scores`, `default_clock_minutes?`, `private?` and `clients?` (as in the list) |
+| `GET /game-defs` | | `[{id, name, seats_required, description, board_width, board_height, family, version, designers?, publisher?, tutorials?, private?, clients?, withdrawn?}]` (`withdrawn` marks a game no longer offered for a new game, which a list to choose from leaves out: it stays listed to name the games already made of it, which play on, and making a new one by any endpoint answers `400`, ADR 0177; `version` is the game's semantic version: below 1.0.0 is a beta, unless `prototype` is set, when each version of the rules is listed as a game of the family and `version` says which: ADR 0098; `tutorials` how many tutorials are offered with this game; `private` marks a game built from the private overlay: ADR 0140; `clients` names the clients other than the web page it has files for, below) |
+| `GET /game-defs/{id}` | | full description (`start` is the starting position; `preview`, when the game starts empty, a sample game in play for pictures; `sample_view`, for a game whose table is not a board, a game in progress in the shape of a state's `ext.view`): `rules`, `notation_help`, `board` (positions with layout, regions, borders, and `boards?`, each board's `positions` for a game played on several side by side, as Alice chess is: the rules see one board, and a client draws each as its own), `pieces`, `extra_colors?` (the colors a piece may have that no seat plays, in the definition's order: a client that paints an unknown color by seat paints these after the seats', ADR 0154), `pools`, `actions`, `opening`, `win_rules`, `endings?` (the game's own end reasons, or `reason:detail`, as the words that follow "won" or "a draw": `{"count": "on rings"}`; the platform's reasons are not in it, ADR 0150), `goals?` (the regions each seat must connect, as data: `[{seat?, type: connect, regions?, of?, touch?, tag?, piece?}]`, Hex's `{seat: 1, type: "connect", regions: [["top", "bottom"]]}`; a client skips a type it does not know), `scores`, `default_clock_minutes?`, `private?`, `clients?` and `withdrawn?` (as in the list) |
 | `GET /game-defs/{id}/setup-catalog` | | what the setup page's picker draws, for a game whose description says `setup_catalog: true`: `{tabs:[{id, label, items:[{kind, id, name, option, value?, group?, budget?, …}]}], presets:[{id, name, game_def_id, options}], swaps?}`. An item's `option` and `value` are what to send in `options` to choose it; `404` for any other game |
 | `GET /setup-profiles?family=` | | `{profiles:[{id, name, owner, mine, shared, game_def_id, options}]}`: the caller's own saved setups for that family of games, then up to 100 that others shared. Open to guests |
 | `POST /setup-profiles` | `{name, game_def_id, options, shared}` | an account saves a setup, replacing its own of the same name (any case). `name` up to 40 characters; `options` must make a game of `game_def_id`, else `400`. `403` for a guest; `409` past 30 per family |

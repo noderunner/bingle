@@ -70,7 +70,7 @@ function seatRows(info, chosen) {
 function form(host, maxGames) {
 	const s = setup();
 	const gameSel = h("select", { id: "analysis-game", "aria-label": t("analysis.game_to_study") });
-	for (const d of defs) gameSel.append(h("option", { value: d.id }, d.seats_required ? t("analysis.game_players", { game: gameTitle(d), n: d.seats_required }) : gameTitle(d)));
+	for (const d of defs.filter((x) => !x.withdrawn)) gameSel.append(h("option", { value: d.id }, d.seats_required ? t("analysis.game_players", { game: gameTitle(d), n: d.seats_required }) : gameTitle(d)));
 	if (defs.some((d) => d.id === s.game)) gameSel.value = s.game;
 	const count = h("input", { id: "analysis-games", type: "number", min: "1", max: String(maxGames), value: String(s.games), "aria-label": t("analysis.how_many") });
 	const rotate = h("input", { id: "analysis-rotate", type: "checkbox" });

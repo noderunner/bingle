@@ -21,7 +21,7 @@ func TestGameInfo_GoalsSayWhichRegionsEachSeatMustJoin(t *testing.T) {
 			{Seat: 1, Type: "connect", Regions: [][]string{{"top", "bottom"}}},
 			{Seat: 2, Type: "connect", Regions: [][]string{{"left", "right"}}},
 		},
-		"hex-7": {
+		"hex-9": {
 			{Seat: 1, Type: "connect", Regions: [][]string{{"top", "bottom"}}},
 			{Seat: 2, Type: "connect", Regions: [][]string{{"left", "right"}}},
 		},

@@ -35,8 +35,8 @@ func newLimitedManager(t *testing.T, l batch.Limits) *batch.Manager {
 	return batch.NewManager(st, cat, batch.WithLimits(l))
 }
 
-func hex7(games int) batch.Spec {
-	return batch.Spec{Base: "hex-7", Games: games, Seed: 1, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
+func hex9(games int) batch.Spec {
+	return batch.Spec{Base: "hex-9", Games: games, Seed: 1, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
 }
 
 // as is ctx acting for a signed-in account, an administrator's own session
@@ -89,18 +89,18 @@ func TestASpecOverACeilingIsRefused(t *testing.T) {
 		"mcts_iterations": {func(s *batch.Spec) { s.Players[1].MCTSIterations = 51 }, "mcts_iterations", 50},
 		"minimax_nodes":   {func(s *batch.Spec) { s.Players[0].MinimaxNodes = 401 }, "minimax_nodes", 400},
 	} {
-		spec := hex7(2)
+		spec := hex9(2)
 		c.edit(&spec)
 		_, err := m.Start(ctx, "", spec)
 		wantLimit(t, name, err, c.limit, c.max)
 	}
-	_, err := m.Start(ctx, string(make([]rune, batch.NameRunes+1)), hex7(2))
+	_, err := m.Start(ctx, string(make([]rune, batch.NameRunes+1)), hex9(2))
 	wantLimit(t, "a long name", err, "name", batch.NameRunes)
 	if list, _ := m.List(ctx); len(list) != 0 {
 		t.Errorf("%d batches were queued by refused specs", len(list))
 	}
 	// At the ceilings is allowed.
-	spec := hex7(20)
+	spec := hex9(20)
 	spec.Workers, spec.MaxPlies, spec.EventGames = 2, 100, 3
 	spec.Players = []batch.Player{{Bot: "mcts", MCTSIterations: 50}, {Bot: "minimax", MinimaxNodes: 400}}
 	if _, err := m.Start(ctx, "", spec); err != nil {
@@ -113,7 +113,7 @@ func TestASpecOverACeilingIsRefused(t *testing.T) {
 func TestTheDefaultsStayWithinTheCeilings(t *testing.T) {
 	m := newLimitedManager(t, batch.Limits{Ceilings: batch.Ceilings{Workers: 1, MaxPlies: 50}})
 	held(t, m)
-	id, err := m.Start(as("p_ann", false), "", hex7(2))
+	id, err := m.Start(as("p_ann", false), "", hex9(2))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestTheDefaultsStayWithinTheCeilings(t *testing.T) {
 func TestOnlyAnAdministratorRaisesALimit(t *testing.T) {
 	m := newLimitedManager(t, batch.Limits{Ceilings: batch.Ceilings{Games: 5, Minutes: 5}})
 	held(t, m)
-	raised := hex7(8)
+	raised := hex9(8)
 	raised.Limits = &batch.Ceilings{Games: 8}
 	token := auth.WithPrincipal(context.Background(), auth.Principal{ID: "p_root", Account: &store.Account{Admin: true}, Scopes: []string{"play"}})
 	for name, ctx := range map[string]context.Context{
@@ -151,7 +151,7 @@ func TestOnlyAnAdministratorRaisesALimit(t *testing.T) {
 	// An administrator without limits of the batch's own is held to the
 	// server's, and with them is not; what the limits leave unset stays.
 	root := as("p_root", true)
-	_, err := m.Start(root, "", hex7(8))
+	_, err := m.Start(root, "", hex9(8))
 	wantLimit(t, "an administrator's plain spec", err, "games", 5)
 	id, err := m.Start(root, "", raised)
 	if err != nil {
@@ -160,7 +160,7 @@ func TestOnlyAnAdministratorRaisesALimit(t *testing.T) {
 	if info, _ := m.Get(context.Background(), id); info.Spec.Limits == nil || info.Spec.Limits.Games != 8 || info.Games != 8 {
 		t.Errorf("the batch: %+v", info)
 	}
-	tooMany := hex7(8)
+	tooMany := hex9(8)
 	tooMany.Workers = 1000
 	tooMany.Limits = &batch.Ceilings{Games: 8}
 	_, err = m.Start(root, "", tooMany)
@@ -175,33 +175,33 @@ func TestAPlayersAllowances(t *testing.T) {
 	ctx := context.Background()
 	ann, bob, root := as("p_ann", false), as("p_bob", false), as("p_root", true)
 
-	a1, err := m.Start(ann, "", hex7(2))
+	a1, err := m.Start(ann, "", hex9(2))
 	if err != nil {
 		t.Fatal(err)
 	}
-	a2, err := m.Start(ann, "", hex7(2))
+	a2, err := m.Start(ann, "", hex9(2))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = m.Start(ann, "", hex7(2))
+	_, err = m.Start(ann, "", hex9(2))
 	wantAllowance(t, "a third queued", err, "queued_per_player")
-	if _, err := m.Start(bob, "", hex7(2)); err != nil {
+	if _, err := m.Start(bob, "", hex9(2)); err != nil {
 		t.Errorf("another player: %v", err)
 	}
-	if _, err := m.Start(root, "", hex7(2)); err != nil {
+	if _, err := m.Start(root, "", hex9(2)); err != nil {
 		t.Errorf("an administrator: %v", err)
 	}
 	// Cancelled, a batch is no longer queued but is still kept.
 	if err := m.Cancel(ctx, a1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Start(ann, "", hex7(2)); err != nil {
+	if _, err := m.Start(ann, "", hex9(2)); err != nil {
 		t.Errorf("after cancelling one: %v", err)
 	}
 	if err := m.Cancel(ctx, a2); err != nil {
 		t.Fatal(err)
 	}
-	_, err = m.Start(ann, "", hex7(2))
+	_, err = m.Start(ann, "", hex9(2))
 	wantAllowance(t, "four kept", err, "stored_per_player")
 	if err := m.Delete(ctx, a1); err != nil {
 		t.Fatal(err)
@@ -209,21 +209,21 @@ func TestAPlayersAllowances(t *testing.T) {
 	// Games in a day: a batch not yet played counts in full, and cancelled
 	// before it played, not at all.
 	carl := as("p_carl", false)
-	c1, err := m.Start(carl, "", hex7(6))
+	c1, err := m.Start(carl, "", hex9(6))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = m.Start(carl, "", hex7(6))
+	_, err = m.Start(carl, "", hex9(6))
 	wantAllowance(t, "twelve games in a day", err, "games_per_day")
 	if err := m.Cancel(ctx, c1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Start(carl, "", hex7(6)); err != nil {
+	if _, err := m.Start(carl, "", hex9(6)); err != nil {
 		t.Errorf("after cancelling the batch that was never played: %v", err)
 	}
 	// The queue is the whole server's, and a refusal queues nothing.
 	before, _ := m.List(ctx)
-	_, err = m.Start(root, "", hex7(1))
+	_, err = m.Start(root, "", hex9(1))
 	wantAllowance(t, "a full queue", err, "queue")
 	if after, _ := m.List(ctx); len(after) != len(before) {
 		t.Errorf("a batch refused for a full queue left %d rows behind", len(after)-len(before))
@@ -254,7 +254,7 @@ func TestABatchEndsAtItsTimeLimit(t *testing.T) {
 	}
 
 	m.SetWall(time.Minute)
-	quick, _ := m.Start(ctx, "", hex7(3))
+	quick, _ := m.Start(ctx, "", hex9(3))
 	if info := waitStopped(t, m, quick); info.Status != store.BatchDone || info.Limit != "" {
 		t.Errorf("a batch in time: %q, limit %q", info.Status, info.Limit)
 	}

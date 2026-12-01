@@ -2979,7 +2979,7 @@ function statusBar() {
 	for (const b of badges) bar.append(b);
 	if (inAnalysis()) {
 		const sim = S.analysis.sim;
-		if (sim && !sim.game_ended) {
+		if (sim && !sim.game_ended && !S.info.withdrawn) {
 			bar.append(h("button", { id: "play-from-here", onclick: playFromHere, title: tr("game.from_here_hint") }, tr("game.play_from_here")));
 		}
 		bar.append(h("button", { class: "primary", id: "exit-analysis", onclick: exitAnalysis }, tr("game.exit_analysis")));
@@ -2990,7 +2990,7 @@ function statusBar() {
 		bar.append(h("button", { class: "primary", id: "return-live", onclick: () => viewMove(null) }, tr("game.return_live")));
 	} else if (g.status === "finished") {
 		bar.append(rematchControl());
-		if (g.seed && S.me.seat) bar.append(replayDealButton(g));
+		if (g.seed && S.me.seat && !S.info.withdrawn) bar.append(replayDealButton(g));
 	}
 	return bar;
 }
@@ -3046,7 +3046,9 @@ function replayDealButton(g) {
 
 function rematchControl() {
 	const opp = (S.game.seats || []).find((x) => x.bot && x.seat !== S.me.seat);
-	if (S.me.seat && opp) {
+	// No new game can be made of a withdrawn game: the others of its family are offered.
+	const withdrawn = !!S.info.withdrawn;
+	if (S.me.seat && opp && !withdrawn) {
 		// A game from a custom position (a puzzle, "play from here") is
 		// replayed from that position on the same side; otherwise it is the
 		// same bot with the other side of the board.
@@ -3081,7 +3083,8 @@ function rematchControl() {
 			custom ? tr("game.try_again") : tr("game.rematch")
 		);
 	}
-	return h("a", { class: "button primary", id: "new-game", href: `/?game=${encodeURIComponent(S.game.game_def_id)}` }, tr("game.new_game"));
+	const next = withdrawn ? S.info.family || S.game.game_def_id : S.game.game_def_id;
+	return h("a", { class: "button primary", id: "new-game", href: `/?game=${encodeURIComponent(next)}` }, tr("game.new_game"));
 }
 
 /** The page of a game this server no longer offers: who played, how it ended, the moves. */

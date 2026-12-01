@@ -23,7 +23,7 @@ A server also offers the games of the install packs it is given (`BINGLE_PACKS`,
 | **Gomoku (15×15)** (`gomoku`) | 0.3.2 | 15×15 points | 2 | place, swap | end/draw, line |  |
 | **Grand Dice Chess** (`grand-dice-chess`) | 0.1.0 | 12×12 squares | 2 | ruleset (Go) | victory points |  |
 | **Havannah** (`havannah-8`) | 0.3.3 | hexagon, 8 per side | 2 | place | connect, end/draw, ring | `havannah-10` `havannah-4` `havannah-6` `havannah-8` |
-| **Hex** (`hex-11`) | 0.4.0 | hex 11×11 | 2 | place, swap | connect | `hex-11` `hex-13` `hex-15` `hex-17` `hex-19` `hex-7` `hex-9` |
+| **Hex** (`hex-11`) | 0.4.0 | hex 11×11 | 2 | place, swap | connect | `hex-11` `hex-13` `hex-15` `hex-17` `hex-19` `hex-9` |
 | **Meridians** (`meridians`) | 0.1.6 | hexagon, 6 and 7 per side | 2 | ruleset (Go) | victory points | `meridians` `meridians-5` `meridians-7` |
 | **Mycelium** (`mycelium-1.0.0`) | 1.0.0 | hexagon, 5 per side | 2 | ruleset (Go) | victory points |  |
 | **Othello** (`othello`) | 0.4.1 | 8×8 squares | 2 | place | end/most |  |

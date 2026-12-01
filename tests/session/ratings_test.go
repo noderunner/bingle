@@ -463,7 +463,7 @@ func TestRated_ASwapDoesNotConfuseTheResult(t *testing.T) {
 func TestRated_OneRatingAcrossAFamily(t *testing.T) {
 	w := newRatedWorld(t)
 	ana, bea := w.account("ana"), w.account("bea")
-	for _, id := range []string{"hex-7", "hex-11"} {
+	for _, id := range []string{"hex-9", "hex-11"} {
 		opts := ratedOpts(ana)
 		opts.GameDefID = id
 		created, err := w.m.CreateGameWithOptions(ana.ctx, opts)

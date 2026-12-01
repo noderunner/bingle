@@ -42,12 +42,12 @@ func TestAGameWithoutAStudy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	plain := batch.Spec{Base: "hex-7", Games: 2, Seed: 1, Workers: 2, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
+	plain := batch.Spec{Base: "hex-9", Games: 2, Seed: 1, Workers: 2, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
 	recs := collect(t, cat, plain)
 	if len(recs) != 2 || len(recs[0].Metrics) != 0 {
 		t.Fatalf("records %+v", recs)
 	}
-	hex, _ := cat.Get("hex-7")
+	hex, _ := cat.Get("hex-9")
 	rep, err := batch.BuildReport(hex, recs)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +79,7 @@ func TestABatchGameWaitsForLivePlay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	spec := batch.Spec{Base: "hex-7", Games: 1, Seed: 1, Workers: 1, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
+	spec := batch.Spec{Base: "hex-9", Games: 1, Seed: 1, Workers: 1, Players: []batch.Player{{Bot: "random"}, {Bot: "random"}}}
 	if err := spec.Validate(cat); err != nil {
 		t.Fatal(err)
 	}

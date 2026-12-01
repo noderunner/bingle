@@ -33,9 +33,12 @@ let populated = false;
 
 // ---- create ---------------------------------------------------------------
 
+/** The games a new one may be made of. defs keeps the others too, to name the games already made of them. */
+const offered = () => defs.filter((d) => !d.withdrawn);
+
 function groupedDefs() {
 	const groups = new Map();
-	for (const d of defs) {
+	for (const d of offered()) {
 		const fam = d.family || d.id;
 		if (!groups.has(fam)) groups.set(fam, []);
 		groups.get(fam).push(d);
@@ -97,14 +100,15 @@ function populateSelect() {
 	const asked = new URLSearchParams(window.location.search).get("game");
 	const askedFamily = asked && groupedDefs().get(asked);
 	const requested = askedFamily ? leadOf(askedFamily).id : asked;
+	const games = offered();
 	const want =
-		requested && defs.some((d) => d.id === requested)
+		requested && games.some((d) => d.id === requested)
 			? requested
-			: previous && defs.some((d) => d.id === previous)
+			: previous && games.some((d) => d.id === previous)
 			? previous
-			: defs.some((d) => d.id === "tak-5x5")
+			: games.some((d) => d.id === "tak-5x5")
 			? "tak-5x5"
-			: defs[0].id;
+			: games[0].id;
 	select.value = want;
 	// A link to a game (?game=ID) opens its setup at once.
 	if (requested && requested === want) openSetup();
@@ -345,7 +349,7 @@ function renderSetupHead(d) {
 	const title = document.getElementById("setup-title");
 	const host = document.getElementById("setup-variants");
 	if (!title || !host || !d) return;
-	const family = defs.filter((x) => (x.family || x.id) === (d.family || d.id));
+	const family = offered().filter((x) => (x.family || x.id) === (d.family || d.id));
 	// The variants offered are those of the version chosen.
 	const list = d.prototype ? family.filter((x) => x.version === d.version) : family;
 	title.textContent = family.length > 1 ? familyName(sortedFamily(family)) : d.name;
@@ -579,7 +583,7 @@ async function buildPicker(family, info) {
 	return create({
 		family,
 		catalog,
-		layouts: sortedFamily(defs.filter((d) => (d.family || d.id) === family)),
+		layouts: sortedFamily(offered().filter((d) => (d.family || d.id) === family)),
 		loadInfo: gameInfo,
 		onLayout: (id) => {
 			if (document.getElementById("game_def_id").value !== id) chooseGame(id);

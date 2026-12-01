@@ -122,6 +122,8 @@ type Catalog struct {
 	dmu sync.Mutex
 	// retired names the games this server no longer offers, by id.
 	retired map[string]string
+	// withdrawn are the games no longer offered for a new game (see Withdraw).
+	withdrawn map[string]bool
 	// newest is the id of the newest version of each prototype, by family.
 	newest map[string]string
 	// renamed is the id each former id of a game now has (Module.Formerly).
@@ -401,6 +403,28 @@ func (c *Catalog) RetiredIDs() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Withdraw records that the registered game id is no longer offered for a new
+// game. Unlike a retired game (Retire) it stays registered: its games already
+// made, those waiting, in a lobby, scheduled or in a tournament among them,
+// play on to their end.
+func (c *Catalog) Withdraw(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.withdrawn == nil {
+		c.withdrawn = map[string]bool{}
+	}
+	c.withdrawn[id] = true
+}
+
+// Withdrawn reports whether no new game of id may be made. A derived id
+// (base~suffix) is withdrawn with its base.
+func (c *Catalog) Withdrawn(id string) bool {
+	base, _, _ := strings.Cut(id, DerivedSep)
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.withdrawn[base]
 }
 
 // Derive turns the setup options of a game into the id of the game they

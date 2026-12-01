@@ -112,7 +112,8 @@ function options(list, chosen) {
  */
 export async function tournamentForm(host, t, done) {
 	clear(host);
-	const defs = (await api.gameDefs()).filter((d) => d.seats_required === 2).sort((a, b) => a.name.localeCompare(b.name));
+	// A draft keeps its game even when that game is no longer offered.
+	const defs = (await api.gameDefs()).filter((d) => d.seats_required === 2 && (!d.withdrawn || (t && t.game_def_id === d.id))).sort((a, b) => a.name.localeCompare(b.name));
 	const name = h("input", { id: "t-name", type: "text", maxlength: 80, required: true, value: t ? t.name : "" });
 	const game = h("select", { id: "t-game" }, options(defs.map((d) => [d.id, gameTitle(d)]), t ? t.game_def_id : ""));
 	const format = h("select", { id: "t-format" }, options([["round_robin", tr("tourney.format_rr_long")], ["swiss", tr("tourney.format_swiss_long")]], t ? t.format : "swiss"));

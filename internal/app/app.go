@@ -394,6 +394,11 @@ var RetiredGames = []struct{ ID, Name string }{
 	{"connect-four", "Connect Four"},
 }
 
+// WithdrawnGames are games bingle still ships and no longer offers for a new
+// game (ADR 0177). Those already made play on; once none is unfinished, such a
+// game may be retired.
+var WithdrawnGames = []string{"hex-7"}
+
 // BuiltinModules returns every game module this binary was built with: the
 // families registered by package all, less any a build tag left out.
 func BuiltinModules() []catalog.Module {

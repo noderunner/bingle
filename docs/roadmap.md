@@ -28,7 +28,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started · ➖ deliberately out of s
 | ✅ | Move notation | generic + PTN (Tak); TPS positions; `FormatMove`/`ParseMove` round-trip tested |
 | ✅ | Legal-move enumeration | `state.LegalSelections`, validated by the same code as `Apply`; perft matches published Tak counts |
 | ✅ | Board regions, coordinates, algebraic labels | grid generator `labels: "algebraic"`, auto `left/right/top/bottom` regions |
-| ✅ | Hex boards | `generator: hex` (axial rhombus), hexagon rendering, per-seat connect rules, edge tints; Hex 7/9/11/13 |
+| ✅ | Hex boards | `generator: hex` (axial rhombus), hexagon rendering, per-seat connect rules, edge tints; Hex 9/11/13/15/17/19 |
 | ✅ | Capture by jumping | `jump` action: mandatory captures, chained multi-jumps, promotion; English Draughts in JSON |
 | ✅ | Directional movement & capture | per-seat `forward`, `directions`, explicit `step` actions with occupancy; Breakthrough in JSON |
 | ✅ | `reach` and `ply-limit` rules | far-row wins, move-limit draws |

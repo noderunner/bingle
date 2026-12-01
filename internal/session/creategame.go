@@ -128,6 +128,9 @@ func (m *Manager) chooseGame(opts *CreateOptions) (*catalog.CompiledGame, error)
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrGameDefNotFound, opts.GameDefID)
 	}
+	if err := m.offered(opts.GameDefID); err != nil {
+		return nil, err
+	}
 	if opts.ClockEach != 0 && len(opts.ClockSeconds) == 0 {
 		for range compiled.Definition.Seats {
 			opts.ClockSeconds = append(opts.ClockSeconds, opts.ClockEach)
