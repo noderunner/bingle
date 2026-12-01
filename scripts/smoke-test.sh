@@ -180,7 +180,7 @@ if ! cmp -s "${WORKDIR}/build.tar.gz" "${BINGLE_CLIENT_BUILDS}/0.0.1/bingle-3d-l
   exit 1
 fi
 curl -fsS "http://127.0.0.1:${PORT}/" -o "${WORKDIR}/index.html"
-if ! grep -q 'id="brand-menu-setup"' "${WORKDIR}/index.html"; then
+if ! grep -q 'id="brand-menu-button"' "${WORKDIR}/index.html"; then
   echo "smoke test FAILED: the logo has no menu"
   exit 1
 fi

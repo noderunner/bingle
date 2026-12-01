@@ -36,11 +36,7 @@ func TestWebClientMenu_TheLogoOpensAMenuAndTheNameGoesHome(t *testing.T) {
 	if got := evalString(t, ctx, menuState); got != "open true brand-menu-home" {
 		t.Fatalf("after a click the menu is %q", got)
 	}
-	name := evalString(t, ctx, `JSON.parse(localStorage.getItem("bingle.name") || "\"\"")`)
-	if name == "" {
-		t.Fatal("the guest has no name")
-	}
-	if got := evalString(t, ctx, `[...document.querySelectorAll('#brand-menu [role="menuitem"]')].map((e) => e.textContent.trim()).join("|")`); got != "Home|0.0.2|0.0.3|"+name+" Profile Configs|Client Quick Setup Guide" {
+	if got := evalString(t, ctx, `[...document.querySelectorAll('#brand-menu [role="menuitem"]')].map((e) => e.textContent.trim()).join("|")`); got != "Home|0.0.2|0.0.3|Client Quick Setup Guide" {
 		t.Errorf("the menu offers %q", got)
 	}
 	if got := evalString(t, ctx, `document.getElementById("brand-menu-client").textContent`); got != "Download Game Client" {
@@ -75,7 +71,7 @@ func TestWebClientMenu_TheLogoOpensAMenuAndTheNameGoesHome(t *testing.T) {
 		t.Errorf("after End: %q", got)
 	}
 	key(keyArrowUp)
-	if got := evalString(t, ctx, menuState); got != "open true brand-menu-setup" {
+	if got := evalString(t, ctx, menuState); got != "open true 0.0.3" {
 		t.Errorf("up from the last item: %q", got)
 	}
 	key(keyEnd)
@@ -94,44 +90,13 @@ func TestWebClientMenu_TheLogoOpensAMenuAndTheNameGoesHome(t *testing.T) {
 		t.Errorf("after a click on the page: %q", got)
 	}
 
-	// The setup file is asked for as the page asks for anything, and saved under its name.
-	if err := runSteps(ctx, stepEval(`(() => {
-		const make = URL.createObjectURL.bind(URL);
-		URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__setup = text; }); return make(blob); };
-		document.addEventListener("click", (ev) => { const a = ev.target.closest("a[download]"); if (a && a.href.startsWith("blob:")) { window.__saved = a.download; ev.preventDefault(); } }, true);
-		return true;
-	})()`)); err != nil {
-		t.Fatal(err)
-	}
-	clickSel(t, ctx, "#brand-menu-button")
-	clickSel(t, ctx, "#brand-menu-setup")
-	waitJS(t, ctx, "the setup file", `typeof window.__setup === "string" && window.__saved`, 10*time.Second)
-	file := setupOf(t, evalString(t, ctx, `window.__setup`))
-	if file["server"] != base || !strings.HasPrefix(file["guest_key"], "bgg_") || evalString(t, ctx, `window.__saved`) != "bingle-3d-setup.toml" {
-		t.Errorf("the setup file: %v, saved as %q", file, evalString(t, ctx, `window.__saved`))
-	}
-	if got := evalString(t, ctx, menuState); !strings.HasPrefix(got, "closed false") {
-		t.Errorf("after the setup file: %q", got)
-	}
-
-	// The last item opens the quick setup page, which makes the same file from its own button.
+	// The last item opens the quick setup page: each platform's three steps, the computer's own first.
 	clickSel(t, ctx, "#brand-menu-button")
 	clickSel(t, ctx, "#brand-menu-quick")
-	waitJS(t, ctx, "the quick setup page", `location.pathname === "/client" && document.querySelector(".quick-platform.current .quick-setup-file") !== null`, 15*time.Second)
-	if got := evalString(t, ctx, `[...document.querySelectorAll("#quick-setup .quick-platform")].map((s) => s.dataset.platform + ":" + s.querySelector(".quick-setup-file").textContent.trim()).join("|")`); got != "linux:"+name+" Profile Configs|windows:"+name+" Profile Configs" {
-		t.Errorf("the page's sections, the computer's own first, with their profile configs buttons: %q", got)
+	waitJS(t, ctx, "the quick setup page", `location.pathname === "/client" && document.querySelector(".quick-platform.current .client-download") !== null`, 15*time.Second)
+	if got := evalString(t, ctx, `[...document.querySelectorAll("#quick-setup .quick-platform")].map((s) => s.dataset.platform + ":" + s.querySelectorAll(".quick-steps li").length).join("|")`); got != "linux:3|windows:3" {
+		t.Errorf("the page's sections, the computer's own first, with their steps: %q", got)
 	}
-	if err := runSteps(ctx, stepEval(`(() => {
-		const make = URL.createObjectURL.bind(URL);
-		window.__setup = undefined;
-		URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__setup = text; }); return make(blob); };
-		document.addEventListener("click", (ev) => { const a = ev.target.closest("a[download]"); if (a && a.href.startsWith("blob:")) { window.__saved = a.download; ev.preventDefault(); } }, true);
-		return true;
-	})()`)); err != nil {
-		t.Fatal(err)
-	}
-	clickSel(t, ctx, ".quick-platform.current .quick-setup-file")
-	waitJS(t, ctx, "the setup file from the page", `typeof window.__setup === "string" && window.__saved === "bingle-3d-setup.toml"`, 10*time.Second)
 
 	// The name is the way home.
 	clickSel(t, ctx, ".topbar .brand-name")

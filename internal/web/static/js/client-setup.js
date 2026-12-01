@@ -1,33 +1,11 @@
-// The bingle-3d client's setup file (ADR 0151), for the logo menu and the quick setup page,
-// and the link that opens a game in the client (ADR 0163). Both are made for whoever asks,
-// and so are asked for with a POST.
+// A download of the bingle-3d client with the player's setup file in it (ADR 0174), for the logo
+// menu and the quick setup page, and the link that opens a game in the client (ADR 0163). Both
+// are made for whoever asks, and so are asked for with a POST.
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { isMobileLayout } from "./mobile.js";
-import { h, lastName, toast } from "./util.js";
-
-const SETUP_FILE = "bingle-3d-setup.toml";
-
-// What the setup file's button says: the signed-in player's, or the guest's, name in it.
-export function setupLabel() {
-	return t("bar.setup_file", { name: lastName() }).trim();
-}
-
-export async function downloadSetup() {
-	try {
-		const url = URL.createObjectURL(await api.clientSetup());
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = SETUP_FILE;
-		document.body.append(link);
-		link.click();
-		link.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 60000);
-	} catch (err) {
-		toast(err?.status ? err.message : t("bar.setup_failed"), "error");
-	}
-}
+import { h } from "./util.js";
 
 /**
  * A build's download link, taken over: the archive the player gets holds their own setup file

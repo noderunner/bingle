@@ -31,13 +31,6 @@
 					<pre class="quick-command"><code>tar -xzf {{.Build.File}}</code></pre>{{end}}
 				</li>
 				<li>
-					<span>{{t $.Lang "quick.profile"}}</span>
-					<button type="button" class="button quick-setup-file">{{t $.Lang "bar.setup_file" "name" ""}}</button>
-				</li>
-				<li>
-					<span>{{t $.Lang "quick.place_html" "file" (quickCode "bingle-3d-setup.toml")}}</span>
-				</li>
-				<li>
 					<span>{{t $.Lang "quick.run_html" "file" (quickCode .Program)}}</span>
 					{{if eq .ID "windows"}}<span class="muted small">{{t $.Lang "quick.windows_warning"}}</span>
 					{{else}}<span class="muted small">{{t $.Lang "quick.linux_needs"}}</span>{{end}}

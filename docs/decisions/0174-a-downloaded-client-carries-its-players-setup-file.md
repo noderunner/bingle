@@ -47,7 +47,10 @@ before it installs anything. An archive with a file added has other bytes, so it
 
 ## Consequences
 
-- *Profile Configs* stays in the menu, for a player who already has the client.
+- *Profile Configs*, the setup file's own download, is gone from the menu and the quick setup page (the maintainer's
+  decision, issue #495, once the download and the client's update had been tried): a player who already has the
+  client signs in on its login screen. `POST /api/client/setup` stays, for clients and scripts, as does the client's
+  reading of the file.
 - The page's download buttons ask for the player's own copy, and fall back to the published archive if that cannot
   be had.
 - A guest's archive holds the guest's key, which does not expire, as the setup file does today.

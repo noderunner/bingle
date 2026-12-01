@@ -1,9 +1,9 @@
 // The menu on the logo, on a server that offers the bingle-3d client (ADR 0151): the way
-// home, a download for each build the server has, and the client's setup file. The page
-// comes with the menu written out (templates/brand.html.tmpl); this opens and closes it,
-// moves through it with the keys a menu takes, and fetches the setup file.
+// home, a download for each build the server has, and the quick setup guide. The page
+// comes with the menu written out (templates/brand.html.tmpl); this opens and closes it
+// and moves through it with the keys a menu takes.
 
-import { downloadSetup, downloadsWithSetup, setupLabel } from "./client-setup.js";
+import { downloadsWithSetup } from "./client-setup.js";
 
 const button = document.getElementById("brand-menu-button");
 const menu = document.getElementById("brand-menu");
@@ -16,14 +16,7 @@ if (button && menu) {
 		button.setAttribute("aria-expanded", "false");
 		if (refocus) button.focus();
 	};
-	// The setup file is the signed-in player's, or the guest's: the page cannot know the name, so it is put in at load and again on opening, as the name may be made up after.
-	const setup = document.getElementById("brand-menu-setup");
-	const nameSetup = () => {
-		if (setup) setup.textContent = setupLabel();
-	};
-	nameSetup();
 	const show = () => {
-		nameSetup();
 		menu.hidden = false;
 		button.setAttribute("aria-expanded", "true");
 		items()[0]?.focus();
@@ -66,9 +59,4 @@ if (button && menu) {
 	// A download leaves the page where it is, so the menu closes behind it.
 	for (const link of menu.querySelectorAll("a[download]")) link.addEventListener("click", () => close(false));
 	downloadsWithSetup(menu);
-
-	setup?.addEventListener("click", () => {
-		close(false);
-		downloadSetup();
-	});
 }

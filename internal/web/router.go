@@ -168,7 +168,7 @@ func WithAccountTimeZone(zone func(*http.Request) string) Option {
 }
 
 // WithClientBuilds puts a menu on the logo of every page, with a download
-// for each build in set and the client's setup file (ADR 0151). A nil set
+// for each build in set (ADR 0151). A nil set
 // leaves the logo the plain link home it has always been.
 func WithClientBuilds(set *clientbuilds.Set) Option {
 	return func(h *handlers) {

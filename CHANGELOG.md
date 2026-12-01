@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.175.3 - 2026-11-30
+
+### Bingle Core 0.175.3
+- Simpler client setup: the download is all you need
+
 ## 0.175.2 - 2026-11-30
 
 ### Bingle Core 0.175.2
