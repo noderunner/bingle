@@ -59,15 +59,18 @@ answer `404`.
 ## What a player sees
 
 The logo in the top bar opens a menu: *Home*, then under *Download Game Client* a button for each platform (its icon
-and version), *<name> Profile Configs* (the setup file) and *Client Quick Setup Guide*, which opens the page at
-`/client`: numbered steps for Windows and Linux (download, unpack, profile configs, put the file beside the program,
-run), the platform of the browser first. The page is there only while the server offers builds, and its path is
+and version) and *Client Quick Setup Guide*, which opens the page at
+`/client`: three numbered steps for Windows and Linux (download, unpack, run), the platform of the browser first. The
+download is the player's own, with their setup file in it (*A build with the player's setup file*, below), so neither
+offers that file by itself. The page is there only while the server offers builds, and its path is
 stable, so an announcement can link to it. The name beside the logo stays the link home; the phone layout and a game fitted to the screen show the
 logo alone, which is why the menu starts with *Home*. The menu names neither Bingle nor an instance's own name
 ([ADR 0110](decisions/0110-branding.md)), and a platform is shown by its name: Windows, Linux, Steam Frame, or the
 name in its archive's for one the page does not know.
 
 ## The setup file
+
+The page doesn't offer this file by itself. The call stays, for scripts and for clients that ask for it.
 
 `POST /api/client/setup` answers with `bingle-3d-setup.toml`, made for the server and for whoever asks:
 
@@ -171,7 +174,7 @@ factor. The browser and the client may hold the same seat at once, as two tabs m
 The page's download buttons give a player a copy of the archive with their own setup file in it, beside the program
 (`bingle-3d-<platform>/bingle-3d-setup.toml`, mode 0600): unpack it, run the program, and it starts on this server
 as them ([ADR 0174](decisions/0174-a-downloaded-client-carries-its-players-setup-file.md)). The button asks
-`POST /api/client/download` with the archive's name, which makes the setup file as *Profile Configs* does (the same
+`POST /api/client/download` with the archive's name, which makes the setup file as `POST /api/client/setup` does (the same
 gates, counted against the same ten an hour) and answers with an address good once, within a minute; the browser
 downloads from it. Where that cannot be had, the button downloads the published archive.
 

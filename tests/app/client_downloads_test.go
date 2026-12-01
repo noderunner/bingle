@@ -220,7 +220,6 @@ func TestClientDownloads_EveryPageHasTheMenuOnItsLogo(t *testing.T) {
 			`fill="currentColor"`,
 			`</svg>0.0.2</a>`,
 			`</svg>0.0.3</a>`,
-			`id="brand-menu-setup"> Profile Configs</button>`,
 			`<a role="menuitem" tabindex="-1" id="brand-menu-quick" href="/client">Client Quick Setup Guide</a>`,
 			`src="/static/js/brand-menu.js"`,
 		} {
@@ -230,6 +229,9 @@ func TestClientDownloads_EveryPageHasTheMenuOnItsLogo(t *testing.T) {
 		}
 		if strings.Contains(body, `<a class="brand" href="/">`) {
 			t.Errorf("%s: the logo is still a link", path)
+		}
+		if strings.Contains(body, "brand-menu-setup") || strings.Contains(body, "Profile Configs") {
+			t.Errorf("%s: the menu still offers the setup file alone", path)
 		}
 	}
 	// In another language the menu's words are that language's, and the platforms keep their names.
@@ -241,7 +243,7 @@ func TestClientDownloads_EveryPageHasTheMenuOnItsLogo(t *testing.T) {
 	}
 	raw, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	for _, want := range []string{`>Startseite</a>`, `>Spiel-Client herunterladen</span>`, `aria-label="Windows 0.0.3"`, `Profilkonfigurationen von </button>`} {
+	for _, want := range []string{`>Startseite</a>`, `>Spiel-Client herunterladen</span>`, `aria-label="Windows 0.0.3"`} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("the German page lacks %s", want)
 		}
@@ -265,7 +267,6 @@ func TestClientDownloads_TheQuickSetupPageHasTheStepsOfEachPlatform(t *testing.T
 		`<code>` + windowsBuild + `</code>`,
 		`<code>tar -xzf ` + linuxBuild + `</code>`,
 		`<code>bingle-3d.exe</code>`, `<code>./bingle-3d</code>`,
-		`<code>bingle-3d-setup.toml</code>`,
 		`glibc 2.35`, `Run anyway`,
 		`id="brand-menu-quick"`,
 		`src="/static/js/client-page.js"`,
@@ -273,6 +274,13 @@ func TestClientDownloads_TheQuickSetupPageHasTheStepsOfEachPlatform(t *testing.T
 		if !strings.Contains(body, want) {
 			t.Errorf("the page lacks %s", want)
 		}
+	}
+	// Download, unpack, run: three steps for each of the two platforms, and no setup file to fetch.
+	if got := strings.Count(body, "<li>"); got != 6 {
+		t.Errorf("the page has %d steps, want 6", got)
+	}
+	if strings.Contains(body, "bingle-3d-setup.toml") || strings.Contains(body, "quick-setup-file") {
+		t.Error("the page still has the setup file's own steps")
 	}
 	if strings.Contains(body, "Steam Frame") {
 		t.Error("the page has steps for the Steam Frame")

@@ -18,12 +18,6 @@ Play this server's games in 3D on Windows or Linux, or in VR when SteamVR is run
 
 ![The logo's menu, open on Download Game Client](download-menu.png)
 
-Click the logo, then the button for your system.
-
----
-
-## Your profile configs
-
-In the same menu, **Profile Configs** with your name makes a file that connects the client to this server as you. Put it beside the program before you start it.
+Click the logo, then the button for your system. Unpack it and run it: it starts signed in as you.
 
 [Client Quick Setup Guide](/client)

@@ -25,7 +25,7 @@ export class ApiError extends Error {
 // cookie overwriting the first and leaving a seat with the guest nobody has.
 let first = null;
 
-async function call(path, { method = "GET", body, form, headers, keepalive, file } = {}) {
+async function call(path, { method = "GET", body, form, headers, keepalive } = {}) {
 	const init = { method, headers: { [PAGE_HEADER]: "1", ...(headers || {}) } };
 	if (keepalive) init.keepalive = true;
 	// A form (FormData) goes as the browser encodes it, files and all.
@@ -52,8 +52,6 @@ async function call(path, { method = "GET", body, form, headers, keepalive, file
 			first = Promise.resolve();
 		}
 	}
-	// A file to save, not JSON to read: the caller gets it as it came.
-	if (file && resp.ok) return resp.blob();
 	let data = null;
 	const text = await resp.text();
 	if (text) {
@@ -178,8 +176,6 @@ export const api = {
 	badges: () => call("/api/badges"),
 	gameLook: (id) => call(`/api/game-defs/${enc(id)}/web`),
 	guestKey: () => call("/api/guest/key"),
-	// The bingle-3d client's setup file, made for this server and whoever asks (ADR 0151).
-	clientSetup: () => call("/api/client/setup", { method: "POST", file: true }),
 	// Where to download a build: with the player's own setup file in it, or as published (#475).
 	clientDownload: (file) => call("/api/client/download", { method: "POST", body: { file } }),
 	// A code for a link that opens the client at a game, good once for a minute (ADR 0163).
