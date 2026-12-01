@@ -155,8 +155,6 @@ func legalMoveList(compiled *catalog.CompiledGame, bs *state.BoardState, seat in
 	return out
 }
 
-// selectionOption is the SelectionOption of mv, a legal selection of seat in
-// bs, with what it captures and converts.
 func selectionOption(compiled *catalog.CompiledGame, bs *state.BoardState, seat int, mv state.Selection) SelectionOption {
 	captures, converts := state.SelectionEffects(compiled, bs, seat, mv)
 	opt := SelectionOption{
@@ -173,7 +171,6 @@ func selectionOption(compiled *catalog.CompiledGame, bs *state.BoardState, seat 
 	return opt
 }
 
-// positionStrings is ids as strings (nil for none).
 func positionStrings(ids []board.PositionID) []string {
 	if len(ids) == 0 {
 		return nil

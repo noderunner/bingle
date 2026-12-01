@@ -12,7 +12,6 @@ import (
 // for accounts (ADR 0136).
 var ErrDealsAccount = errors.New("session: a deal history is kept for accounts: sign in")
 
-// maxDeals bounds a deal history.
 const maxDeals = 200
 
 // DealRecord is one finished game of patience in an account's deal history.

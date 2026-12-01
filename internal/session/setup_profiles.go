@@ -76,7 +76,6 @@ func (m *Manager) SetupProfiles(ctx context.Context, family string) ([]SetupProf
 	return out, nil
 }
 
-// setupName tidies the name of a setup, or refuses it.
 func setupName(name string) (string, error) {
 	name = strings.Join(strings.Fields(name), " ")
 	if name == "" {

@@ -13,10 +13,8 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// maxCreateGameAttempts bounds how many times CreateGame retries generating
-// a fresh room code and inserting it, in the astronomically unlikely event
-// of a collision (or a persistent non-collision DB error, which will simply
-// fail all attempts and correctly surface).
+// maxCreateGameAttempts bounds the retries on a room-code collision; a lasting
+// database error fails them all and surfaces.
 const maxCreateGameAttempts = 5
 
 // CreateGameResult is what CreateGame hands back to its caller: the new
@@ -61,7 +59,6 @@ var ErrGameDefNotFound = errors.New("session: game definition not found")
 // (catalog.Withdraw). Its games already made play on.
 var ErrGameWithdrawn = errors.New("session: this game is no longer offered for a new game")
 
-// offered refuses a new game of a withdrawn game.
 func (m *Manager) offered(id string) error {
 	if m.catalog.Withdrawn(id) {
 		return fmt.Errorf("%w: %q", ErrGameWithdrawn, id)
@@ -175,8 +172,7 @@ func dealtStart(compiled *catalog.CompiledGame, given string) (*state.BoardState
 	return state.DealtFrom(compiled, seed), strconv.FormatUint(seed, 10), nil
 }
 
-// resolveStart returns the position and first mover a new game begins from,
-// and whether it is a custom one.
+// resolveStart's bool says the start is a custom one.
 func resolveStart(compiled *catalog.CompiledGame, opts CreateOptions) (*state.BoardState, int, bool, error) {
 	if opts.StartTPS != "" && opts.StartState != "" {
 		return nil, 0, false, fmt.Errorf("%w: give start_tps or start_state, not both", ErrInvalidStart)
@@ -236,7 +232,6 @@ func firstSeatOf(compiled *catalog.CompiledGame, game store.Game) int {
 	return state.FirstSeat(compiled)
 }
 
-// startDoc returns the position document game began from.
 func startDoc(compiled *catalog.CompiledGame, game store.Game) (string, error) {
 	if game.InitialState != "" {
 		return game.InitialState, nil
@@ -261,16 +256,12 @@ var ErrInvalidTimeLimit = errors.New("session: invalid move time limit")
 // shortNames are the names bots take at tables of three or more seats.
 var shortNames = []string{"Ash", "Bex", "Cato", "Dara", "Eli", "Fay", "Gus", "Hana"}
 
-// botName names a bot: "Bot (Random)" in two-seat games; at bigger tables the
-// seat's faction with the bot's kind ("Black Goat (MCTS)"), so the list of
-// players says at a glance who plays what and by which kind of bot. The name
-// is given once, when the bot takes its seat, and never changes.
-// AliasSeparator joins a player's name to the seat of an alias: "Alice · Black
-// Goat". Clients treat every seat named that way after a player as theirs.
+// AliasSeparator joins a player's name to the seat of an alias: "Alice ·
+// White". Clients treat every seat named that way after a player as theirs.
 const AliasSeparator = " · "
 
 // ownerOf is the person a seat's name belongs to: the name before the alias
-// separator ("Alice" for "Alice · Black Goat"), or the whole name.
+// separator ("Alice" for "Alice · White"), or the whole name.
 func ownerOf(name string) string {
 	if i := strings.Index(name, AliasSeparator); i > 0 {
 		return strings.TrimSpace(name[:i])
@@ -306,6 +297,7 @@ func aliasName(creator string, sd dsl.SeatDef) string {
 	return string(runes) + suffix
 }
 
+// botName is given once, when the bot takes its seat, and never changes.
 func botName(bot bots.Bot, sd dsl.SeatDef, total int) string {
 	if total <= 2 {
 		return "Bot (" + bot.Label() + ")"

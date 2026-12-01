@@ -139,8 +139,6 @@ func (m *Manager) chooseGame(opts *CreateOptions) (*catalog.CompiledGame, error)
 	return compiled, nil
 }
 
-// otherSeats says who plays the seats besides the creator's: the creator
-// again (Also), or a bot.
 func (m *Manager) otherSeats(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
 	// also names the seats the creator plays too.
 	also := map[int]bool{}
@@ -221,9 +219,6 @@ func (m *Manager) keepSeats(ctx context.Context, compiled *catalog.CompiledGame,
 	return nil
 }
 
-// checkSettings refuses settings the game cannot be played with: a time per
-// move out of range, a set of cards it cannot wear, a rated game that breaks
-// the rules for one, or a clock together with a time per move.
 func checkSettings(ctx context.Context, compiled *catalog.CompiledGame, opts CreateOptions) error {
 	if opts.MoveTimeSeconds < 0 || opts.MoveTimeSeconds > MaxMoveTimeSeconds {
 		return fmt.Errorf("%w: %d seconds (use 0 for none, at most %d)", ErrInvalidTimeLimit, opts.MoveTimeSeconds, MaxMoveTimeSeconds)
@@ -252,8 +247,6 @@ func checkSettings(ctx context.Context, compiled *catalog.CompiledGame, opts Cre
 	return nil
 }
 
-// settleTime makes the game's real-time settings, as they are stored, and its
-// game clock.
 func settleTime(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
 	var realTime string
 	if opts.RealTime != nil && opts.Tutorial == "" { // a tutorial room is never real-time
@@ -279,8 +272,6 @@ func settleTime(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBein
 	return nil
 }
 
-// chooseStart settles the position the game begins from, who moves first, and
-// what of it is recorded: a custom start, or the seed of a deal.
 func chooseStart(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade) error {
 	if opts.Seed != "" && !state.DealtBySeed(compiled) {
 		return fmt.Errorf("%w: game %q is not dealt from a seed", ErrInvalidSeed, opts.GameDefID)
@@ -305,7 +296,6 @@ func chooseStart(compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBei
 	return nil
 }
 
-// insertGame writes the game and its creator's seat under a new room code.
 func (m *Manager) insertGame(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
 	creatorSeat, seatDef, boardJSON := ng.creatorSeat, ng.seatDef, ng.boardJSON
 	var game store.Game
@@ -325,9 +315,6 @@ func (m *Manager) insertGame(ctx context.Context, opts CreateOptions, ng *gameBe
 	return nil
 }
 
-// saveAccess records who the game is for: who may find it and the seats kept
-// for friends, its schedule, a tutorial's mark, and the principal that owns it
-// and the creator's seat.
 func (m *Manager) saveAccess(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
 	reserved, scheduled, game, player := ng.reserved, ng.scheduled, ng.game, ng.player
 	seatCode, err := m.saveGameAccess(ctx, game.ID, opts, reserved)
@@ -361,8 +348,6 @@ func (m *Manager) saveAccess(ctx context.Context, opts CreateOptions, ng *gameBe
 	return nil
 }
 
-// saveStart records a custom starting position, and the seed of a deal or that
-// the start was chosen.
 func (m *Manager) saveStart(ctx context.Context, ng *gameBeingMade) error {
 	firstSeat, customStart, seed, startChosen, boardJSON, game := ng.firstSeat, ng.customStart, ng.seed, ng.startChosen, ng.boardJSON, ng.game
 	if customStart {
@@ -379,8 +364,6 @@ func (m *Manager) saveStart(ctx context.Context, ng *gameBeingMade) error {
 	return nil
 }
 
-// saveSettings records how the game is played: its time per move, clock and
-// real-time settings, whether it is rated, its set of cards, and its lobby.
 func (m *Manager) saveSettings(ctx context.Context, opts CreateOptions, ng *gameBeingMade) error {
 	realTime, clock, game := ng.realTime, ng.clock, ng.game
 	if opts.MoveTimeSeconds > 0 {
@@ -433,9 +416,6 @@ func (m *Manager) startForOne(ctx context.Context, ng *gameBeingMade, result Cre
 	return result, nil
 }
 
-// fillSeats fills every remaining seat — with the bot, or with the creator
-// again — and starts the game when the table is full; then the bots that move
-// first play.
 func (m *Manager) fillSeats(ctx context.Context, compiled *catalog.CompiledGame, opts CreateOptions, ng *gameBeingMade, result CreateGameResult) (CreateGameResult, error) {
 	also, fill, firstSeat, game := ng.also, ng.fill, ng.firstSeat, ng.game
 	unlock := m.lockRoom(ctx, game.RoomCode)

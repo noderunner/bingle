@@ -69,7 +69,6 @@ type seatConn struct {
 	grace   *time.Timer // running while there are no sockets and the seat still shows
 }
 
-// connTracker holds the seats that show as connected, room by room.
 type connTracker struct {
 	mu    sync.Mutex
 	rooms map[string]map[int]*seatConn
@@ -141,7 +140,7 @@ func (m *Manager) graceOver(room string, sc *seatConn) {
 	m.publishConnection(room, seat, false)
 }
 
-// forget removes sc from its room. The caller holds the lock.
+// The caller holds the lock.
 func (t *connTracker) forget(room string, sc *seatConn) {
 	delete(t.rooms[room], sc.seat)
 	if len(t.rooms[room]) == 0 {

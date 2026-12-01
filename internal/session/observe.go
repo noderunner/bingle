@@ -253,7 +253,6 @@ func (m *Manager) Export(ctx context.Context, roomCode string) (GameRecord, erro
 	return rec, nil
 }
 
-// formatPTNDocument renders a finished or in-progress Tak game as PTN.
 func formatPTNDocument(size int, rec GameRecord, game store.Game, tps string) string {
 	var b strings.Builder
 	header := func(k, v string) { fmt.Fprintf(&b, "[%s %q]\n", k, v) }

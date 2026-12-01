@@ -49,7 +49,6 @@ var (
 	recordResult = regexp.MustCompile(`^(1-0|0-1|1/2-1/2|[RF0]-[RF0]|\*)$`)
 )
 
-// parseRecord splits a PTN-ish document into its headers and move tokens.
 func parseRecord(text string) (map[string]string, []string) {
 	headers := map[string]string{}
 	for _, m := range ptnHeader.FindAllStringSubmatch(text, -1) {

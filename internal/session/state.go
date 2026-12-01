@@ -210,7 +210,6 @@ type SeatClock struct {
 	Left    float64 `json:"seconds_left"`
 }
 
-// clockSnapshot describes a game's clock for clients, or nil without one.
 func clockSnapshot(game store.Game) *ClockSnapshot {
 	c := parseGameClock(game.Clock)
 	if c == nil {
@@ -425,8 +424,6 @@ func (m *Manager) stateAtPly(ctx context.Context, compiled *catalog.CompiledGame
 	return doc, seq, err
 }
 
-// stateAtSeq returns the persisted state document after row seq (0 = the
-// initial position).
 func (m *Manager) stateAtSeq(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, seq int) (string, error) {
 	if seq == 0 {
 		return startDoc(compiled, game)

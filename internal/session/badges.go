@@ -17,10 +17,8 @@ import (
 // counted, and its awards are written with the counts; during play, by the
 // worker in during.go.
 
-// platformBadges is the platform's own list, read once.
 var platformBadges = sync.OnceValue(badges.Platform)
 
-// gameBadge is a badge with the id it is known by.
 type gameBadge struct {
 	id  string
 	def dsl.BadgeDef
@@ -28,8 +26,7 @@ type gameBadge struct {
 	own bool
 }
 
-// badgesOf is every badge a game of compiled can earn: the platform's and the
-// game's own, whose ids are its family's.
+// badgesOf includes the game's own badges, whose ids are its family's.
 func badgesOf(compiled *catalog.CompiledGame) []gameBadge {
 	var out []gameBadge
 	for _, b := range platformBadges() {
@@ -206,7 +203,6 @@ func resultKey(fact string, rated bool) string {
 	return store.CountGame + fact
 }
 
-// acrossGames is the count of what in family, or in every family.
 func acrossGames(stats map[string]int, what, family string, oneFamily bool) int {
 	if oneFamily {
 		return stats[store.StatKey(what, family)]
@@ -220,7 +216,6 @@ func acrossGames(stats map[string]int, what, family string, oneFamily bool) int 
 	return n
 }
 
-// withPrefix counts the keys of stats that start with prefix and are set.
 func withPrefix(stats map[string]int, prefix string) int {
 	n := 0
 	for k, v := range stats {

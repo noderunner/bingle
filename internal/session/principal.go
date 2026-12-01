@@ -48,7 +48,6 @@ func (m *Manager) mayView(ctx context.Context, p *store.Player) bool {
 	return m.mayActFor(ctx, p) == nil
 }
 
-// mayViewSeat is mayView for the person at seat of the game.
 func (m *Manager) mayViewSeat(ctx context.Context, gameID int64, seat int) bool {
 	players, err := m.store.ListPlayers(ctx, gameID)
 	if err != nil {
@@ -62,7 +61,6 @@ func (m *Manager) mayViewSeat(ctx context.Context, gameID int64, seat int) bool 
 	return false
 }
 
-// identify says who holds each seat: an account's handle, or a guest.
 func (m *Manager) identify(ctx context.Context, seats []SeatInfo) {
 	ids := make([]string, 0, len(seats))
 	for _, s := range seats {

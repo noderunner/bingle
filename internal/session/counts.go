@@ -48,8 +48,6 @@ type table struct {
 	bots map[int]string
 }
 
-// countGame works out what one finished game adds to its players' counts and
-// which end badges it earns them, and writes it all at once.
 func (m *Manager) countGame(ctx context.Context, game store.Game) error {
 	skip := func() error {
 		m.mx.GameCount(metrics.CountSkipped)
@@ -179,7 +177,6 @@ func (m *Manager) seatsOf(ctx context.Context, game store.Game, compiled *catalo
 	return t, true, nil
 }
 
-// gameFacts reads the facts of every selection of a game, in order.
 func (m *Manager) gameFacts(ctx context.Context, gameID int64) ([]state.Fact, error) {
 	rows, err := m.store.GameFacts(ctx, gameID)
 	if err != nil {
@@ -226,12 +223,10 @@ func countsOf(family string, game store.Game, accounts map[int]int64, facts []st
 	return out
 }
 
-// ratedResult says the game is rated and its result was written.
 func ratedResult(game store.Game) bool {
 	return game.Rated && game.RatingStatus == store.RatingRecorded
 }
 
-// outcomeOf is "won", "drawn" or "lost" for seat.
 func outcomeOf(game store.Game, seat int) string {
 	return seatOutcome(game.WinnerSeat, game.DrawnSeats(), game.AllLost(), seat)
 }

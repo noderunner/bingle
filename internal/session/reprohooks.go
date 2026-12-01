@@ -10,16 +10,12 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// The two things the move funnel can notice on its own, as opposed to the four
-// paranoid mode goes looking for.
+// The two faults the move funnel notices on its own, without paranoid mode.
 
 // applyWatched is state.Apply with a panic turned into an error and a bundle.
 //
-// A ruleset is a pure function, and a pure function that panics takes the
-// request's goroutine with it: the HTTP recover middleware turns that into a
-// 500 and a stack, which says where it broke but not what it broke on. The
-// position is what is needed, so it is caught here, where the position is
-// still in hand.
+// A panic in a ruleset would otherwise be a 500 and a stack, which says where it
+// broke but not on what. The position is still in hand here.
 func (m *Manager) applyWatched(compiled *catalog.CompiledGame, bs *state.BoardState, seat int, mv state.Selection) (result *state.MoveResult, err error) {
 	defer func() {
 		v := recover()
@@ -37,13 +33,10 @@ func (m *Manager) applyWatched(compiled *catalog.CompiledGame, bs *state.BoardSt
 	return state.Apply(compiled, bs, seat, mv)
 }
 
-// reproRefusal writes a bundle when Apply has refused a move that Legal lists.
-//
-// Legal and Apply disagreeing is the fault that reaches a player as a game
-// that cannot be continued: the page offers a move, the server refuses it, and
-// nothing anybody can see explains why. Paranoid mode catches the same
-// disagreement from the other side; this catches it in production, on a path
-// that is already an error, and only when there is somewhere to write.
+// reproRefusal writes a bundle when Apply has refused a move that Legal lists,
+// which reaches a player as a game that cannot be continued. Paranoid mode
+// catches the disagreement from the other side; this catches it in production,
+// on a path that is already an error, and only when bundles are written.
 func (m *Manager) reproRefusal(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, bs *state.BoardState, seat int, mv state.Selection, cause error) {
 	if !m.repro.On() {
 		return

@@ -123,10 +123,7 @@ func assetType(name string) string {
 	return "application/octet-stream"
 }
 
-// generatedGuide assembles the page of a game that ships no guide: one Rules
-// tab with the description, the rules, how the game ends and the move
-// notation. A game that deserves more (a pieces page, diagrams) ships its own
-// guide instead.
+// generatedGuide is the page of a game that ships no guide of its own.
 func generatedGuide(info GameInfo) []GuideTab {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\n", info.Name)
@@ -152,7 +149,6 @@ func generatedGuide(info GameInfo) []GuideTab {
 	return []GuideTab{{ID: "rules", Title: "Rules", Markdown: b.String()}}
 }
 
-// escapeMD makes text safe to embed as Markdown prose.
 func escapeMD(s string) string {
 	return strings.NewReplacer("\\", "\\\\", "`", "\\`", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "<", "\\<", ">", "\\>", "|", "\\|", "~", "\\~").Replace(s)
 }

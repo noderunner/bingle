@@ -11,19 +11,11 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// Paranoid mode: the engine checked against itself after every move.
-//
-// BINGLE_PARANOID=1 is for development and CI, never production — it runs
-// Legal a second time on every move, which the plan says plainly and the
-// configuration repeats. What it catches is the class of bug that is
-// otherwise found by a player: Apply accepting a move Legal did not list, a
-// position that no longer validates, notation that does not survive a round
-// trip, and a ruleset leaking a secret into the view everyone sees.
-//
-// Each failure is one ERROR line naming what broke, and — when
-// BINGLE_DEBUG_DIR is set — a repro bundle beside it, which is the thing that
-// actually gets the bug fixed: `go run ./scripts/replay <bundle>` reproduces
-// it in process with no server and no browser.
+// Paranoid mode (BINGLE_PARANOID=1) checks the engine against itself after every
+// move, to catch what a player would otherwise find. It is for development and
+// CI, never production: it runs Legal again on every move. Each failure is one
+// ERROR line and, with BINGLE_DEBUG_DIR set, a repro bundle, which
+// `go run ./scripts/replay <bundle>` reproduces in process.
 
 // checkParanoid runs the assertions after a move has been applied and
 // recorded. before is the position the move was applied to.
@@ -100,16 +92,14 @@ func (m *Manager) checkParanoid(ctx context.Context, compiled *catalog.CompiledG
 }
 
 // hasSecrets reports whether the position has anything a ruleset ought to be
-// redacting. It is deliberately conservative: it asks the ruleset itself, by
-// comparing the view a seat gets with the view everyone gets, and only
-// complains when a seat can see something the public view shows as well.
+// redacting. It is deliberately conservative: it asks the ruleset itself, and
+// says yes only when seat 1's view differs from the public one, which means
+// the ruleset redacts something.
 func hasSecrets(compiled *catalog.CompiledGame, st *state.BoardState) bool {
 	public, err := state.Public(compiled, st, 0).MarshalJSON()
 	if err != nil {
 		return false
 	}
-	// Seat 1's view: if it differs from the public one, the ruleset is
-	// redacting something and the public view is not the full position.
 	seat, err := state.Public(compiled, st, 1).MarshalJSON()
 	if err != nil {
 		return false

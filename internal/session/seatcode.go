@@ -36,7 +36,6 @@ const (
 	seatCodeWindow   = 15 * time.Minute
 )
 
-// newSeatCode returns seatCodeDigits random digits.
 func newSeatCode() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
@@ -52,7 +51,7 @@ type seatCodeTries struct {
 	wrong map[string][]time.Time // by room code, oldest first
 }
 
-// recent drops the tries of room older than the window and returns those left. s.mu is held.
+// s.mu is held.
 func (s *seatCodeTries) recent(room string, now time.Time) []time.Time {
 	tries := s.wrong[room]
 	for len(tries) > 0 && now.Sub(tries[0]) >= seatCodeWindow {
@@ -66,7 +65,6 @@ func (s *seatCodeTries) recent(room string, now time.Time) []time.Time {
 	return tries
 }
 
-// locked reports whether room has had seatCodeWrongMax wrong codes within the window.
 func (s *seatCodeTries) locked(room string, now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -86,7 +84,6 @@ func (s *seatCodeTries) fail(room string, now time.Time) {
 	s.wrong[room] = append(s.wrong[room], now)
 }
 
-// isCreator reports whether the one asking made the game: its principal, or its account.
 func (m *Manager) isCreator(ctx context.Context, gameID int64, access store.GameAccess) bool {
 	if me := viewerAccount(ctx); me != 0 && me == access.CreatorAccount {
 		return true

@@ -20,7 +20,6 @@ import (
 // An award that depends on a secret fact is shown only to its holder until
 // the game ends; the results worker shows it then.
 
-// wakeBadges asks the worker for a check, without waiting for it.
 func (m *Manager) wakeBadges() {
 	select {
 	case m.badgesDue <- struct{}{}:
@@ -67,7 +66,6 @@ func (m *Manager) badgeFailed(err error) {
 	m.logger().Error("checking the badges of a game during play", "err", err)
 }
 
-// checkDuring checks one game's during badges and moves its watermark.
 func (m *Manager) checkDuring(ctx context.Context, d store.BadgesDue) error {
 	game := d.Game
 	done := func() error {

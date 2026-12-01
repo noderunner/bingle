@@ -101,7 +101,6 @@ func parseGameClock(stored string) *GameClock {
 	return &c
 }
 
-// marshal is the clock as it is stored.
 func (c *GameClock) marshal() (string, error) {
 	b, err := json.Marshal(c)
 	if err != nil {
@@ -154,7 +153,6 @@ func (c *GameClock) holds(seat int) bool {
 	return ok
 }
 
-// drop takes the seat off the clock.
 func (c *GameClock) drop(seat int) {
 	if c != nil {
 		delete(c.Left, seatKey(seat))
@@ -176,7 +174,6 @@ func (c *GameClock) startedAt(fallback time.Time) time.Time {
 	return since.UTC()
 }
 
-// start marks the clock as running from now (the next turn's beginning).
 func (c *GameClock) start(now time.Time) {
 	if c != nil {
 		c.Since = now.UTC().Format(time.RFC3339Nano)
@@ -196,7 +193,6 @@ func (c *GameClock) snapshot(running int) *ClockSnapshot {
 	return out
 }
 
-// charge takes the time a turn took off the seat's clock, never below zero.
 func (c *GameClock) charge(seat int, d time.Duration) {
 	if !c.holds(seat) || d <= 0 {
 		return
@@ -209,7 +205,6 @@ func (c *GameClock) charge(seat int, d time.Duration) {
 	c.Left[k] = left
 }
 
-// gain adds the increment to the seat's clock.
 func (c *GameClock) gain(seat int) {
 	if c.holds(seat) {
 		c.Left[seatKey(seat)] += float64(c.Increment)
@@ -224,8 +219,7 @@ func earnsIncrement(how moveHow, gameEnded, pieSwap bool, seat, nextSeat int) bo
 	return how == madeByPlayer && !gameEnded && (pieSwap || nextSeat != seat)
 }
 
-// swapSeats exchanges the two seats' stores: a pie-rule swap moves each
-// player to the other seat, and a player's time goes with them.
+// A pie-rule swap moves each player to the other seat, time and all.
 func (c *GameClock) swapSeats() {
 	if c == nil {
 		return

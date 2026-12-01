@@ -13,12 +13,10 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// maxBotPlies bounds how many consecutive bot moves one request may
-// trigger (guards against two bots playing a never-ending game inside a
-// single call).
+// maxBotPlies keeps two bots from playing a never-ending game inside a single
+// call.
 const maxBotPlies = 1000
 
-// botSlots bounds concurrent bot searches to twice the CPU count.
 var botSlots = make(chan struct{}, 2*runtime.NumCPU())
 
 // botMoveTimeout bounds how long bots may think for the replies triggered
@@ -35,14 +33,12 @@ const botSoftLimit = 1500 * time.Millisecond
 // with the best move found so far (the searching bots deepen ply by ply).
 const botThinkLimit = 1500 * time.Millisecond
 
-// botBackgroundLimit bounds one background run of bot play.
 const botBackgroundLimit = 30 * time.Minute
 
-// runBots lets bot-held seats play for as long as it is a bot's turn (up to
-// botSoftLimit), and returns the moves played; the rest carries on in the
-// background. The caller holds the room lock. It is detached from ctx's
-// cancellation so a disconnecting client can't leave a bot's reply
-// half-played.
+// runBots lets bot-held seats play for up to botSoftLimit and returns the moves
+// played; the rest carries on in the background. The caller holds the room lock.
+// It ignores ctx's cancellation, so a disconnecting client can't leave a bot's
+// reply half-played.
 func (m *Manager) runBots(ctx context.Context, roomCode string) []MoveOutcome {
 	roomCode = canonRoom(roomCode)
 	played, more := m.runBotsFor(ctx, roomCode, botSoftLimit, maxBotPlies)
@@ -170,8 +166,7 @@ func (m *Manager) runBotsFor(ctx context.Context, roomCode string, soft time.Dur
 	return played, true
 }
 
-// botMove is the decision bot makes for seat among its legal moves. i varies
-// the fallback when the bot cannot answer in time.
+// i varies the fallback when the bot cannot answer in time.
 func (m *Manager) botMove(ctx context.Context, bot bots.Bot, roomCode string, compiled *catalog.CompiledGame, bs *state.BoardState, seat int, legal []state.Selection, i int) state.Selection {
 	legal = m.botChoices(roomCode, compiled, bs, seat, legal)
 	// Thinking is CPU; bound how many bots think at once.
@@ -181,9 +176,7 @@ func (m *Manager) botMove(ctx context.Context, bot bots.Bot, roomCode string, co
 	select {
 	case botSlots <- struct{}{}:
 		// Recorded inside the case, so it is the wait for a slot and not the
-		// thinking that follows it: queue wait is what grows first as load
-		// grows, because the pool stays full and each search takes as long
-		// as it always did.
+		// thinking: queue wait is what grows first with load.
 		m.mx.SlotWait(metrics.SlotBot, time.Since(queued))
 		m.mx.SlotEnter(metrics.SlotBot)
 		// A reply in a room is live play: background work gives way to it

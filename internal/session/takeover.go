@@ -28,7 +28,6 @@ const (
 	ReasonKicked  = "kicked"
 	ReasonTimeout = "timeout"
 
-	// kickVoteLasts is how long a vote stays open.
 	kickVoteLasts = 2 * time.Minute
 	// kickVoteAgain is how long whoever opened a failed vote waits to open it again.
 	kickVoteAgain = 5 * time.Minute
@@ -92,7 +91,6 @@ type kickVotes struct {
 
 func personKey(name string) string { return strings.ToLower(ownerOf(name)) }
 
-// seatsOfPerson lists the seats a person plays, in the order of players.
 func seatsOfPerson(players []store.Player, person string) []store.Player {
 	var out []store.Player
 	for _, p := range players {
@@ -221,7 +219,7 @@ func (m *Manager) VoteKick(ctx context.Context, roomCode, name string, seat int)
 	return m.readState(ctx, roomCode, nil)
 }
 
-// expire ends the votes whose time is up. The caller holds the lock.
+// The caller holds the lock.
 func (k *kickVotes) expire(room string, now time.Time) bool {
 	changed := false
 	for target, v := range k.rooms[room] {
@@ -298,7 +296,6 @@ func (m *Manager) settleKickVotes(ctx context.Context, room string, game store.G
 	return nil
 }
 
-// kickVoteViews is every vote open in the room, as clients see them.
 func (m *Manager) kickVoteViews(room string, players []store.Player) []KickVote {
 	connected := m.connectedPeople(room, players)
 	k := &m.kicks
@@ -470,7 +467,6 @@ func (m *Manager) flagAtLargeTable(ctx context.Context, game store.Game, compile
 	return m.store.GetGame(ctx, game.RoomCode)
 }
 
-// mayTakeSeat refuses a seat to a person a bot has replaced in this game.
 func (m *Manager) mayTakeSeat(ctx context.Context, game store.Game, name string) error {
 	replaced, err := m.store.WasReplaced(ctx, game.ID, auth.IDFrom(ctx), name)
 	if err != nil {

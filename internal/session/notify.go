@@ -190,7 +190,6 @@ func (n *notifier) deliver(ctx context.Context, j notifyJob) {
 	}
 }
 
-// enqueue adds a job, dropping the oldest when the queue is full.
 func (n *notifier) enqueue(j notifyJob) {
 	for {
 		select {
@@ -646,7 +645,6 @@ func (m *Manager) SetGameNotify(ctx context.Context, roomCode, name string, cont
 
 // ---- the turn passes -------------------------------------------------------------------------
 
-// tap looks at every event of every room and notices a turn passing to a seat.
 func (n *notifier) tap(room string, ev Event) {
 	var seat, seq int
 	switch d := ev.Data.(type) {
@@ -760,7 +758,6 @@ func (n *notifier) send(ctx context.Context, room string, seat, seq int, ignoreC
 	n.enqueue(notifyJob{kind: "turn", msg: mail.Turn(c.Language, to, n.gameName(game.GameDefID), game.RoomCode, n.opts.BaseURL, c.StopToken)})
 }
 
-// suppressed notes a mail not sent because its address asked never to be mailed.
 func (n *notifier) suppressed(kind, ah string) {
 	n.m.logger().Info("notify: not sending a message: the address asked not to be mailed", "kind", kind, addrAttr(ah))
 	n.m.mx.Mail(kind, "suppressed")

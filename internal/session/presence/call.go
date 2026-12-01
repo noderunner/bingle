@@ -142,7 +142,6 @@ func (c *callRegistry) claim(addr string, where CallWhere) (CallWhere, bool) {
 	return old, had
 }
 
-// release takes addr out of whatever call it was in.
 func (c *callRegistry) release(addr string) (CallWhere, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -151,8 +150,6 @@ func (c *callRegistry) release(addr string) (CallWhere, bool) {
 	return old, had
 }
 
-// releaseIf takes addr out of its call if that call is where, and says
-// whether it did.
 func (c *callRegistry) releaseIf(addr string, where CallWhere) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -177,7 +174,6 @@ func (c *callRegistry) ringing(addr string) []string {
 	return out
 }
 
-// in reports the call addr is in.
 func (c *callRegistry) in(addr string) (CallWhere, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -207,8 +203,6 @@ func (p *Presence) claimVoice(addr string, where CallWhere) {
 	}
 }
 
-// dropVoiceClaim forgets where a browser's voice was (it has left of its own
-// accord).
 func (p *Presence) dropVoiceClaim(addr string) {
 	if addr != "" {
 		p.calls.release(addr)

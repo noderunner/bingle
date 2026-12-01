@@ -168,7 +168,6 @@ func (m *Manager) SetDebug(o DebugOptions) { m.debug = o }
 // BINGLE_DEBUG_DIR does.
 func (m *Manager) SetRepro(w *repro.Writer) { m.repro = w }
 
-// debugGame reports whether per-move debug lines are wanted for this family.
 func (m *Manager) debugGame(family string) bool {
 	if len(m.debug.Games) == 0 {
 		return true
@@ -230,8 +229,6 @@ func gameFamily(compiled *catalog.CompiledGame) string {
 	return familyOf(compiled.Definition.Family, compiled.Definition.ID)
 }
 
-// familyOfGame is gameFamily by game definition id, for the few places that
-// have the id but not the compiled game.
 func (m *Manager) familyOfGame(defID string) string {
 	compiled, ok := m.catalog.Get(defID)
 	if !ok {
@@ -240,15 +237,11 @@ func (m *Manager) familyOfGame(defID string) string {
 	return gameFamily(compiled)
 }
 
-// lockRoom returns an unlock function for roomCode's mutex, creating that
-// mutex on first use. It never removes entries (room codes are cheap and
-// bounded by how many games actually get created in a process's lifetime;
-// not worth the complexity of eviction for v1).
+// lockRoom locks roomCode's mutex, made on first use and never removed: rooms
+// are bounded by the games one process sees.
 //
-// ctx is only for the span: waiting here is one of the few things in bingle
-// that can take a long time while nothing appears to be happening, which is
-// why docs/history/observability-plan.md names it as a boundary to time. The
-// span covers the wait, not the time the lock is held.
+// ctx is only for the span (docs/history/observability-plan.md names this wait
+// as a boundary to time), which covers the wait, not the time the lock is held.
 func (m *Manager) lockRoom(ctx context.Context, roomCode string) (unlock func()) {
 	_, span := trace.Start(ctx, "room.lock")
 	defer span.End()
@@ -265,7 +258,6 @@ func (m *Manager) lockRoom(ctx context.Context, roomCode string) (unlock func())
 	return roomMu.Unlock
 }
 
-// canonRoom normalizes a user-typed room code (see roomcode.Canon).
 func canonRoom(code string) string {
 	return roomcode.Canon(code)
 }

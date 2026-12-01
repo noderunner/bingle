@@ -62,7 +62,6 @@ type ChatTranslationEventData struct {
 // reader's history asks for: those said before a reader of that language came.
 const historyBackfill = 20
 
-// chatTranslation is the manager's translation state.
 type chatTranslation struct {
 	svc *translate.Service
 	// mayRead says whether a request's reader may have chat translated, and
@@ -158,7 +157,6 @@ func (m *Manager) readIn(ctx context.Context, room string) func() {
 	}
 }
 
-// languagesIn are the languages of the readers in room.
 func (t *chatTranslation) languagesIn(room string) []string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -179,7 +177,6 @@ const (
 	directChat
 )
 
-// lineToTranslate is a line said in a room, as the service needs it.
 type lineToTranslate struct {
 	kind chatKind
 	// room is where its reader listens.
@@ -196,7 +193,6 @@ func pendingKey(kind chatKind, id int64, lang string) string {
 	return strconv.Itoa(int(kind)) + ":" + strconv.FormatInt(id, 10) + "|" + lang
 }
 
-// keepTranslation keeps what a line came to in lang.
 func (m *Manager) keepTranslation(l lineToTranslate, lang string, kept store.ChatTranslation) error {
 	if l.kind == directChat {
 		return m.store.AddDirectTranslation(context.Background(), l.id, lang, kept)
@@ -204,7 +200,6 @@ func (m *Manager) keepTranslation(l lineToTranslate, lang string, kept store.Cha
 	return m.store.AddChatTranslation(context.Background(), l.kind == globalChat, l.id, lang, kept)
 }
 
-// keptTranslations are what the lines ids came to in lang.
 func (m *Manager) keptTranslations(ctx context.Context, kind chatKind, ids []int64, lang string) (map[int64]store.ChatTranslation, error) {
 	if kind == directChat {
 		return m.store.DirectTranslations(ctx, ids, lang)
@@ -212,7 +207,6 @@ func (m *Manager) keptTranslations(ctx context.Context, kind chatKind, ids []int
 	return m.store.ChatTranslations(ctx, kind == globalChat, ids, lang)
 }
 
-// translateSaid asks for a line just said in each language read in its room.
 // The writer's limit is taken once for the line, whatever the languages.
 func (m *Manager) translateSaid(ctx context.Context, l lineToTranslate) {
 	t := m.translation

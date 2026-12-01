@@ -43,7 +43,6 @@ func hostOf(players []store.Player) int {
 	return best.Seat
 }
 
-// lobbyContext loads a waiting game, its players and the caller's seat.
 func (m *Manager) lobbyContext(ctx context.Context, roomCode, name string) (store.Game, []store.Player, *store.Player, error) {
 	game, err := m.loadGame(ctx, roomCode, true)
 	if err != nil {

@@ -10,18 +10,12 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// The list of games anybody can look in on: every game that has not ended,
-// whether it is waiting for players, sitting in a lobby or being played. The
-// *Active games* window of the page shows the browser's own games in one tab
-// and this list in the other, so that a person can find a game to watch — or
-// an open seat to take — without being sent a link.
-//
+// The list of games anybody can look in on: every game that has not ended.
 // A room code is all it takes to join a game, so listing the rooms makes every
 // unfinished game public to look at and, where a seat is open, to sit in. That
 // is the point of the list (ADR 0058); a game that should not be found is one
 // nobody should be able to join by code either.
 
-// maxOpenGames bounds the list.
 const maxOpenGames = 60
 
 // OpenGame is one unfinished game as the list shows it.

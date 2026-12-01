@@ -20,7 +20,6 @@ import (
 // I, and L removed.
 const Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 
-// codeLength is the number of characters New returns.
 const codeLength = 6
 
 // New returns a 6-character room code drawn uniformly at random from
@@ -31,9 +30,8 @@ func New() string {
 	for i := range code {
 		n, err := rand.Int(rand.Reader, alphabetLen)
 		if err != nil {
-			// crypto/rand.Reader failing is a fatal environment problem
-			// (no entropy source available); there is no sane fallback
-			// that preserves this package's uniform-randomness contract.
+			// No entropy source: there is no fallback that keeps the codes uniformly
+			// random.
 			panic("roomcode: crypto/rand unavailable: " + err.Error())
 		}
 		code[i] = Alphabet[n.Int64()]

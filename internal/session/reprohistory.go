@@ -7,24 +7,17 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// addHistory fills in how the position in a bundle was reached: the game's
-// opening document and the notations played since.
+// addHistory adds how the bundle's position was reached, as a ruleset usually
+// goes wrong because of that; repro.Replay reports a divergence between the
+// replayed path and the recorded position as a finding of its own.
 //
-// The bundle already carries the position itself, which is what makes it
-// reproduce. This is the other half of the question — a ruleset usually goes
-// wrong because of how a position was arrived at, not because of the position
-// alone — and `repro.Replay` reports a divergence between replaying these and
-// the recorded position as a finding of its own.
+// beforeSeq is the sequence number of the move the bundle is about. The path
+// stops before it, as the bundle's position is the one before that move. Zero or
+// less means the move was never recorded (Apply refused it), so the whole
+// history is the path.
 //
-// beforeSeq is the sequence number of the move the bundle is *about*, which
-// must not be part of the path: the bundle's position is the one before that
-// move, so a path including it replays one move too far. Zero or less means
-// the move was never recorded — Apply refused it — and the whole history is
-// the path.
-//
-// It reads the database, so it is only ever called on a path where something
-// has already gone wrong. A failure to read is not worth reporting: the
-// bundle is still a reproduction without it.
+// It reads the database, so call it only once something has gone wrong. A
+// failed read is ignored: the bundle still reproduces without the path.
 func (m *Manager) addHistory(ctx context.Context, b *repro.Bundle, game store.Game, beforeSeq int) {
 	if game.InitialState != "" {
 		b.StartState = []byte(game.InitialState)

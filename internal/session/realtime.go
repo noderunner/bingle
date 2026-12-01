@@ -27,9 +27,8 @@ import (
 const (
 	defaultFirstWarning  = 2 * 60
 	defaultSecondWarning = 5 * 60
-	// minWarning and maxWarning bound either wait, in seconds.
-	minWarning = 30
-	maxWarning = 60 * 60
+	minWarning           = 30
+	maxWarning           = 60 * 60
 	// realTimeEvery is how often the watcher looks. Warnings and flags are this
 	// late at worst.
 	realTimeEvery = 5 * time.Second
@@ -132,7 +131,6 @@ func (m *Manager) realTimeSnapshot(game store.Game, players []store.Player) *Rea
 	return snap
 }
 
-// firstMoveOf is the first-move deadline a real-time tournament's game is under, if any.
 func (m *Manager) firstMoveOf(ctx context.Context, game store.Game) *FirstMove {
 	if game.TournamentID == 0 || game.RealTime == "" || game.Status != "active" {
 		return nil
