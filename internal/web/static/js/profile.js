@@ -51,7 +51,6 @@ for (const tab of TABS.map((t) => document.getElementById("tab-" + t))) {
 const askedTab = window.location.hash.slice(1);
 showTab(askedTab);
 
-/** What an account chose about its friends. */
 function paintFriendSettings() {
 	const mail = document.getElementById("friend-mail");
 	const dmMail = document.getElementById("friend-dm-mail");

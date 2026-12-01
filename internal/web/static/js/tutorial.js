@@ -47,7 +47,6 @@ export function progress(tut, played, read) {
 	return { step: Math.max(steps.length - 1, 0), next: null, needsNext: false, finished: true, offScript: false };
 }
 
-/** Whether a move's notation is the one expected. */
 export function isExpected(next, notation) {
 	return !!next && next.who === "learner" && same(next.notation, notation);
 }
@@ -60,7 +59,6 @@ export function finishedTutorials(store) {
 	return new Set(Array.isArray(list) ? list : []);
 }
 
-/** Marks a tutorial finished in this browser. */
 export function markFinished(store, ref) {
 	const done = finishedTutorials(store);
 	if (done.has(ref)) return;

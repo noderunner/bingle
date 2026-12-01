@@ -89,7 +89,6 @@ export function paintWord(color, info = inView) {
 	return BY_SEAT[h % BY_SEAT.length];
 }
 
-/** The class that paints an element in a color: color-<word>. */
 export function colorClass(color, info = inView) {
 	return `color-${paintWord(color, info)}`;
 }
@@ -105,12 +104,10 @@ export function colorName(color) {
 	return c ? t(`color.${c}`) : String(color);
 }
 
-/** The seat of the game in view, by its number, or null. */
 export function seatInView(seat) {
 	return ((inView && inView.seats) || []).find((s) => s.seat === seat) || null;
 }
 
-/** The colors a seat plays: its colors, or its one color. */
 function seatColors(sd) {
 	if (!sd) return [];
 	return sd.colors && sd.colors.length ? sd.colors : sd.color ? [sd.color] : [];

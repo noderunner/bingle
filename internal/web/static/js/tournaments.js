@@ -48,7 +48,6 @@ function localInput(iso) {
 
 let mounted = false;
 
-/** Builds the tab the first time it is asked for. */
 export async function mountTournaments(host) {
 	if (mounted) return;
 	mounted = true;
@@ -299,7 +298,6 @@ function schedule(t) {
 	);
 }
 
-/** Runs the tournament page. */
 export async function mountTournamentPage(host, id) {
 	const me = await whoAmI();
 	const caps = me.caps || [];

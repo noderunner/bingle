@@ -1,8 +1,8 @@
 // Practice-batch pages: the list at /batches and a batch's report at
 // /batches/{id} — charts and tables drawn from GET /api/batches/{id}/report.
 // What every game has is drawn here; a game whose page script reports more
-// (Cthulhu Wars' cults, ADR 0124) adds its own sections through batchSections,
-// and names its picks and endings with pickName, pickColor and endReason.
+// (ADR 0124) adds its own sections through batchSections, and names its picks and
+// endings with pickName, pickColor and endReason.
 
 import { h, clear, gameDrawn } from "./util.js";
 import { api } from "./api.js";

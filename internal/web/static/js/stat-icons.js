@@ -1,6 +1,6 @@
 // Pictograms of the counters every game's seats may show (ADR 0124): the cards
-// in a hand, and the moves a game of patience has taken (ADR 0135). A game's page script draws its own beside them (statIcon:
-// Cthulhu Wars' Power, Doom, Gates and the rest).
+// in a hand, and the moves a game of patience has taken (ADR 0135). A game's page
+// script draws its own beside them (statIcon).
 
 /** Path data of the pictograms, in a 24 × 24 box: fill, line and cut paths. */
 const STAT_ICONS = {
@@ -15,7 +15,6 @@ const STAT_ICONS = {
 	},
 };
 
-/** A counter's pictogram, or null for one this file has none of. */
 export function statIcon(kind, label, px = 16) {
 	const def = STAT_ICONS[kind];
 	if (!def) return null;

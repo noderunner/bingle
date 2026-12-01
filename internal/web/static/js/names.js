@@ -27,7 +27,6 @@ const SECOND = [
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-/** A new name for a guest. */
 export function funName() {
 	return `${pick(FIRST)} ${pick(SECOND)}`;
 }

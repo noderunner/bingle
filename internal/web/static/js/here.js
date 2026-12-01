@@ -25,7 +25,6 @@ export function whoIsHere() {
 	return people;
 }
 
-/** Calls fn whenever the list changes; returns a function that stops it. */
 export function onHereChange(fn) {
 	listeners.add(fn);
 	return () => listeners.delete(fn);
@@ -41,7 +40,6 @@ function announce() {
 	}
 }
 
-/** Says we are here (and reads the list), now and every minute. */
 export async function beat() {
 	try {
 		const me = await whoAmI();
@@ -90,7 +88,6 @@ export function watchHere(on) {
 	arm();
 }
 
-/** The name this browser goes by, as the list shows it: its account's handle. */
 export function myName() {
 	return myHandle ? "@" + myHandle : "";
 }

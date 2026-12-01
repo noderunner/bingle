@@ -1,9 +1,6 @@
-// Small DOM and storage helpers shared by the lobby and the game page.
-
 import { funName } from "./names.js";
 import { t } from "./i18n.js";
 
-/** h("div", {class: "x", onclick: fn}, child, "text") builds a DOM element. */
 export function h(tag, attrs, ...children) {
 	const el = document.createElement(tag);
 	for (const [k, v] of Object.entries(attrs || {})) {
@@ -29,7 +26,6 @@ export function h(tag, attrs, ...children) {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** s("rect", {x: 1, ...}, children) builds an SVG element. */
 export function s(tag, attrs, ...children) {
 	const el = document.createElementNS(SVG_NS, tag);
 	for (const [k, v] of Object.entries(attrs || {})) {
@@ -118,7 +114,6 @@ export function forgetGame(code) {
 	store.set(FORGOTTEN_KEY, [code, ...forgottenGames()].slice(0, 100));
 }
 
-/** The last chat message of a game this browser has had on screen, by room. */
 export function chatReadUpTo(code) {
 	return store.get(CHAT_READ_KEY, {})[code] || 0;
 }
@@ -146,11 +141,6 @@ export function lastName() {
 
 const PROFILE_KEY = "bingle.profile";
 
-/**
- * The settings of this browser's player that are not a game's: the email
- * address (kept for the email notifications that are planned, never sent
- * anywhere yet) and whether those notifications are wanted.
- */
 export function getProfile() {
 	const p = store.get(PROFILE_KEY, {}) || {};
 	return { email: typeof p.email === "string" ? p.email : "", notify: !!p.notify };
@@ -160,20 +150,17 @@ export function saveProfile(patch) {
 	store.set(PROFILE_KEY, { ...getProfile(), ...patch });
 }
 
-/** Sets the name offered when creating or joining a game. */
 export function setLastName(name) {
 	store.set("bingle.name", name);
 	store.set(AUTO_NAME_KEY, false);
 }
 
-/** Gives a browser with no name yet one to play under, until its player chooses one. */
 export function ensureName() {
 	if (lastName()) return;
 	store.set("bingle.name", funName());
 	store.set(AUTO_NAME_KEY, true);
 }
 
-/** Whether the name was made up here, and not chosen. */
 export const nameIsMadeUp = () => store.get(AUTO_NAME_KEY, false) === true;
 
 // ---- formatting -----------------------------------------------------------
@@ -221,17 +208,14 @@ export function brandName() {
 	return brandMeta()?.content || "Bingle";
 }
 
-/** The link to this instance's Discord, or "" when it has none. */
 export function brandDiscord() {
 	return brandMeta()?.dataset.discord || "";
 }
 
-/** Where this instance's own icon is, if it has one. */
 function brandIcon() {
 	return brandMeta()?.dataset.icon || "";
 }
 
-/** An instance's own icon, with the orange dot drawn over it while it is your turn. */
 function markBrandIcon(link, on) {
 	if (!on) {
 		link.href = brandIcon();

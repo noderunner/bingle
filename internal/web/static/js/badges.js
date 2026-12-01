@@ -13,7 +13,6 @@ const SHOWN_KEY = "bingle.badges.shown";
 
 let catalog = null;
 
-/** Every badge there is to earn, read once a page. */
 export function badgeCatalog() {
 	if (!catalog) {
 		catalog = api.badges().then((r) => r.badges || []).catch(() => {
@@ -24,17 +23,12 @@ export function badgeCatalog() {
 	return catalog;
 }
 
-/** The day a badge was earned, in the reader's own way of writing dates. */
 function earned(iso) {
 	const at = Date.parse(iso || "");
 	return Number.isNaN(at) ? "" : new Date(at).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
 }
 
-/**
- * The awards of each badge held, by how they were earned: a badge earned
- * against people and against bots is held twice. The first is the one shown
- * first.
- */
+/** A badge earned against people and against bots is held twice; its first award is the one shown first. */
 function heldWays(held) {
 	const out = new Map();
 	for (const a of held) {
@@ -46,10 +40,9 @@ function heldWays(held) {
 }
 
 /**
- * The badges to show, each what the catalog says it is with its awards, if
- * held: award, the first, and ways, the award of each way it was earned.
- * With all, every badge there is, earned or not; otherwise only those held.
- * An award of a badge no longer in the catalog keeps its own name.
+ * Each is the catalog's badge with, if held, `award` (the first) and `ways` (the
+ * award of each way it was earned). `all` includes those not held. An award of a
+ * badge no longer in the catalog keeps its own name.
  */
 function joined(list, held, all) {
 	const byId = new Map(list.map((b) => [b.badge, b]));
@@ -74,7 +67,6 @@ function joined(list, held, all) {
 	return out.sort((x, y) => Number(!x.award) - Number(!y.award));
 }
 
-/** Where a badge belongs among the filters: the platform, or its game. */
 const groupOf = (b) => (b.platform ? "platform" : b.family || "platform");
 
 // ---- icons: a game's own, from its web.yaml (ADR 0124), or the trophy ----------
@@ -136,7 +128,6 @@ function waysText(b) {
 	return "";
 }
 
-/** One badge on a shelf: its medal, name and what it is for, and where and when it was earned. */
 export function badgeItem(b, { mine = false, alsoMine = false } = {}) {
 	const a = b.award;
 	const unearned = !a && mine;
@@ -162,7 +153,6 @@ export function badgeItem(b, { mine = false, alsoMine = false } = {}) {
 	);
 }
 
-/** A row of filter chips, one of which is on. */
 function chips(label, id, options, on, pick) {
 	return h(
 		"div",
@@ -174,10 +164,9 @@ function chips(label, id, options, on, pick) {
 }
 
 /**
- * Fills box with a player's badges. held is what they hold; mine says they
- * are the reader, so the badges not yet earned show too, greyed out; mineHeld,
- * on another player's shelf, is what the reader holds, to mark what both
- * have. With family, only that game's badges, and no filters.
+ * mine: the player is the reader, so the badges not yet earned show too, greyed
+ * out. mineHeld, on another player's shelf, is what the reader holds, to mark what
+ * both have. With family, only that game's badges, and no filters.
  */
 export async function paintShelf(box, { held, mine = false, mineHeld = null, family = "" }) {
 	const list = await badgeCatalog();

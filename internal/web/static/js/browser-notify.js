@@ -26,7 +26,6 @@ function notifyWanted() {
 	return v === null ? account : !!v;
 }
 
-/** Whether notifications are wanted and the browser allows them. */
 export function notifyOn() {
 	return notifyWanted() && supported() && Notification.permission === "granted";
 }
@@ -45,7 +44,6 @@ export async function setNotify(on) {
 	return perm === "granted";
 }
 
-/** Raises a notification if the page is out of sight and they are on. */
 export function notifyHidden(title, options) {
 	if (!document.hidden || !notifyOn()) return;
 	try {

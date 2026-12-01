@@ -87,7 +87,6 @@ onNavigate(() => {
 
 const RECENT_KEY = "bingle.recentEmoji";
 
-/** The emoji used last, most recent first. */
 function recentEmoji() {
 	const l = store.get(RECENT_KEY, []);
 	return Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 12) : [];
@@ -97,7 +96,6 @@ function rememberEmoji(e) {
 	store.set(RECENT_KEY, [e, ...recentEmoji().filter((x) => x !== e)].slice(0, 12));
 }
 
-/** Puts text into the input where the cursor is, and keeps the draft. */
 function insertAtCursor(input, text) {
 	const from = input.selectionStart ?? input.value.length;
 	const to = input.selectionEnd ?? input.value.length;
@@ -174,7 +172,6 @@ export function emojiPicker(input) {
 	return { button, panel };
 }
 
-/** Reads the latest messages of the game once. */
 export async function loadChat(code) {
 	if (chat.loaded || chat.loading) return;
 	chat.code = code;
@@ -198,7 +195,6 @@ export function receiveTranslation(d) {
 	if (node) node.replaceWith(lineNode(line, node.classList.contains("mine")));
 }
 
-/** A message pushed by the server: kept, and drawn in place when on screen. */
 export function receiveChat(line, { mine, seen = true }) {
 	if (!line || chat.lines.some((l) => l.id === line.id)) return;
 	chat.lines.push(line);
@@ -367,7 +363,7 @@ export function chatCard({ code, me, voice = null }) {
 	return card;
 }
 
-/** Marks everything as read (the card is on screen and its tab is visible). */
+/** For when the card is on screen and its tab is visible. */
 export function chatSeen() {
 	chat.unread = 0;
 	const last = chat.lines[chat.lines.length - 1];
@@ -375,7 +371,6 @@ export function chatSeen() {
 	if (badgeEl) badgeEl.hidden = true;
 }
 
-/** How many messages have come in since the chat was last on screen. */
 export function chatUnread() {
 	return chat.unread;
 }

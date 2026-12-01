@@ -30,14 +30,13 @@ function hex(c) {
 	return "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
 }
 
-/** Mixes two #rrggbb colors: t = 0 is a, t = 1 is b. */
+/** t = 0 is a, t = 1 is b. */
 function mix(a, b, t) {
 	const x = rgb(a);
 	const y = rgb(b);
 	return hex(x.map((v, i) => v + (y[i] - v) * t));
 }
 
-/** A #rrggbb or rgba() paint as [r, g, b, a]. */
 function parsePaint(c) {
 	if (c[0] === "#") return [...rgb(c), 1];
 	const n = c.match(/[\d.]+/g).map(Number);
@@ -64,12 +63,10 @@ function rng(seed) {
 
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 
-/** A closed polygon path from [x, y] pairs. */
 function polyPath(pts) {
 	return "M" + pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L") + "Z";
 }
 
-/** A regular star with `n` points between radius `ro` and `ri`, as a path around (cx, cy). */
 function starPath(cx, cy, n, ro, ri, rot = -Math.PI / 2) {
 	const pts = [];
 	for (let k = 0; k < 2 * n; k++) {
@@ -138,12 +135,11 @@ function runePath(name, x, y, h) {
 
 let clipCounter = 0;
 
-/** A group of the decorations of a frame (they never take clicks). */
+/** Decorations never take clicks. */
 function decorGroup(id, children) {
 	return s("g", { class: `theme-decor th-${id}`, "pointer-events": "none", "aria-hidden": "true" }, children);
 }
 
-/** The frame of the board as a rounded rectangle path, for clipping. */
 function frameClip(w, h) {
 	const id = `th-clip-${clipCounter++}`;
 	return { id, node: s("clipPath", { id }, s("rect", { x: 0, y: 0, width: w, height: h, rx: 14 })) };
@@ -153,10 +149,7 @@ function frameClip(w, h) {
 // The palette of a stone: mid color, highlight, shadow, rim and glow
 // ---------------------------------------------------------------------------
 
-/**
- * A stone palette from its main color; every part can be set by hand.
- * `hi` is the highlight of the gradient, `lo` its shade, `rim` the outline.
- */
+/** Every part can be set by hand: `hi` is the highlight of the gradient, `lo` its shade, `rim` the outline. */
 function stone(mid, o = {}) {
 	return {
 		mid,
@@ -333,7 +326,6 @@ function stoneDefs(t) {
 	return out;
 }
 
-/** The three fills of the cells of a theme (light, mid, dark) and any extras. */
 function cellDefs(t, hexagons) {
 	const id = t.id;
 	// Three paints: a hexagon's outer two are drawn in towards the middle one, and its patterns are named h*, a square's c*.
@@ -415,7 +407,6 @@ function cellDefs(t, hexagons) {
 	return out;
 }
 
-/** Everything that the decorated frames refer to by id. */
 function extraDefs(t) {
 	const id = t.id;
 	const out = [];
@@ -505,7 +496,6 @@ function themeCss(t) {
 
 let installed = false;
 
-/** Puts the gradients and the stylesheet of the themes in the page (once). */
 export function installThemes() {
 	if (installed || typeof document === "undefined") return;
 	installed = true;
@@ -536,7 +526,6 @@ function stoneGame(info) {
 	return info.pieces.every((p) => STONE_SHAPES.has(p.shape));
 }
 
-/** The themes a game offers, in order. */
 export function themesFor(info) {
 	return stoneGame(info) ? THEMES : [];
 }
@@ -549,17 +538,12 @@ export function themeById(id) {
 // The frame: a backdrop and a border drawn behind the cells
 // ---------------------------------------------------------------------------
 
-/** The current theme of the page, or null for the plain ones. */
 export function currentTheme() {
 	if (typeof document === "undefined") return null;
 	return themeById(document.documentElement.dataset.board);
 }
 
-/**
- * The decorations of a board frame `w` × `h` with a band `m` wide round the
- * cells, or null when the page wears a plain theme. They go right after the
- * frame rectangle.
- */
+/** `m` is the width of the band round the cells. The decorations go right after the frame rectangle. */
 export function frameDecor(w, h, m) {
 	const t = currentTheme();
 	if (!t) return null;
@@ -870,11 +854,7 @@ function chord(r, y) {
 	return Math.sqrt(Math.max(0, r * r - y * y));
 }
 
-/**
- * The little drawings on a stone of the current theme: retro slits, a rune, a
- * sun or a stepped diamond, an eight-point star, a highlight. `size` is the
- * stone's size in board units; only round stones carry one.
- */
+/** `size` is the stone's size in board units. Only round stones carry marks. */
 export function stoneMarks(shape, color, size) {
 	const t = currentTheme();
 	if (!t || shape !== "disc") return [];

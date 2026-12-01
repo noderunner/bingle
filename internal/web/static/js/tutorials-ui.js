@@ -14,12 +14,7 @@ const KINDS = [
 	["variant", "tutorial.variants"],
 ];
 
-/**
- * tutorialList(family, tutorials, {compact}) returns the list.
- * nameField is an input that already holds the player's name (the game
- * picker's); without one the list asks for the name itself. compact leaves out
- * the headings and summaries (a line under the game picker).
- */
+/** compact leaves out the headings and summaries (a line under the game picker). */
 export function tutorialList(family, tutorials, { compact = false } = {}) {
 	const root = h("div", { class: "tutorial-list" + (compact ? " compact" : ""), "data-family": family });
 	if (!tutorials.length) {

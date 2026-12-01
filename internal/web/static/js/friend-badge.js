@@ -25,7 +25,6 @@ function escapeFromPop(ev) {
 	if (ev.key === "Escape") closePop();
 }
 
-/** A small menu beside the badge. */
 function openPop(anchor, ...content) {
 	closePop();
 	pop = h("div", { class: "friend-pop", id: "friend-pop", role: "dialog", "aria-label": t("friend.player") }, ...content);
@@ -91,7 +90,6 @@ async function offerFriend(anchor, handle) {
 	else if (parts.length) openPop(anchor, h("div", { class: "pop-stack" }, ...parts));
 }
 
-/** One small medal per badge held, marked with the ways it was earned. */
 function medalsOf(held) {
 	const byBadge = new Map();
 	for (const a of held) {

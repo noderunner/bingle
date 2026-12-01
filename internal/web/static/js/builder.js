@@ -15,12 +15,10 @@ export class MoveBuilder {
 		this.forced = 0;
 	}
 
-	/** Steps the player actually chose. */
 	manualGestures() {
 		return this.gestures.slice(this.forced);
 	}
 
-	/** Legal moves consistent with the selections so far. */
 	candidates() {
 		const n = this.gestures.length;
 		return this.moves.filter((m) => {
@@ -47,14 +45,12 @@ export class MoveBuilder {
 		return [...seen.values()];
 	}
 
-	/** The legal move exactly matching the selections so far, if any. */
 	complete() {
 		const n = this.gestures.length;
 		if (n === 0) return null;
 		return this.candidates().find((m) => m.gestures.length === n) || null;
 	}
 
-	/** True when the selections form a complete move that nothing extends. */
 	finished() {
 		return this.complete() !== null && this.options().length === 0;
 	}
@@ -94,7 +90,6 @@ export class MoveBuilder {
 		return out;
 	}
 
-	/** Position values among the next options (squares to highlight). */
 	nextPositions() {
 		return new Set(this.options().filter((o) => o.kind === "pos").map((o) => o.value));
 	}
@@ -103,7 +98,6 @@ export class MoveBuilder {
 		return new Set(this.options().filter((o) => o.kind === "piece").map((o) => o.value));
 	}
 
-	/** Single-click actions among the next options (e.g. "pass"). */
 	nextActions() {
 		return this.options().filter((o) => o.kind === "action").map((o) => o.value);
 	}
@@ -147,14 +141,12 @@ export class MoveBuilder {
 		return out;
 	}
 
-	/** The origin square of a stack move in progress. */
 	origin() {
 		const first = this.gestures[0];
 		const hasCount = this.gestures.some((s) => s.kind === "count");
 		return first && first.kind === "pos" && hasCount ? first.value : null;
 	}
 
-	/** The pick-up count chosen so far, or 0. */
 	pickedCount() {
 		const st = this.gestures.find((s) => s.kind === "count");
 		return st ? Number(st.value) : 0;

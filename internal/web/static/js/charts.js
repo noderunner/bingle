@@ -14,7 +14,6 @@ function text(x, y, str, attrs = {}) {
 	return s("text", { x, y, style: FONT, ...attrs }, str);
 }
 
-/** Round "nice" tick values from 0 to max. */
 function ticks(max, count = 5) {
 	if (max <= 0) return [0, 1];
 	const raw = max / count;
@@ -26,7 +25,6 @@ function ticks(max, count = 5) {
 }
 
 /**
- * Horizontal bars with confidence whiskers.
  * rows: [{label, color, value, lo, hi, note}]; values are fractions (0..1).
  * marker: a reference value drawn as a dashed line (a fair share).
  */
@@ -60,9 +58,7 @@ export function rateBars(rows, { marker, width = 640, rowH = 34, domain = 1 } = 
 	return svg(width, h, ...kids);
 }
 
-/**
- * Lines over a shared x axis. series: [{label, color, points: [[x, y], ...]}].
- */
+/** series: [{label, color, points: [[x, y], ...]}] */
 export function lineChart(series, { width = 640, height = 280, xLabel = "", yLabel = "", yMax } = {}) {
 	const left = 44,
 		right = 14,
@@ -93,7 +89,7 @@ export function lineChart(series, { width = 640, height = 280, xLabel = "", yLab
 	return svg(width, height, ...kids);
 }
 
-/** Vertical bars. bars: [{label, value, color}]. */
+/** bars: [{label, value, color}] */
 export function columnChart(bars, { width = 640, height = 220, yLabel = "" } = {}) {
 	const left = 40,
 		right = 10,

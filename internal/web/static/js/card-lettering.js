@@ -74,7 +74,6 @@ export function canLetter(label) {
 	return [...String(label).toUpperCase()].every((ch) => GLYPHS[ch] !== undefined);
 }
 
-/** A stroke as path data, straight or as a curve through its points. */
 function strokePath(pts, smooth) {
 	if (!smooth || pts.length < 3) return "M" + pts.map((p) => `${f2(p[0])} ${f2(p[1])}`).join("L");
 	const closed = pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1];

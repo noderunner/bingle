@@ -4,8 +4,7 @@
 //
 // A batch plays hundreds of games in memory, with no rooms and no database rows
 // per move, and reports what happened: how often each seat won, how long the
-// games ran, how they ended, and (for Cthulhu Wars, which is watched far more
-// closely) a report of its own at /batches/{id}.
+// games ran and how they ended.
 
 import { h, clear, store } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
@@ -27,7 +26,6 @@ let botList = [];
 let timer = null;
 const expanded = new Set(); // the batches whose card shows its report
 
-/** What the form was last set to, so the tab comes back as it was left. */
 function setup() {
 	const s = store.get(SETUP_KEY, {}) || {};
 	return { game: s.game || "", games: s.games || 100, rotate: s.rotate !== false, bots: s.bots || {} };
@@ -138,7 +136,6 @@ function form(host, maxGames) {
 
 // ---- the batches and their reports ------------------------------------------
 
-/** A batch's game, by its name alone ("Cthulhu Wars", not its layout or size). */
 function gameName(id) {
 	const base = String(id || "").split("~")[0];
 	const def = defs.find((d) => d.id === base) || defs.find((d) => d.family === base);
@@ -172,7 +169,6 @@ function batchRow(b) {
 	);
 }
 
-/** The win rate of every seat, with how sure we can be of it. */
 function seatCard(rep) {
 	const rows = (rep.seats || []).map((s, i) => {
 		const ci = interval(s.wins, s.games);
@@ -222,7 +218,6 @@ function endingsCard(rep) {
 // batch runs does not empty an open card while its report is read again.
 const drawn = new Map();
 
-/** Fills a batch's card with its win rate by seat and its result summary. */
 async function fillReport(id, host) {
 	if (drawn.has(id)) host.replaceChildren(...drawn.get(id).map((n) => n.cloneNode(true)));
 	else host.replaceChildren(h("p", { class: "muted" }, t("analysis.reading_report")));
@@ -256,7 +251,6 @@ async function refresh() {
 
 // ---- the guide to the bots ---------------------------------------------------
 
-/** Opens the guide to the bots in a window of its own, like a game's rules. */
 export async function openBotGuide() {
 	document.getElementById("bot-guide-dialog")?.remove();
 	const box = h("div", { class: "rules-body analysis-guide md", id: "analysis-guide", tabindex: -1 }, h("p", { class: "muted" }, t("analysis.reading_guide")));
@@ -292,7 +286,6 @@ export async function openBotGuide() {
 
 // ---- the tab ----------------------------------------------------------------
 
-/** Builds the Analysis tab the first time it is shown. */
 export async function mountAnalysis(host) {
 	if (!host || mounted) return;
 	mounted = true;

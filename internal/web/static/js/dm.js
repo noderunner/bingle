@@ -1,7 +1,4 @@
-// The friends list: a window of its own in the bar at the top of every page, for
-// signed-in accounts (ADR 0105). It holds friend requests and invitations to
-// games, opens a correspondence with a friend, can put a voice call up inside it
-// (js/dm-call.js), invites them to a game and removes them.
+// The friends window, for signed-in accounts (ADR 0105).
 //
 // What is said is kept by the server for as many days as its administrator
 // sets (ADR 0168); the window shows the latest messages and loads older ones as
@@ -82,7 +79,6 @@ function readElsewhere(d) {
 	paintWindow();
 }
 
-/** What waits for this account in the window: unread messages, requests and invitations. */
 export function unreadCount() {
 	return Object.values(D.unread).reduce((a, b) => a + b, 0) + D.friends.incoming.length + D.friends.invites.length;
 }
@@ -99,7 +95,6 @@ export function friendStateOf(handle) {
 /** A friend's name in the conversation, a badge like those in every other chat. Clicking it does nothing, for a friend. */
 const friendChatBadge = (name) => h("span", { class: "handle-badge", "data-handle": String(name).replace(/^@/, "") }, name);
 
-/** Reads the list again. Anything that shows it is told. */
 export async function loadFriends() {
 	try {
 		if ((await whoAmI()).kind !== "account") return;
@@ -113,13 +108,11 @@ export async function loadFriends() {
 }
 
 const friendListeners = new Set();
-/** Calls fn whenever the list changes; returns what stops it. */
 export function onFriendsChange(fn) {
 	friendListeners.add(fn);
 	return () => friendListeners.delete(fn);
 }
 
-/** Asks somebody to be a friend, and says how that went. */
 export async function askFriend(handle) {
 	try {
 		await api.friendRequest(handle);
@@ -133,7 +126,6 @@ export async function askFriend(handle) {
 	}
 }
 
-/** One of the window's actions: what it says on failure, and the list read again after it. */
 async function friendAction(act) {
 	try {
 		await act();
@@ -193,7 +185,6 @@ async function openThread(address, name) {
 	paintWindow();
 }
 
-/** Reads the messages before the first one on screen, when the window is scrolled to the top. */
 async function loadOlder() {
 	const address = D.open;
 	if (!address || !D.older || D.loadingOlder || !D.messages.length) return;
@@ -219,7 +210,6 @@ function nameOf(address) {
 	return (thread && thread.name) || t("dm.gone");
 }
 
-/** Sends what is in the box. */
 async function send(text) {
 	if (!D.open || !text.trim()) return;
 	try {
@@ -230,7 +220,6 @@ async function send(text) {
 	}
 }
 
-/** One message, from the socket or from sending it. */
 function receive(msg) {
 	if (!msg || !msg.id) return;
 	const other = msg.from === D.address ? msg.to : msg.from;
@@ -361,10 +350,6 @@ function closeSocket() {
 // A direct call outlives the page, as a game's call does (nav.js).
 setKeepAlive(inDirectCall);
 
-/**
- * Builds the window's contents into host. onCount(n) is told how many messages
- * have not been read, for the badge on the icon.
- */
 export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 	onUnread = onCount;
 	shown = () => {
@@ -572,7 +557,6 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 		const handle = addInput.value.trim();
 		if (handle && (await askFriend(handle))) addInput.value = "";
 	});
-	// The games to invite to are this player's own that are not over, the one on screen first.
 	inviteBtn.addEventListener("click", async () => {
 		D.inviting = !D.inviting;
 		if (D.inviting) {
@@ -628,7 +612,6 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 	});
 	paintWindow();
 	return {
-		/** The window was opened: read the list again. */
 		refresh: async () => {
 			await Promise.all([loadThreads(), loadFriends()]);
 			if (!D.open && D.threads.length) await openThread(D.threads[0].with, D.threads[0].name);
@@ -637,7 +620,6 @@ export function mountDirectMessages(host, { onCount = () => {} } = {}) {
 				paintWindow();
 			}
 		},
-		/** Opens the correspondence with one person. */
 		open: openThread,
 	};
 }

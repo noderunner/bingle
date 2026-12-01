@@ -17,7 +17,6 @@ const KEY = "bingle.rules.";
 
 const escapeMd = (t) => String(t).replace(/([\\`*_{}[\]<>|~])/g, "\\$1");
 
-/** The client-side page: how to play with the mouse and keyboard. */
 function controlsPage(info) {
 	const parts = [
 		t("rules.controls_title"),
@@ -58,7 +57,7 @@ function keyPage(info) {
 	const d = info.display;
 	if (!d || (info.engine !== "ruleset" && !Object.keys(d.tints || {}).length)) return "";
 	const parts = [];
-	// A game whose page script knows its marks writes its own key (Cthulhu Wars' map).
+	// A game whose page script knows its marks writes its own key.
 	if (info.page && info.page.mapKey) return info.page.mapKey(info);
 	parts.push(t("rules.key_title"), "", t("rules.key_text"), "", t("rules.key_table"), "|---|---|");
 	const row = (def) => {
@@ -90,7 +89,6 @@ function seatNode(info, n) {
 	);
 }
 
-/** The game's badges: those the reader holds, and greyed out, the rest. */
 function badgesPage(family) {
 	const shelf = h("div", { id: "rules-badges" });
 	const intro = h("p", { class: "small muted" }, t("rules.badges_intro"));
@@ -105,7 +103,6 @@ function badgesPage(family) {
 	return h("div", {}, h("h1", {}, t("settings.badges")), intro, shelf);
 }
 
-/** Opens (or reopens) the rules window for the game described by info. */
 export async function showRules(info, { tab } = {}) {
 	const old = document.getElementById("rules-dialog");
 	if (old) old.remove();

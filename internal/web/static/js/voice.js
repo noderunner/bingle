@@ -66,7 +66,6 @@ let sockTimer = null;
 const listeners = new Set(); // who wants to know when the call changes (the top bar)
 let viewing = { code: null }; // the game on screen
 
-/** True while a call is up or being joined. */
 export function inCall() {
 	return V.joined || V.joining;
 }
@@ -77,7 +76,6 @@ onNavigate(() => {
 	cardEl = noteEl = null;
 });
 
-/** What the top bar shows of the call. */
 export function voiceStatus() {
 	return {
 		active: inCall(),
@@ -122,7 +120,6 @@ export function toggleDeafen() {
 
 // ---- what the browser can do ----------------------------------------------------------
 
-/** Why voice cannot work here, or "" when it can. */
 export function voiceUnsupported() {
 	if (!window.isSecureContext) {
 		return t("voice.insecure");
@@ -171,10 +168,8 @@ function peerFor(seat, name) {
 }
 
 /**
- * Takes the server's list of the call of the game code: connects to who is new,
- * drops who left. A list of another game than the call's (or, with no call, the
- * one on screen) is an answer that came after the call or the page moved on, and
- * is not taken.
+ * A list of another game than the call's (or, with no call, than the one on screen)
+ * is an answer that came after the call or the page moved on, and is not taken.
  */
 function syncRoster(code, list) {
 	if (code !== V.code) return;
@@ -299,7 +294,6 @@ async function onOffer(p, data) {
 	await send(p.seat, "answer", { type: pc.localDescription.type, sdp: pc.localDescription.sdp });
 }
 
-/** A message from another seat (the "rtc" event of the room's socket). */
 async function onSignal(sig) {
 	if (!V.joined || !sig || sig.from === V.me.seat) return;
 	const p = peerFor(sig.from, V.roster.get(sig.from));
@@ -346,7 +340,7 @@ function closePeerConnection(p) {
 	p.pending = [];
 }
 
-/** The room's socket delivered an event; handles the voice ones. Returns true if it was one. */
+/** True if it was a voice event. */
 export function voiceEvent(env, code) {
 	if (!env) return false;
 	// A page of another game than the call says nothing about the call.
@@ -380,7 +374,6 @@ export function voiceEvent(env, code) {
 	return true;
 }
 
-/** The room's socket (re)connected: look at the call again. */
 export async function voiceResync(code) {
 	if (!code || (inCall() && code !== V.code)) return;
 	try {
@@ -462,7 +455,6 @@ export async function micStream() {
 	return openMicrophone();
 }
 
-/** The ICE servers the server offers (empty when it offers none). */
 export async function iceServers() {
 	try {
 		return (await api.rtcConfig()).ice_servers || [];
@@ -550,7 +542,6 @@ function teardown() {
 	V.pttHeld = false;
 }
 
-/** Leaves the call (the server is told unless it is the page going away). */
 export function leaveVoice({ quiet = false } = {}) {
 	if (!V.joined && !V.joining) return;
 	const code = V.code;
@@ -562,7 +553,6 @@ export function leaveVoice({ quiet = false } = {}) {
 	if (viewing.code) voiceResync(viewing.code);
 }
 
-/** With no call, the voice state is that of the game on screen. */
 function adoptViewing() {
 	if (inCall()) return;
 	V.code = viewing.code;
@@ -574,7 +564,6 @@ function adoptViewing() {
 	}
 }
 
-/** Moves the call to the game on screen: leave the one it is in, join this one. */
 async function switchHere() {
 	const here = viewing;
 	if (!here.me || !here.me.seat) return;
@@ -601,7 +590,6 @@ untracked(() =>
 
 // ---- microphone state, push to talk, speakers --------------------------------------------
 
-/** Opens or closes the microphone according to mute, deafen and push to talk. */
 function applyMic() {
 	if (!V.local) return;
 	const open = !V.muted && !V.deafened && (!prefs.ptt || V.pttHeld);
@@ -795,7 +783,6 @@ function fill() {
 	noteEl.hidden = !noteEl.childNodes.length;
 }
 
-/** A press of the chat card's microphone: join, open the call's panel, or bring the call here. */
 function pressMic(ev) {
 	if (inCall() && V.code !== viewing.code) return switchHere();
 	if (V.joined) {
@@ -809,10 +796,7 @@ function pressMic(ev) {
 	join();
 }
 
-/**
- * Who is in the call, for the top bar's panel: you first, then the others, each
- * with the state of their connection and a volume. Null until the call is joined.
- */
+/** Null until the call is joined. */
 export function voiceMembers() {
 	if (!V.joined) return null;
 	const list = h("ul", { class: "voice-peers", id: "voice-peers" });
@@ -821,11 +805,7 @@ export function voiceMembers() {
 	return list;
 }
 
-/**
- * The settings of the call for the top bar's panel (topbar.js): push to talk and
- * its key, and the microphone and speakers when there is a choice. Nothing until
- * the call is joined.
- */
+/** Nothing until the call is joined. */
 export function voiceSettings() {
 	if (!V.joined) return [];
 	const ptt = h("input", { type: "checkbox", id: "voice-ptt" });
@@ -882,11 +862,10 @@ function paint() {
 }
 
 /**
- * The voice chat's part of the game page's chat card: a microphone button for its
- * head, and a line under it for a refusal or a call that is in another game. Only
- * people with a seat can talk, and only when there is somebody to talk to; anybody
- * else gets nothing. `seats` is the game's seat list ({seat, name, bot}). While a
- * call is up in another game the line says so, whoever you are here.
+ * The voice chat's part of the game page's chat card. Only people with a seat can
+ * talk, and only when there is somebody to talk to; anybody else gets nothing.
+ * While a call is up in another game the line says so, whoever you are here.
+ * `seats` is the game's seat list ({seat, name, bot}).
  */
 export function voiceControls({ code, me, seats }) {
 	viewing = { code, me, seats };

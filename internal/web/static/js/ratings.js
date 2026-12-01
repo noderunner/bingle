@@ -14,7 +14,6 @@ export function ratingText(rating, provisional) {
 	return String(rating) + (provisional ? "?" : "");
 }
 
-/** The fair-play rule, wherever rated play is offered or shown. */
 export const FAIR_PLAY = t("rating.fair_play");
 
 function board(host, game) {
@@ -48,7 +47,6 @@ function board(host, game) {
 		});
 }
 
-/** Builds the tab the first time it is asked for. */
 export async function mountRatings(host) {
 	if (mounted) return;
 	mounted = true;

@@ -31,12 +31,10 @@ const C = {
 
 const listeners = new Set();
 
-/** What the call is doing, for the window to draw. */
 export function callState() {
 	return { peer: C.peer, name: C.name, state: C.state, muted: C.muted, error: C.error };
 }
 
-/** Calls fn whenever that changes; returns a function that stops it. */
 export function onCallChange(fn) {
 	listeners.add(fn);
 	return () => listeners.delete(fn);
@@ -52,7 +50,6 @@ function changed() {
 	}
 }
 
-/** True while a direct call is up or being set up. */
 export function inDirectCall() {
 	return C.state !== "";
 }
@@ -98,7 +95,6 @@ export async function callPerson(address, name) {
 	if (answering) await start();
 }
 
-/** Ends the call (the other side is told unless the page is going away). */
 export function hangUp({ quiet = false } = {}) {
 	const had = C.state !== "";
 	teardown();
@@ -186,12 +182,10 @@ async function connection() {
 	return pc;
 }
 
-/** The lower address offers; the other waits for it. */
 function weOffer() {
 	return C.me && C.peer && C.me < C.peer;
 }
 
-/** Sets the call up once both sides want it. */
 async function start() {
 	C.state = "live";
 	changed();

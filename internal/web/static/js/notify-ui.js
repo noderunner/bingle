@@ -30,10 +30,7 @@ function saveLocalContact(c) {
 	else store.set(CONTACT_KEY, null);
 }
 
-/**
- * Sends the address to the server (a confirmation link is mailed to it).
- * Returns the server's answer: {status, masked, confirmation_sent, note}.
- */
+/** A confirmation link is mailed to it. Returns {status, masked, confirmation_sent, note}. */
 export async function submitAddress(address) {
 	const have = localContact();
 	const res = await api.notifySaveContact({ address, contact_id: have ? have.id : 0, contact_secret: have ? have.secret : "" }).catch(async (err) => {
@@ -48,7 +45,6 @@ export async function submitAddress(address) {
 	return res;
 }
 
-/** The server's view of this browser's contact, or null when there is none. */
 export async function contactStatus() {
 	const c = localContact();
 	if (!c) return null;
@@ -85,7 +81,6 @@ export async function forgetAddress() {
 	saveLocalContact(null);
 }
 
-/** One line about the state of the address. */
 export function statusText(info) {
 	if (!info) return t("notify.no_address");
 	switch (info.status) {
@@ -98,10 +93,6 @@ export function statusText(info) {
 	}
 }
 
-/**
- * Tells the player where the mail will come from, so they can allow it. `from`
- * is the sender address the server is configured with.
- */
 export function whitelistNote(from) {
 	return h(
 		"p",
@@ -110,7 +101,6 @@ export function whitelistNote(from) {
 	);
 }
 
-/** A warning when the page is not on a secure connection. */
 export function insecureNote() {
 	if (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") return null;
 	return h("p", { class: "small error", id: "notify-insecure" }, t("notify.insecure"));
@@ -119,9 +109,8 @@ export function insecureNote() {
 // ---- one game ---------------------------------------------------------------------
 
 /**
- * Builds the "email me when it is my turn" setting of one game into host. The
- * choice belongs to the seat: it needs the seat's secret, which only the browser
- * that took the seat has. `onReady(false)` says there is nothing to show.
+ * The choice belongs to the seat: it needs the seat's secret, which only the
+ * browser that took the seat has. `onReady(false)` says there is nothing to show.
  */
 export async function mountGameNotify(host, { code, name, onReady = () => {} }) {
 	const cfg = await notifyConfig();

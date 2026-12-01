@@ -10,7 +10,6 @@ import { clientLink } from "./client-setup.js";
 
 let defsPromise = null;
 
-/** The game definitions, read once per page. */
 export function gameDefs() {
 	if (!defsPromise) {
 		defsPromise = api.gameDefs().catch(() => {
@@ -61,7 +60,6 @@ export async function loadUnread(rows) {
 	);
 }
 
-/** True when it is this browser's player's turn in the game. */
 export function yourImpulse(r) {
 	if (!r.info || r.info.status !== "active") return false;
 	const me = r.info.seats.find((s) => s.name && s.name.toLowerCase() === r.g.name.toLowerCase());
@@ -70,18 +68,15 @@ export function yourImpulse(r) {
 
 export const isFinished = (r) => !!r.info && r.info.status === "finished";
 
-/** How many seats of a game nobody holds (people or bots). */
 export function openSeats(info) {
 	if (!info || !info.seats) return 0;
 	return info.seats.filter((s) => !s.name).length;
 }
 
-/** "2 seats open" / "1 seat open", or "" when the table is full. */
 function openSeatsText(n) {
 	return n > 0 ? t("games.seats_open", { n }) : "";
 }
 
-/** Games where it is your turn float to the top, then the newest. */
 export function sortRows(rows) {
 	return [...rows].sort((a, b) => Number(yourImpulse(b)) - Number(yourImpulse(a)) || b.g.ts - a.g.ts);
 }
@@ -96,10 +91,8 @@ function keyed(seat, name, seats) {
 	return h("span", { class: "seat-named" }, seatKey({ seat: seat.seat, color: seat.color }, { seats }), h("bdi", {}, name));
 }
 
-/** Words and elements, with " · " between them. */
 const dotted = (parts) => parts.flatMap((p, i) => (i ? [" · ", ...[p].flat()] : [p].flat()));
 
-/** A game's badges, in two columns, as many rows as they need. */
 const badgeColumns = (badges) => (badges.length ? h("div", { class: "game-badges" }, ...badges) : null);
 
 /** The badges a game's own rules give it in a list ("Core only", "High Priests"). */
@@ -158,7 +151,6 @@ async function leaveGame(r, title) {
 	}
 }
 
-/** One game of the list: title, who is playing, a status badge, Open/Review and a remove button. */
 export function gameRow(r, defs, onForget) {
 	// A table with its own factions is a derived game ("base~ww-sl-gc-hp"): the
 	// layout's name, then who sits at it.
