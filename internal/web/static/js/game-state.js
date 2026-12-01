@@ -28,6 +28,8 @@ export function startState() {
 		moves: [],
 		viewSeq: null, // null = live; otherwise the move number being viewed (a move is one impulse)
 		rows: 0, // the selections in S.moves, which move events count
+		taken: 0, // the move events taken, shown or waiting to be (game-pace.js)
+		takenPly: 0, // the ply the last of them leaves the game at
 		viewCache: new Map(),
 		legal: [],
 		builder: new MoveBuilder([]),
@@ -59,6 +61,8 @@ export function startState() {
 			hints: store.get("bingle.hints", true),
 			lastMove: store.get("bingle.lastMove", true),
 			animate: store.get("bingle.animate", true),
+			// How fast moves that arrive together are shown (game-pace.js): off, fast, normal or slow.
+			movePace: store.get("bingle.movePace", "normal"),
 			battleAnim: store.get("bingle.battleAnim", true),
 			board: store.get("bingle.board", "wood"),
 			// Size of the big piece buttons in the player panes (a multiplier).
