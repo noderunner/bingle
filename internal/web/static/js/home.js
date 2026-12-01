@@ -897,11 +897,24 @@ function boundTimeField(input) {
 	input.max = fieldValue(new Date(Date.now() + 30 * 86400000));
 }
 
+/**
+ * What a new muster time starts as: a day after the last field's time as it stands, or an hour from
+ * now when there is none. A day is added to the wall time, so the time of day stays across a clock
+ * change.
+ */
+function defaultSlotValue(last) {
+	if (!last) return fieldValue(new Date(Date.now() + 3600000));
+	return new Date(Date.parse(`${last}Z`) + 86400000).toISOString().slice(0, 16);
+}
+
 function addScheduleSlot() {
 	const host = document.getElementById("schedule-slots");
 	if (host.children.length >= 20) return;
 	const input = h("input", { type: "datetime-local", class: "schedule-slot", "aria-label": t("setup.time_to_offer") });
 	boundTimeField(input);
+	const value = defaultSlotValue([...host.querySelectorAll(".schedule-slot")].pop()?.value);
+	// A time outside the field's bounds is left for the creator to choose.
+	if (value >= input.min && value <= input.max) input.value = value;
 	const row = h("div", { class: "row" }, input, h("button", { type: "button", class: "ghost small", title: t("setup.remove_time"), onclick: () => row.remove() }, "✕"));
 	host.append(row);
 }
