@@ -14,7 +14,7 @@ import { cardFaceSvg, isClassicSuit } from "./card-art.js";
 import { backSvg, currentCardSet, setFace, setSuitName } from "./card-sets.js";
 import { t as tr } from "./i18n.js";
 
-export function typeId(id) {
+function typeId(id) {
 	const i = String(id).indexOf("#");
 	return i < 0 ? id : id.slice(0, i);
 }

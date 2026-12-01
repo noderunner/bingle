@@ -9,7 +9,7 @@ import { h } from "./util.js";
 import { setSuitChip } from "./card-sets.js";
 
 /** How long the picture lasts, fading out over its last half second. */
-export const SHOW_MS = 4000;
+const SHOW_MS = 4000;
 const FADE_MS = 500;
 
 export function reducedMotion() {

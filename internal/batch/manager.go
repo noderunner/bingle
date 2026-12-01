@@ -13,9 +13,6 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// ErrNotFound is returned for a batch that does not exist.
-var ErrNotFound = store.ErrBatchNotFound
-
 // Info describes a batch for listings.
 type Info struct {
 	ID        int64  `json:"id"`

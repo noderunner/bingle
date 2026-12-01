@@ -15,7 +15,6 @@ const BEAT_MS = 60000;
 const WATCH_MS = 8000;
 
 let people = [];
-let myAddress = "";
 let myHandle = "";
 let timer = null;
 let watching = 0; // how many open windows are showing the list
@@ -24,11 +23,6 @@ const listeners = new Set();
 /** Everybody who is here now, the longest-standing first. */
 export function whoIsHere() {
 	return people;
-}
-
-/** The address of this browser, once the server has been told we are here. */
-export function myHereAddress() {
-	return myAddress;
 }
 
 /** Calls fn whenever the list changes; returns a function that stops it. */
@@ -57,7 +51,6 @@ export async function beat() {
 			myHandle = me.handle;
 			const res = await api.here();
 			people = (res && res.people) || [];
-			myAddress = (res && res.address) || myAddress;
 		}
 		announce();
 	} catch (_) {

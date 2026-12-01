@@ -21,7 +21,7 @@ whoAmI()
 const supported = () => "Notification" in window;
 
 /** Whether this browser wants notifications: as set, or on for an account. */
-export function notifyWanted() {
+function notifyWanted() {
 	const v = store.get(KEY, null);
 	return v === null ? account : !!v;
 }

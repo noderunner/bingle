@@ -55,16 +55,6 @@ export const helpIcon = (size) => icon("help", size, s("circle", { cx: 12, cy: 1
 /** A head and shoulders: your profile. */
 export const profileIcon = (size) => icon("profile", size, s("circle", { cx: 12, cy: 8, r: 3.6 }), s("path", { d: "M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" }));
 
-/** Two heads: the people who are here. */
-export const peopleIcon = (size) =>
-	icon(
-		"people",
-		size,
-		s("circle", { cx: 9, cy: 8.5, r: 3.1 }),
-		s("path", { d: "M3 19c.7-3.4 3-5.2 6-5.2s5.3 1.8 6 5.2" }),
-		s("path", { d: "M15.5 5.8a3.1 3.1 0 0 1 0 5.9M17 13.9c2.2.5 3.6 2.2 4 5.1" })
-	);
-
 /** A speech bubble: the direct messages. */
 export const messageIcon = (size) =>
 	icon(

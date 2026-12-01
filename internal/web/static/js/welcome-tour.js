@@ -3,8 +3,8 @@
 // page's own code from sample data, so that it looks like the page in either
 // theme and changes when the page does; the 3D client's slide alone shows
 // screenshots, since the page cannot draw the client. It is offered once to
-// each guest and account (home.js asks offerTour), and the help window takes it
-// again (openTour).
+// each guest and account (home.js asks
+// shouldOfferTour), and the help window takes it again (openTour).
 
 import { listPicture } from "./look.js";
 import { h, store, brandName, gameDrawn } from "./util.js";
@@ -22,7 +22,7 @@ import { formatTime } from "./times.js";
 // This browser has skipped or finished the tour: kept beside the server's mark
 // so that a browser signed out, which is nobody again until its next game, is
 // not offered the tour once more, nor is anybody else who uses it.
-export const TOUR_SEEN_KEY = "bingle.tour.seen";
+const TOUR_SEEN_KEY = "bingle.tour.seen";
 
 /**
  * Whether the main page offers the tour to me, the answer of /auth/me: only
@@ -34,12 +34,6 @@ export function shouldOfferTour(me) {
 	if (me.tour_seen || store.get(TOUR_SEEN_KEY, false)) return false;
 	if (me.kind === "account" || me.kind === "guest") return true;
 	return me.mode !== "closed";
-}
-
-/** Offers the tour if this browser's player has not seen it. */
-export async function offerTour() {
-	const me = await whoAmI();
-	if (shouldOfferTour(me)) openTour(me);
 }
 
 // ---- the slides ---------------------------------------------------------------
@@ -58,7 +52,7 @@ const ACCOUNT_ADDS = [
  * Whether this server offers the desktop client (ADR 0151): a build of it for
  * Windows or Linux, which the logo's menu lists.
  */
-export function offersClient() {
+function offersClient() {
 	return !!document.getElementById("brand-menu")?.dataset.platforms;
 }
 

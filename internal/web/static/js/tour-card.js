@@ -12,9 +12,6 @@ import { t, forwardKey, backKey } from "./i18n.js";
 
 let current = null;
 
-/** Whether a card is open now. */
-export const cardOpen = () => !!current;
-
 /**
  * Opens a card of slides, unless one is already open (then it returns null):
  *   id       the dialog's id

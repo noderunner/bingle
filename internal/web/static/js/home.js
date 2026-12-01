@@ -1162,7 +1162,7 @@ function chooseGame(id) {
 let lastPicked = "";
 
 /** A version below 1.0.0 is a beta: the game is not yet considered finished. */
-export function isBeta(version) {
+function isBeta(version) {
 	const major = parseInt(String(version || "0").split(".")[0], 10);
 	return !(major >= 1);
 }

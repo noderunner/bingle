@@ -8,7 +8,7 @@
 // is drawn from its info alone.
 
 /** JSON merge patch (RFC 7386): patch over target, a null removing a field. */
-export function mergePatch(target, patch) {
+function mergePatch(target, patch) {
 	if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return patch;
 	const out = target !== null && typeof target === "object" && !Array.isArray(target) ? { ...target } : {};
 	for (const [key, value] of Object.entries(patch)) {
@@ -28,7 +28,7 @@ export function resolveLook(file, id) {
 }
 
 /** The centre of the largest of an area's polygons. */
-export function polygonCenter(polys) {
+function polygonCenter(polys) {
 	const twiceArea = (poly) => poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
 	let best = null;
 	let bestArea = -1;

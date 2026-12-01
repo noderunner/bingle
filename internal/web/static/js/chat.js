@@ -189,11 +189,6 @@ export async function loadChat(code) {
 	}
 }
 
-/** True once the history has been read. */
-export function chatLoaded() {
-	return chat.loaded;
-}
-
 /** A line's translation, pushed by the server after the line: drawn in its place. */
 export function receiveTranslation(d) {
 	const line = d && chat.lines.find((l) => l.id === d.id);

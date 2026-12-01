@@ -66,9 +66,6 @@ type ReactionUpdate struct {
 	AskSeats *[]int
 }
 
-// ErrNoReactions is returned for a game whose ruleset has no reactions.
-var ErrNoReactions = fmt.Errorf("session: this game has no reactions")
-
 // ReactionSettings returns the reaction abilities, the choice of when to be
 // asked and the pending reaction (if any) of the player called name.
 func (m *Manager) ReactionSettings(ctx context.Context, roomCode, name string) (ReactionSettings, error) {

@@ -414,7 +414,7 @@ export const CARD_SETS = [ANCIENT, AMPHIBIANS, FANTASY, LOVECRAFTIAN, ATOMIC, CL
 const LAYER = { f: "ts-f", g: "ts-g", k: "ts-k", l: "ts-l", m: "ts-m", x: "ts-x" };
 
 /** The elements of an icon's layers. */
-export function drawIcon(art) {
+function drawIcon(art) {
 	const out = [];
 	for (const [kind, d, width] of art) {
 		const low = kind.toLowerCase();
@@ -546,7 +546,7 @@ function chip(set, art, a, b, px, label) {
 // Which set is in force, and what it makes of a game's deck
 // ---------------------------------------------------------------------------
 
-export function isJoker(t) {
+function isJoker(t) {
 	return !!(t && t.tags && t.tags.includes("joker"));
 }
 

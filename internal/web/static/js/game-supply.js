@@ -14,7 +14,7 @@ export function supplyRows(info) {
 	return (info && info.board && info.board.supply) || [];
 }
 
-export function supplyCount(info, cells, row) {
+function supplyCount(info, cells, row) {
 	let n = 0;
 	for (const id of ((info.board && info.board.regions) || {})[row.region] || []) {
 		for (const pc of (cells || {})[id] || []) if (pc.piece === row.piece && pc.color === row.color) n++;

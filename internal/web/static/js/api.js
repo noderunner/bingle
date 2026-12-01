@@ -7,7 +7,7 @@ import { browserZone } from "./times.js";
 // Every request says it comes from bingle's own page: the server refuses a
 // state-changing request that is proved by the guest cookie but lacks it, and
 // a page's first such request is the one that makes its guest (ADR 0067).
-export const PAGE_HEADER = "X-Bingle-Session";
+const PAGE_HEADER = "X-Bingle-Session";
 
 /** The name to show for one game: a prototype's says which rules it plays. */
 export const gameTitle = (d) => (d.prototype ? `${d.name} ${d.version}` : d.name);

@@ -413,14 +413,6 @@ func (s *Store) DeleteSessions(ctx context.Context, accountID int64, keepHash st
 	return err
 }
 
-// CountSessions is how many sessions an account has (tests and the account
-// page).
-func (s *Store) CountSessions(ctx context.Context, accountID int64) (int, error) {
-	var n int
-	err := s.queryRow(ctx, "CountSessions", `SELECT COUNT(*) FROM sessions WHERE account_id = ?`, accountID).Scan(&n)
-	return n, err
-}
-
 // ---- one-time tokens ---------------------------------------------------------
 
 // CreateAccountToken records a one-time token of the kind, by hash.

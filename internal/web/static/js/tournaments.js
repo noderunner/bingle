@@ -16,7 +16,7 @@ const REFRESH_MS = 30000;
 const REFRESH_LIVE_MS = 5000;
 
 /** A clock in words: "10 minutes each", "1 day each, plus 1 hour a move". */
-export function clockWords(seconds, increment) {
+function clockWords(seconds, increment) {
 	const words = (n) => {
 		if (n % 86400 === 0) return tr("time.days", { n: n / 86400 });
 		if (n % 3600 === 0) return tr("time.hours", { n: n / 3600 });
@@ -110,7 +110,7 @@ function options(list, chosen) {
  * The organiser's form, for a new draft or (with t) a draft being changed. Its
  * limits are the server's, which says what is wrong with anything else.
  */
-export async function tournamentForm(host, t, done) {
+async function tournamentForm(host, t, done) {
 	clear(host);
 	// A draft keeps its game even when that game is no longer offered.
 	const defs = (await api.gameDefs()).filter((d) => d.seats_required === 2 && (!d.withdrawn || (t && t.game_def_id === d.id))).sort((a, b) => a.name.localeCompare(b.name));

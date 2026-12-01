@@ -33,10 +33,9 @@ type Slot string
 
 // The pools.
 const (
-	SlotHint     Slot = "hint"
-	SlotBot      Slot = "bot"
-	SlotMatch    Slot = "match"
-	SlotEnvBatch Slot = "env-batch"
+	SlotHint  Slot = "hint"
+	SlotBot   Slot = "bot"
+	SlotMatch Slot = "match"
 	// SlotLive and SlotBackground are the two classes of the shared CPU
 	// budget (internal/cpu, ADR 0162): live play, which never waits for it,
 	// and background work, which waits and gives way.

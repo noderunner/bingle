@@ -229,7 +229,7 @@ func (a *App) setUpAccounts(cfg config.Config, st *store.Store, manager *session
 	a.caps = caps
 	manager.SetMayEnterTournament(caps.MayEnterTournament)
 	manager.SetMayModerate(caps.MayModerate)
-	a.accounts = auth.NewAccounts(st, auth.AccountOptions{Brand: cfg.Brand.DisplayName(), Mailer: manager, Log: a.log, Signup: cfg.Signup, SessionIdle: cfg.SessionIdle, SessionMax: cfg.SessionMax, Argon2: a.argon2,
+	a.accounts = auth.NewAccounts(st, auth.AccountOptions{Brand: cfg.Brand.DisplayName(), Mailer: manager, Log: a.log, Signup: cfg.Signup, SessionIdle: cfg.SessionIdle, SessionMax: cfg.SessionMax,
 		LoginsPerMinute: caps.Limit(auth.ClassGuest, auth.LimitLogin)})
 	return nil
 }

@@ -43,11 +43,6 @@ export function renderMarkdown(src, opts = {}) {
 	return { node: root, headings: ctx.headings };
 }
 
-/** The headings of a document (for a table of contents) without rendering it. */
-export function headingsOf(src) {
-	return renderMarkdown(src).headings;
-}
-
 // ---------------------------------------------------------------------------
 // Blocks
 // ---------------------------------------------------------------------------
