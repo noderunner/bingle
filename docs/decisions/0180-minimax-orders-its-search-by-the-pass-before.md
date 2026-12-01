@@ -25,13 +25,18 @@ budget reached.
   still on it, and then the two killer moves of their ply (the last moves that cut the search off
   there, kept across passes). No table of positions yet.
 - **A pass cut short counts** when its first move, the best of the pass before, was searched to the
-  end: the moves it searched are ranked by their deeper scores, the rest keep the pass before's.
+  end. The move played is the best of the moves that pass searched; the others keep the pass
+  before's scores only for their order, and are neither compared with it nor shown as alternatives,
+  since a score a pass shallower is not comparable (one depth flatters the side that moved last).
+  That holds even where everything the cut pass searched is a proven loss: its first move is the
+  best of the pass before, and a move not searched as deep has not been shown to escape, so falling
+  back to one would trade a known answer for a hope. A first version took the best of the whole
+  list, unsearched moves included, and lost most of the gain in Tak (see below).
 - **A pack's search does the same** (`internal/engine/wasmrules/guest/search.go`), so a game plays
   alike on either side. The ABI does not change.
 - Nothing reads a clock: the same position, seed and budget give the same move.
-- **`MinimaxOptions.Unordered` keeps the old search**, for comparisons: the numbers below settle
-  three games clearly and leave Tak and Othello within noise, and the next issue (a table of
-  positions) is measured the same way.
+- **`MinimaxOptions.Unordered` keeps the old search**, for comparisons: the next issue (a table of
+  positions) is measured the same way, and the report needs it.
 
 ## Measurement
 
@@ -42,17 +47,23 @@ last counted pass a move:
 
 | Game | Games | New–old–drawn | Score | Depth new / old | Positions a move new / old |
 |---|---|---|---|---|---|
-| Tak 5×5 | 100 | 44–52–4 | 0.460 ± 0.096 | 4.12 / 2.51 | 29,094 / 29,383 |
-| Othello | 100 | 53–44–3 | 0.545 ± 0.096 | 5.88 / 5.45 | 13,048 / 19,090 |
+| Tak 5×5 | 100 | 90–9–1 | 0.905 ± 0.057 | 4.03 / 2.60 | 27,981 / 29,870 |
+| Othello | 400 | 215–179–6 | 0.545 ± 0.048 | 5.87 / 5.47 | 12,665 / 18,695 |
 | Draughts | 100 | 17–4–79 | 0.565 ± 0.043 | 5.99 / 5.99 | 4,681 / 6,808 |
-| Chess | 100 | 75–22–3 | 0.765 ± 0.081 | 4.69 / 3.33 | 28,860 / 29,589 |
-| Hex 11×11 | 100 | 77–23–0 | 0.770 ± 0.082 | 3.94 / 2.11 | 28,697 / 29,761 |
+| Chess | 100 | 91–6–3 | 0.925 ± 0.049 | 4.68 / 3.33 | 28,740 / 29,882 |
+| Hex 11×11 | 400 | 257–143–0 | 0.643 ± 0.047 | 4.00 / 2.13 | 28,922 / 29,638 |
 
-Othello and draughts already reach the cap of 6 plies, so there the gain is fewer positions a move;
-draughts still wins at the same depth, probably because ties are now broken by the shallower pass rather than
-by the shuffle. Tak reaches more than a ply and a half deeper and is no stronger for it, probably because its
-heuristic (flats on top and the largest road group) rewards whoever placed last, so a deeper even
-depth says little more than a shallower odd one.
+Othello and draughts already reach the cap of 6 plies, so there the gain is mostly fewer positions a
+move, and the win probably comes from ties now being broken by the shallower pass rather than by the
+shuffle. Chess, Tak and Hex reach between 1.4 and 1.9 plies deeper.
+
+The first version, which after a cut pass took the best of the whole list, scored Tak 44–52–4
+(0.460 ± 0.096), Chess 75–22–3 (0.765 ± 0.081) and Hex 77–23–0 (0.770 ± 0.082) over 100 games each;
+Othello and draughts were within noise of the table. Whenever the deeper pass scored the
+pass before's best move lower, which with a count of pieces happens every other depth, that version
+played a move the deeper pass had not reached, on its shallower score. Hex did better that way, for a reason not yet looked into, perhaps that its cut pass at depth 4
+often reaches only the four best moves of depth 3. The rule the issue asks for is kept, because it
+is the sound one in general, and Hex still wins under it.
 
 ## Consequences
 
