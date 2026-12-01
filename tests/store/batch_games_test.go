@@ -17,16 +17,16 @@ func TestBatchGamesAreWrittenTogether(t *testing.T) {
 	}
 	defer func() { _ = st.Close() }()
 	ctx := context.Background()
-	a, err := st.CreateBatch(ctx, "a", "hex-7", "{}", 10, "x")
+	a, err := st.CreateBatch(ctx, "a", "hex-9", "{}", 10, "x")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := st.CreateBatch(ctx, "b", "hex-7", "{}", 10, "x")
+	b, err := st.CreateBatch(ctx, "b", "hex-9", "{}", 10, "x")
 	if err != nil {
 		t.Fatal(err)
 	}
 	game := func(batch int64, i int) store.BatchGame {
-		return store.BatchGame{BatchID: batch, Index: i, Seed: int64(i), GameID: "hex-7", Seating: "[]", Winner: 1, EndReason: "win", Plies: 30, Metrics: "null"}
+		return store.BatchGame{BatchID: batch, Index: i, Seed: int64(i), GameID: "hex-9", Seating: "[]", Winner: 1, EndReason: "win", Plies: 30, Metrics: "null"}
 	}
 	if err := st.AddBatchGames(ctx, []store.BatchGame{game(a, 0), game(a, 1), game(b, 0), game(a, 2)}); err != nil {
 		t.Fatal(err)

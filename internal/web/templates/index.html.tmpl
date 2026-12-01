@@ -80,9 +80,9 @@
 
 						<form id="create-game-form">
 							<select id="game_def_id" name="game_def_id" required hidden>
-								{{range .GameDefs}}
+								{{range .GameDefs}}{{if not .Withdrawn}}
 								<option value="{{.ID}}">{{.Name}}</option>
-								{{end}}
+								{{end}}{{end}}
 							</select>
 
 							<div class="field" id="start-mode-field" hidden>

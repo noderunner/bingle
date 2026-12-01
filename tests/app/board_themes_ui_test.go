@@ -130,7 +130,7 @@ func TestWebBoardThemes_OnlyStoneGamesOfferThem(t *testing.T) {
 // theme keeps them on the frame.
 func TestWebBoardThemes_CoordinatesStandOutsideTheDecoratedFrame(t *testing.T) {
 	baseURL := newRESTTestServer(t)
-	for _, def := range []string{"tak-5x5", "hex-7", "havannah-4"} {
+	for _, def := range []string{"tak-5x5", "hex-9", "havannah-4"} {
 		var created struct {
 			RoomCode string `json:"room_code"`
 		}

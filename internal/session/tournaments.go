@@ -233,6 +233,9 @@ func (m *Manager) CreateTournament(ctx context.Context, s TournamentSettings) (T
 	if err != nil {
 		return TournamentDetail{}, err
 	}
+	if err := m.offered(t.GameDefID); err != nil {
+		return TournamentDetail{}, err
+	}
 	t.OrganiserID = acc.ID
 	id, err := m.store.CreateTournament(ctx, t)
 	if err != nil {
@@ -258,12 +261,20 @@ func (m *Manager) organised(ctx context.Context, id int64) (store.Tournament, er
 
 // UpdateTournament changes a draft's settings.
 func (m *Manager) UpdateTournament(ctx context.Context, id int64, s TournamentSettings) (TournamentDetail, error) {
-	if _, err := m.organised(ctx, id); err != nil {
+	was, err := m.organised(ctx, id)
+	if err != nil {
 		return TournamentDetail{}, err
 	}
 	t, err := m.settled(s)
 	if err != nil {
 		return TournamentDetail{}, err
+	}
+	// A draft made before its game was withdrawn may still be changed; only
+	// choosing such a game is refused.
+	if t.GameDefID != was.GameDefID {
+		if err := m.offered(t.GameDefID); err != nil {
+			return TournamentDetail{}, err
+		}
 	}
 	t.ID = id
 	if err := m.store.UpdateTournament(ctx, t); err != nil {

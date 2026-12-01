@@ -97,6 +97,8 @@ type gameDef struct {
 	ID     string `json:"id"`
 	Family string `json:"family"`
 	Seats  int    `json:"seats_required"`
+	// Withdrawn games are listed to name the games already made of them: no new one can be.
+	Withdrawn bool `json:"withdrawn"`
 }
 
 type position struct {
@@ -243,6 +245,7 @@ func setUp(t *testing.T) (string, string, []gameDef) {
 	root.must(http.MethodPost, "/guest", struct{}{}, &guest)
 	var defs []gameDef
 	root.must(http.MethodGet, "/game-defs", nil, &defs)
+	defs = slices.DeleteFunc(defs, func(d gameDef) bool { return d.Withdrawn })
 	if len(defs) == 0 {
 		t.Fatal("GET /game-defs lists no games")
 	}

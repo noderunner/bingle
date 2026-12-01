@@ -25,6 +25,9 @@ type GameInfo struct {
 	Prototype bool   `json:"prototype,omitempty"`
 	// Private marks a game built from the private overlay (ADR 0140).
 	Private bool `json:"private,omitempty"`
+	// Withdrawn marks a game that is no longer offered for a new game; games
+	// of it already made play on.
+	Withdrawn bool `json:"withdrawn,omitempty"`
 	// Clients are the clients other than the web page that the game has
 	// files for (ADR 0147), listed at /game-defs/{id}/clients/{client}.
 	Clients []string `json:"clients,omitempty"`
@@ -261,7 +264,9 @@ func (m *Manager) GameInfo(id string) (GameInfo, error) {
 	if !ok {
 		return GameInfo{}, fmt.Errorf("%w: %q", ErrGameDefNotFound, id)
 	}
-	return buildGameInfo(cg), nil
+	info := buildGameInfo(cg)
+	info.Withdrawn = m.catalog.Withdrawn(id)
+	return info, nil
 }
 
 // SetupCatalog is what the setup page of a game with a picker draws it from.

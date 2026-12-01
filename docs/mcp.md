@@ -100,7 +100,7 @@ so read them as orders of magnitude):
 | Tak 3×3 | 33–1–6 | 29–0–1 | 28–0–2 | 6–21–3 |
 | Tak 5×5 | 10–2–0 | 10–0–0 | 7–1–2 | 1–9–0 |
 | Connect Four | 18–2–0 | 11–4–1 | 15–1–0 | 10–6–0 |
-| Hex 7×7 | 11–1–0 | 11–1–0 | 7–5–0 | 5–7–0 |
+| Hex 9×9 | 12–0–0 | 9–3–0 | 11–1–0 | 7–5–0 |
 | Tic-Tac-Toe | 29–5–6 | 15–0–15 | 12–2–16 | 0–8–22 |
 
 `minimax` (alpha-beta a few plies deep; it counts pieces on top and rewards
@@ -108,7 +108,10 @@ the largest connected group where the game is about connection) is the
 strongest opponent in Tak, where those two terms are the flat-win and road
 criteria. `mcts` (random playouts) does better where such a heuristic says
 little (Connect Four) and improves with more iterations or time. They are
-baselines, not engines. Connect Four and Tic-Tac-Toe are no longer shipped,
+baselines, not engines. On Hex's larger boards the search bots are weak: from an empty board of 13×13
+or more a random playout seldom if ever ends within MCTS's 120 plies, so it counts as a draw, and on
+19×19 `mcts` can have fewer iterations in a room's time than there are moves to try, and `minimax` may
+look only one ply ahead. Connect Four and Tic-Tac-Toe are no longer shipped,
 but the tests keep both as fixtures, so they stay in the table. Regenerate it with
 `BINGLE_STRENGTH=1 go test ./tests/bots -run StrengthReport -v`.
 

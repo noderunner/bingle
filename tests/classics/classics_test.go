@@ -203,10 +203,10 @@ func TestHexBoardTopology(t *testing.T) {
 }
 
 func TestHexEachPlayerConnectsTheirOwnEdges(t *testing.T) {
-	g := load(t, "hex-7")
+	g := load(t, "hex-9")
 	// Red (seat 1) plays down column d (top to bottom); Blue answers
 	// elsewhere without connecting left-right.
-	moves := []string{"d1", "a1", "d2", "a2", "d3", "a3", "d4", "a4", "d5", "a5", "d6", "a6", "d7"}
+	moves := []string{"d1", "a1", "d2", "a2", "d3", "a3", "d4", "a4", "d5", "a5", "d6", "a6", "d7", "a7", "d8", "a8", "d9"}
 	res := playAll(t, g, moves...)
 	if !res.GameEnded || res.WinnerSeat == nil || *res.WinnerSeat != 1 || res.EndReason != "connection" {
 		t.Fatalf("ended %v winner %v reason %q, want Red by connection", res.GameEnded, res.WinnerSeat, res.EndReason)
@@ -214,8 +214,8 @@ func TestHexEachPlayerConnectsTheirOwnEdges(t *testing.T) {
 
 	// Blue connecting left-right wins for Blue; Red's top-bottom pair does
 	// not apply to Blue and vice versa.
-	moves = []string{"a1", "a4", "b1", "b4", "c1", "c4", "d1", "d4", "e1", "e4", "f1", "f4", "g1", "g4"}
-	// Red tries a left-right chain along row 1 (a1..g1): that must NOT win
+	moves = []string{"a1", "a4", "b1", "b4", "c1", "c4", "d1", "d4", "e1", "e4", "f1", "f4", "g1", "g4", "h1", "h4", "i1", "i4"}
+	// Red tries a left-right chain along row 1 (a1..i1): that must NOT win
 	// for Red; Blue completes row 4 left-right and wins.
 	res = playAll(t, g, moves...)
 	if !res.GameEnded || res.WinnerSeat == nil || *res.WinnerSeat != 2 {
@@ -264,7 +264,7 @@ func TestHex19WonByConnection(t *testing.T) {
 }
 
 func TestHexRandomGamesAlwaysHaveAWinner(t *testing.T) {
-	g := load(t, "hex-7")
+	g := load(t, "hex-9")
 	rng := rand.New(rand.NewSource(3))
 	for n := 0; n < 30; n++ {
 		st, seat := state.InitialState(g), 1

@@ -95,6 +95,10 @@ func prepareStore(st *store.Store, cat *catalog.Catalog, log *slog.Logger) error
 		return err
 	}
 
+	for _, id := range WithdrawnGames {
+		cat.Withdraw(id)
+	}
+
 	// Retired games stay readable; any still being played end now, with no
 	// result (docs/history/game-plugins-plan.md, ADR 0076).
 	for _, r := range RetiredGames {

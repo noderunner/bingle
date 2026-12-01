@@ -57,6 +57,18 @@ type SeatInfo struct {
 // registered in the Manager's catalog.
 var ErrGameDefNotFound = errors.New("session: game definition not found")
 
+// ErrGameWithdrawn is returned for a new game of a game no longer offered
+// (catalog.Withdraw). Its games already made play on.
+var ErrGameWithdrawn = errors.New("session: this game is no longer offered for a new game")
+
+// offered refuses a new game of a withdrawn game.
+func (m *Manager) offered(id string) error {
+	if m.catalog.Withdrawn(id) {
+		return fmt.Errorf("%w: %q", ErrGameWithdrawn, id)
+	}
+	return nil
+}
+
 // ErrUnknownBot is returned by CreateGame when the requested opponent bot
 // isn't registered.
 var ErrUnknownBot = errors.New("session: unknown bot")

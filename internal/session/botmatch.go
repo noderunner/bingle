@@ -46,6 +46,9 @@ func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (Crea
 	if !ok {
 		return CreateGameResult{}, fmt.Errorf("%w: %q", ErrGameDefNotFound, opts.GameDefID)
 	}
+	if err := m.offered(opts.GameDefID); err != nil {
+		return CreateGameResult{}, err
+	}
 	seats := compiled.Definition.Seats
 	if len(seats) != 2 {
 		return CreateGameResult{}, fmt.Errorf("session: bot matches need a two-player game")

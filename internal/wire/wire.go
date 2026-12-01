@@ -141,6 +141,10 @@ type GameDef struct {
 	// Clients are the clients other than the web page that the game has
 	// files for (ADR 0147), listed at /game-defs/{id}/clients/{client}.
 	Clients []string `json:"clients,omitempty"`
+	// Withdrawn marks a game that is no longer offered for a new game, and
+	// that a list to choose from leaves out. Games of it already made play on,
+	// so it is still listed to name them.
+	Withdrawn bool `json:"withdrawn,omitempty"`
 }
 
 // GameDefs converts the manager's list of games.
@@ -151,7 +155,7 @@ func GameDefs(defs []session.GameDefSummary) []GameDef {
 			ID: d.ID, Name: d.Name, SeatsRequired: d.SeatsRequired, Description: d.Description,
 			BoardWidth: d.BoardWidth, BoardHeight: d.BoardHeight, Family: d.Family,
 			Version: d.Version, Designers: d.Designers, Publisher: d.Publisher, Prototype: d.Prototype, Tutorials: d.Tutorials,
-			Private: d.Private, Clients: d.Clients,
+			Private: d.Private, Clients: d.Clients, Withdrawn: d.Withdrawn,
 		}
 	}
 	return out

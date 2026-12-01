@@ -56,7 +56,7 @@ func TestWebHexBoard_ThreeShadesCloseTogether(t *testing.T) {
 		waitJS(t, ctx, def+": cells", `document.querySelector('#board .cell-bg.light') !== null && document.querySelector('#board .cell-bg.dark') !== null`, 15*time.Second)
 		return ctx, cancel
 	}
-	hexCtx, cancelHex := open("hex-7")
+	hexCtx, cancelHex := open("hex-9")
 	defer cancelHex()
 	sqCtx, cancelSq := open("chess")
 	defer cancelSq()

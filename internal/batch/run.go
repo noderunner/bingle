@@ -189,6 +189,9 @@ func (s *Spec) Validate(cat *catalog.Catalog) error {
 	if !ok {
 		return fmt.Errorf("batch: unknown game %q", s.Base)
 	}
+	if cat.Withdrawn(s.Base) {
+		return fmt.Errorf("batch: %q is no longer offered for a new game", s.Base)
+	}
 	if n := len(base.Definition.Seats); len(s.Players) != n {
 		return fmt.Errorf("batch: %s seats %d players, the spec has %d", s.Base, n, len(s.Players))
 	}

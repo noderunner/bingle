@@ -70,10 +70,10 @@ func TestWebHexRim_TheGoalSidesAreLinesAlongTheEdge(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	openNewGame(t, ctx, baseURL, "hex-7")
+	openNewGame(t, ctx, baseURL, "hex-9")
 	waitJS(t, ctx, "the rim", `document.querySelectorAll("#board path.board-rim").length === 2`, 20*time.Second)
 
-	g, err := board.GenerateHex(7, 7)
+	g, err := board.GenerateHex(9, 9)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,8 +106,8 @@ func TestWebHexRim_TheGoalSidesAreLinesAlongTheEdge(t *testing.T) {
 		}
 		// Red's two sides of the board are the rows' sides that face up and down: the corner
 		// cell that faces both ways gives its side to the row, and the other to the column.
-		if red != 2*(2*7-1) || blue != total-red {
-			t.Errorf("%s: %d red and %d blue sides, want %d red", what, red, blue, 2*(2*7-1))
+		if red != 2*(2*9-1) || blue != total-red {
+			t.Errorf("%s: %d red and %d blue sides, want %d red", what, red, blue, 2*(2*9-1))
 		}
 		// Every cell on the rim has each missing side drawn once, and a corner both colors.
 		for id, want := range missing {
@@ -125,7 +125,7 @@ func TestWebHexRim_TheGoalSidesAreLinesAlongTheEdge(t *testing.T) {
 			if n != want {
 				t.Errorf("%s: %s has %d sides drawn, want %d", what, id, n, want)
 			}
-			if _, corner := map[string]bool{"a1": true, "g1": true, "a7": true, "g7": true}[id]; corner {
+			if _, corner := map[string]bool{"a1": true, "i1": true, "a9": true, "i9": true}[id]; corner {
 				var hasRed, hasBlue bool
 				for _, c := range colors {
 					hasRed = hasRed || c == "red"
@@ -158,7 +158,7 @@ func TestWebHexRim_TheGoalSidesAreLinesAlongTheEdge(t *testing.T) {
 	check("flipped")
 
 	setHexStyle(t, ctx, "grid")
-	waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 49 && document.querySelectorAll("#board path.board-rim").length === 2`, 10*time.Second)
+	waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 81 && document.querySelectorAll("#board path.board-rim").length === 2`, 10*time.Second)
 	r := readRim(t, ctx)
 	if red, blue := len(r.Segments["red"]), len(r.Segments["blue"]); red+blue != total {
 		t.Errorf("the grid: %d red and %d blue sides, want %d in all", red, blue, total)
@@ -211,7 +211,7 @@ func TestWebHexRim_NoCoordinateIsClippedByTheFrame(t *testing.T) {
 		}
 	}
 	// hex-19 in a window this size has the coordinates at their largest in the picture's units.
-	for _, def := range []string{"hex-7", "hex-11", "hex-19", "yavalath", "havannah-10"} {
+	for _, def := range []string{"hex-9", "hex-11", "hex-19", "yavalath", "havannah-10"} {
 		openNewGame(t, ctx, baseURL, def)
 		waitJS(t, ctx, def+": labels", `document.querySelectorAll("#board .coord").length > 0`, 20*time.Second)
 		room(def)
@@ -219,9 +219,9 @@ func TestWebHexRim_NoCoordinateIsClippedByTheFrame(t *testing.T) {
 		waitJS(t, ctx, "flip", `document.getElementById("flip-board") !== null`, 10*time.Second)
 		clickSel(t, ctx, "#flip-board")
 		room(def + " flipped")
-		if def == "hex-7" {
+		if def == "hex-9" {
 			setHexStyle(t, ctx, "grid")
-			waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 49`, 10*time.Second)
+			waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 81`, 10*time.Second)
 			room(def + " on the grid")
 		}
 	}
@@ -232,8 +232,8 @@ func TestWebHexRim_APointerFindsTheCellUnderIt(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	openNewGame(t, ctx, baseURL, "hex-7")
-	waitJS(t, ctx, "the board", `document.querySelectorAll("#board .cell").length === 49`, 20*time.Second)
+	openNewGame(t, ctx, baseURL, "hex-9")
+	waitJS(t, ctx, "the board", `document.querySelectorAll("#board .cell").length === 81`, 20*time.Second)
 	const find = `(function () {
 		var bad = [];
 		document.querySelectorAll("#board .cell").forEach(function (g) {

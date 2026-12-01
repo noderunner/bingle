@@ -101,7 +101,7 @@ func TestWebHexGrid_AnyHexGameCanUseIt(t *testing.T) {
 	waitJS(t, ctx, "the grid", `document.querySelectorAll("#board .grid-point").length === 61 && document.querySelectorAll("#board polygon.cell-bg").length === 0`, 10*time.Second)
 
 	// The players' edges of Hex stay on the board.
-	openNewGame(t, ctx, baseURL, "hex-7")
+	openNewGame(t, ctx, baseURL, "hex-9")
 	clickSel(t, ctx, "#open-options")
 	waitJS(t, ctx, "the option in Hex", `document.getElementById("opt-hex-style") !== null`, 10*time.Second)
 	setHexStyle(t, ctx, "grid")

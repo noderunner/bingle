@@ -27,7 +27,7 @@ func TestStrengthReport(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	games := map[string]int{"tak-3x3": 40, "tak-5x5": 12, "connect-four": 20, "hex-7": 12, "tic-tac-toe": 40}
+	games := map[string]int{"tak-3x3": 40, "tak-5x5": 12, "connect-four": 20, "hex-9": 12, "tic-tac-toe": 40}
 	pairs := [][2]string{{"tactical", "random"}, {"minimax", "tactical"}, {"mcts", "random"}, {"mcts", "tactical"}, {"mcts", "minimax"}}
 	for id, n := range games {
 		for _, p := range pairs {

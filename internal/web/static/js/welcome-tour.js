@@ -226,7 +226,7 @@ const FAVOURITES = ["tak", "hex", "go", "amazons", "havannah", "othello", "yaval
 const familyWord = (d) => (d.family || d.id).split("-")[0];
 
 async function drawGallery(host) {
-	const all = await defs();
+	const all = (await defs()).filter((d) => !d.withdrawn);
 	const families = new Map();
 	for (const d of all) {
 		const fam = familyWord(d);

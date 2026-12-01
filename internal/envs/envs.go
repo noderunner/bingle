@@ -182,6 +182,9 @@ func (m *Manager) Reset(ctx context.Context, opts ResetOptions) (Observation, er
 	if !ok {
 		return Observation{}, fmt.Errorf("%w: %q", ErrUnknownGame, opts.GameDefID)
 	}
+	if m.catalog.Withdrawn(opts.GameDefID) {
+		return Observation{}, fmt.Errorf("envs: %q is no longer offered for a new game", opts.GameDefID)
+	}
 	seat := opts.Seat
 	if seat == 0 {
 		seat = 1

@@ -2375,6 +2375,10 @@
         "version": {
           "description": "Version is the game implementation's semantic version; a version below 1.0.0 is a beta.",
           "type": "string"
+        },
+        "withdrawn": {
+          "description": "Withdrawn marks a game that is no longer offered for a new game, and that a list to choose from leaves out. Games of it already made play on, so it is still listed to name them.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2600,6 +2604,10 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "withdrawn": {
+          "description": "Withdrawn marks a game that is no longer offered for a new game; games of it already made play on.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -5803,9 +5811,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.41.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.42.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.41.0",
+  "x-api-version": "1.42.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

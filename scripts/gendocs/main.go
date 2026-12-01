@@ -24,8 +24,15 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	for _, id := range app.WithdrawnGames {
+		cat.Withdraw(id)
+	}
 	families := map[string][]*catalog.CompiledGame{}
 	for _, g := range cat.List() {
+		// A game no new one can be made of is not part of the catalog.
+		if cat.Withdrawn(g.Definition.ID) {
+			continue
+		}
 		fam := g.Definition.Family
 		if fam == "" {
 			fam = g.Definition.ID

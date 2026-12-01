@@ -3882,316 +3882,8 @@
     ]
   },
   {
-    "id": "hex-7-w1-0701c7",
-    "game_def_id": "hex-7",
-    "title": "Red (top – bottom) to move: win at once",
-    "impulse_seat": 1,
-    "win_in": 1,
-    "plies": 1,
-    "state": {
-      "v": 2,
-      "cells": {
-        "a1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ]
-      },
-      "ply": 48
-    },
-    "first_moves": [
-      "f4"
-    ],
-    "solution": [
-      "f4"
-    ]
-  },
-  {
-    "id": "hex-7-w1-1b8340",
-    "game_def_id": "hex-7",
+    "id": "hex-9-w1-3e63d5",
+    "game_def_id": "hex-9",
     "title": "Red (top – bottom) to move: win at once",
     "impulse_seat": 1,
     "win_in": 1,
@@ -4208,7 +3900,7 @@
         "a2": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "a3": [
@@ -4226,7 +3918,7 @@
         "a5": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "a6": [
@@ -4236,6 +3928,18 @@
           }
         ],
         "a7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a9": [
           {
             "piece": "stone",
             "color": "red"
@@ -4274,7 +3978,7 @@
         "b6": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "b7": [
@@ -4283,16 +3987,28 @@
             "color": "blue"
           }
         ],
-        "c1": [
+        "b8": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
+        "b9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
         "c2": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "c3": [
@@ -4316,13 +4032,25 @@
         "c6": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "c7": [
           {
             "piece": "stone",
             "color": "blue"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c9": [
+          {
+            "piece": "stone",
+            "color": "red"
           }
         ],
         "d1": [
@@ -4334,7 +4062,7 @@
         "d2": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "d3": [
@@ -4346,22 +4074,34 @@
         "d4": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "d5": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "d6": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "d7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d9": [
           {
             "piece": "stone",
             "color": "red"
@@ -4388,314 +4128,6 @@
         "e4": [
           {
             "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ]
-      },
-      "ply": 48
-    },
-    "first_moves": [
-      "f6"
-    ],
-    "solution": [
-      "f6"
-    ]
-  },
-  {
-    "id": "hex-7-w1-277412",
-    "game_def_id": "hex-7",
-    "title": "Red (top – bottom) to move: win at once",
-    "impulse_seat": 1,
-    "win_in": 1,
-    "plies": 1,
-    "state": {
-      "v": 2,
-      "cells": {
-        "a1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e4": [
-          {
-            "piece": "stone",
             "color": "blue"
           }
         ],
@@ -4714,7 +4146,19 @@
         "e7": [
           {
             "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e8": [
+          {
+            "piece": "stone",
             "color": "red"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "blue"
           }
         ],
         "f1": [
@@ -4744,7 +4188,7 @@
         "f5": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "f6": [
@@ -4753,13 +4197,25 @@
             "color": "red"
           }
         ],
-        "f7": [
+        "f8": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
         "g1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g2": [
           {
             "piece": "stone",
             "color": "red"
@@ -4768,7 +4224,7 @@
         "g3": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "g4": [
@@ -4786,303 +4242,7 @@
         "g6": [
           {
             "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g7": [
-          {
-            "piece": "stone",
             "color": "blue"
-          }
-        ]
-      },
-      "ply": 48
-    },
-    "first_moves": [
-      "g2"
-    ],
-    "solution": [
-      "g2"
-    ]
-  },
-  {
-    "id": "hex-7-w2-24a727",
-    "game_def_id": "hex-7",
-    "title": "Red (top – bottom) to move: win in 2",
-    "impulse_seat": 1,
-    "win_in": 2,
-    "plies": 3,
-    "state": {
-      "v": 2,
-      "cells": {
-        "a1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "b7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "c4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g6": [
-          {
-            "piece": "stone",
-            "color": "red"
           }
         ],
         "g7": [
@@ -5090,320 +4250,2084 @@
             "piece": "stone",
             "color": "red"
           }
-        ]
-      },
-      "ply": 46
-    },
-    "first_moves": [
-      "f3"
-    ],
-    "solution": [
-      "f3",
-      "e6",
-      "c7"
-    ]
-  },
-  {
-    "id": "hex-7-w2-84e43d",
-    "game_def_id": "hex-7",
-    "title": "Red (top – bottom) to move: win in 2",
-    "impulse_seat": 1,
-    "win_in": 2,
-    "plies": 3,
-    "state": {
-      "v": 2,
-      "cells": {
-        "a1": [
+        ],
+        "g8": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "a2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "a4": [
+        "g9": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "a5": [
+        "h1": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "a6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "a7": [
+        "h2": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b1": [
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h5": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b2": [
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h7": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b3": [
+        "h8": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "b5": [
+        "h9": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b6": [
+        "i1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i3": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "b7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c4": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c5": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "c7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "d1": [
+        "i4": [
           {
             "piece": "stone",
             "color": "red"
           }
         ],
-        "d2": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d4": [
+        "i5": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "d5": [
+        "i6": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "d6": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d7": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e2": [
+        "i7": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "e3": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "e5": [
+        "i8": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "e6": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "e7": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f1": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "f3": [
+        "i9": [
           {
             "piece": "stone",
             "color": "red"
-          }
-        ],
-        "f4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "f5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g1": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g2": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g3": [
-          {
-            "piece": "stone",
-            "color": "blue"
-          }
-        ],
-        "g4": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g5": [
-          {
-            "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "g7": [
-          {
-            "piece": "stone",
-            "color": "blue"
           }
         ]
       },
-      "ply": 46
+      "ply": 80
     },
     "first_moves": [
       "f7"
     ],
     "solution": [
-      "f7",
-      "f6",
-      "g6"
+      "f7"
     ]
   },
   {
-    "id": "hex-7-w2-9d864d",
-    "game_def_id": "hex-7",
+    "id": "hex-9-w1-40712d",
+    "game_def_id": "hex-9",
+    "title": "Red (top – bottom) to move: win at once",
+    "impulse_seat": 1,
+    "win_in": 1,
+    "plies": 1,
+    "state": {
+      "v": 2,
+      "cells": {
+        "a1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ]
+      },
+      "ply": 80
+    },
+    "first_moves": [
+      "i7"
+    ],
+    "solution": [
+      "i7"
+    ]
+  },
+  {
+    "id": "hex-9-w1-473cc1",
+    "game_def_id": "hex-9",
+    "title": "Red (top – bottom) to move: win at once",
+    "impulse_seat": 1,
+    "win_in": 1,
+    "plies": 1,
+    "state": {
+      "v": 2,
+      "cells": {
+        "a1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ]
+      },
+      "ply": 80
+    },
+    "first_moves": [
+      "g5"
+    ],
+    "solution": [
+      "g5"
+    ]
+  },
+  {
+    "id": "hex-9-w2-5d278c",
+    "game_def_id": "hex-9",
+    "title": "Red (top – bottom) to move: win in 2",
+    "impulse_seat": 1,
+    "win_in": 2,
+    "plies": 3,
+    "state": {
+      "v": 2,
+      "cells": {
+        "a1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ]
+      },
+      "ply": 74
+    },
+    "first_moves": [
+      "g5"
+    ],
+    "solution": [
+      "g5",
+      "i1",
+      "b9"
+    ]
+  },
+  {
+    "id": "hex-9-w2-b571ab",
+    "game_def_id": "hex-9",
+    "title": "Red (top – bottom) to move: win in 2",
+    "impulse_seat": 1,
+    "win_in": 2,
+    "plies": 3,
+    "state": {
+      "v": 2,
+      "cells": {
+        "a1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "a9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "b8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "d9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e6": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "e8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i3": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i9": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ]
+      },
+      "ply": 76
+    },
+    "first_moves": [
+      "c6"
+    ],
+    "solution": [
+      "c6",
+      "b5",
+      "f8"
+    ]
+  },
+  {
+    "id": "hex-9-w2-fa8cb8",
+    "game_def_id": "hex-9",
     "title": "Blue (left – right) to move: win in 2",
     "impulse_seat": 2,
     "win_in": 2,
@@ -5432,37 +6356,49 @@
         "a4": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "a5": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "a6": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "a7": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
+          }
+        ],
+        "a8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "a9": [
+          {
+            "piece": "stone",
+            "color": "blue"
           }
         ],
         "b1": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "b2": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "b4": [
@@ -5474,13 +6410,13 @@
         "b5": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "b6": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "b7": [
@@ -5489,16 +6425,28 @@
             "color": "red"
           }
         ],
-        "c1": [
+        "b8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "b9": [
           {
             "piece": "stone",
             "color": "blue"
           }
         ],
-        "c2": [
+        "c1": [
           {
             "piece": "stone",
             "color": "red"
+          }
+        ],
+        "c2": [
+          {
+            "piece": "stone",
+            "color": "blue"
           }
         ],
         "c3": [
@@ -5516,7 +6464,7 @@
         "c5": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "c6": [
@@ -5528,37 +6476,49 @@
         "c7": [
           {
             "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "c8": [
+          {
+            "piece": "stone",
             "color": "red"
           }
         ],
-        "d1": [
+        "c9": [
           {
             "piece": "stone",
             "color": "blue"
+          }
+        ],
+        "d2": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "d3": [
+          {
+            "piece": "stone",
+            "color": "red"
           }
         ],
         "d4": [
           {
             "piece": "stone",
-            "color": "red"
-          }
-        ],
-        "d5": [
-          {
-            "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "d6": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "d7": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "e1": [
@@ -5576,7 +6536,7 @@
         "e3": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "e4": [
@@ -5588,13 +6548,13 @@
         "e5": [
           {
             "piece": "stone",
-            "color": "red"
+            "color": "blue"
           }
         ],
         "e6": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "e7": [
@@ -5603,10 +6563,22 @@
             "color": "blue"
           }
         ],
-        "f1": [
+        "e8": [
           {
             "piece": "stone",
             "color": "blue"
+          }
+        ],
+        "e9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "f1": [
+          {
+            "piece": "stone",
+            "color": "red"
           }
         ],
         "f2": [
@@ -5630,7 +6602,7 @@
         "f5": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "f6": [
@@ -5645,7 +6617,25 @@
             "color": "blue"
           }
         ],
+        "f8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "f9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
         "g1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "g2": [
           {
             "piece": "stone",
             "color": "red"
@@ -5660,7 +6650,7 @@
         "g4": [
           {
             "piece": "stone",
-            "color": "blue"
+            "color": "red"
           }
         ],
         "g5": [
@@ -5678,19 +6668,133 @@
         "g7": [
           {
             "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "g9": [
+          {
+            "piece": "stone",
             "color": "red"
+          }
+        ],
+        "h1": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h4": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "h5": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h7": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h8": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "h9": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i1": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i2": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i3": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i5": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i6": [
+          {
+            "piece": "stone",
+            "color": "red"
+          }
+        ],
+        "i7": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i8": [
+          {
+            "piece": "stone",
+            "color": "blue"
+          }
+        ],
+        "i9": [
+          {
+            "piece": "stone",
+            "color": "blue"
           }
         ]
       },
-      "ply": 45
+      "ply": 75
     },
     "first_moves": [
-      "b3"
+      "i4"
     ],
     "solution": [
-      "b3",
-      "d2",
-      "d3"
+      "i4",
+      "d1",
+      "d8"
     ]
   },
   {

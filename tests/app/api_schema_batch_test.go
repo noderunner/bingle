@@ -84,9 +84,9 @@ func TestAPISchema_ASpecTheDecoderAcceptsFitsTheSchema(t *testing.T) {
 	schema := apiSchema(t)
 	for name, spec := range map[string]string{
 		"full":      `{"base":"cthulhu-wars-5p","options":["hp"],"players":[{"faction":"gc","bot":"mcts","mcts_iterations":50,"tuning":{"a":1.5}},{"bot":"random"}],"games":9,"seed":3,"rotate":true,"max_plies":100,"event_games":2,"workers":2,"limits":{"games":20000,"minutes":30}}`,
-		"minimal":   `{"base":"hex-7","players":[{"bot":"random"},{"bot":"random"}],"games":1}`,
-		"with name": `{"name":"a run","base":"hex-7","players":[{"bot":"random"},{"bot":"random"}],"games":1}`,
-		"old":       `{"base":"hex-7","players":[{"bot":"random"},{"bot":"random"}],"games":1,"high_priests":true}`,
+		"minimal":   `{"base":"hex-9","players":[{"bot":"random"},{"bot":"random"}],"games":1}`,
+		"with name": `{"name":"a run","base":"hex-9","players":[{"bot":"random"},{"bot":"random"}],"games":1}`,
+		"old":       `{"base":"hex-9","players":[{"bot":"random"},{"bot":"random"}],"games":1,"high_priests":true}`,
 	} {
 		var decoded batch.Spec
 		if err := json.Unmarshal([]byte(spec), &decoded); err != nil {
@@ -108,7 +108,7 @@ func TestAPISchema_ASpecTheDecoderAcceptsFitsTheSchema(t *testing.T) {
 	}
 	// A spec without what Validate cannot do without does not fit a request.
 	var bad any
-	_ = json.Unmarshal([]byte(`{"base":"hex-7"}`), &bad)
+	_ = json.Unmarshal([]byte(`{"base":"hex-9"}`), &bad)
 	if problems := checkSchema(schema, map[string]any{"$ref": "#/$defs/StartBatchRequest"}, bad, ""); len(problems) == 0 {
 		t.Error("a request with no players or games fits the schema")
 	}
@@ -151,7 +151,7 @@ func TestAPISchema_DescribesTheBatchRoutes(t *testing.T) {
 	schema := apiSchema(t)
 	ana := nativeMember(t, a, base, "ana", schema)
 
-	spec := map[string]any{"name": "Hex", "base": "hex-7", "games": 3, "workers": 1, "seed": 1, "event_games": 1,
+	spec := map[string]any{"name": "Hex", "base": "hex-9", "games": 3, "workers": 1, "seed": 1, "event_games": 1,
 		"players": []map[string]any{{"bot": "random"}, {"bot": "random"}}}
 	started := ana.do("POST /api/batches", "/api/batches", spec, 201)
 	id, _ := started["id"].(float64)

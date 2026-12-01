@@ -2,6 +2,12 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.177.0 - 2026-11-30
+
+### Bingle Core 0.177.0
+- Hex 7×7 wird nicht mehr für neue Partien angeboten; begonnene Partien werden zu Ende gespielt
+- Die Hex-Rätsel sind jetzt auf dem 9×9-Brett
+
 ## 0.176.0 - 2026-11-30
 
 ### Bingle Core 0.176.0
