@@ -558,7 +558,8 @@ where it has it, and where it has not, `#board` scrolls both ways. It opens on t
 and stays where the player left it when the page is redrawn. The coordinates are as large as every
 board's (13 units of the picture) and grow where that would draw them under 9 px, to 28 units at
 most. Pictures of a board (the list, the setup page, the tour) are always fitted whole, and a free
-board is fitted to its tiles.
+board is fitted to its tiles. See
+[ADR 0176](decisions/0176-a-hex-board-stops-shrinking-at-a-tappable-cell.md).
 
 ### Playing several seats
 
