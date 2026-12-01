@@ -1,7 +1,9 @@
 # 0109. Scheduled games, and agreeing on a time
 
 Status: accepted (2026-11-05). Since [ADR 0139](0139-a-welcome-tour.md), offering several times for the players
-to choose from is called a **muster**.
+to choose from is called a **muster**. Since [ADR 0175](0175-a-muster-counts-everybody-at-its-table.md), a muster
+also counts everybody holding a seat at its table (a guest who came with the seat code), and somebody who sits down
+after a time was agreed opens the vote again.
 
 ## Context
 

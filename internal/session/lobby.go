@@ -237,6 +237,9 @@ func (m *Manager) LeaveSeat(ctx context.Context, roomCode, name string) (StateSn
 	if err := m.store.RemovePlayer(ctx, game.ID, me.Seat); err != nil {
 		return StateSnapshot{}, err
 	}
+	if err := m.seatLeftInMuster(ctx, game, me.PrincipalID); err != nil {
+		return StateSnapshot{}, err
+	}
 	m.seatVacated(roomCode, me.Seat)
 	m.publishState(ctx, roomCode, "leave")
 	return m.readState(ctx, roomCode, nil)
@@ -258,16 +261,19 @@ func (m *Manager) RemoveSeat(ctx context.Context, roomCode, by string, seat int)
 	if seat == me.Seat {
 		return StateSnapshot{}, fmt.Errorf("session: leave your own seat with leave, not remove")
 	}
-	found := false
-	for _, p := range players {
+	var removed *store.Player
+	for i, p := range players {
 		if p.Seat == seat {
-			found = true
+			removed = &players[i]
 		}
 	}
-	if !found {
+	if removed == nil {
 		return StateSnapshot{}, store.ErrNotFound
 	}
 	if err := m.store.RemovePlayer(ctx, game.ID, seat); err != nil {
+		return StateSnapshot{}, err
+	}
+	if err := m.seatLeftInMuster(ctx, game, removed.PrincipalID); err != nil {
 		return StateSnapshot{}, err
 	}
 	m.seatVacated(roomCode, seat)

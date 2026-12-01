@@ -93,7 +93,13 @@ function scheduleBox(ctx) {
 			h(
 				"p",
 				{ class: "small muted", id: "schedule-people" },
-				sc.people.map((p) => ((sc.status === "polling" || sc.status === "no_agreement") && p.answered ? t("lobby.answered", { handle: "@" + p.handle }) : t("lobby.person", { handle: "@" + p.handle, state: said[p.status] ? t(said[p.status]) : p.status }))).join(" · ")
+				sc.people
+					.map((p) => {
+						// Somebody counted for holding a seat (a guest with the seat code) is named as they sit (ADR 0175).
+						const who = p.seated ? p.name : "@" + p.handle;
+						return (sc.status === "polling" || sc.status === "no_agreement") && p.answered ? t("lobby.answered", { handle: who }) : t("lobby.person", { handle: who, state: said[p.status] ? t(said[p.status]) : p.status });
+					})
+					.join(" · ")
 			)
 		);
 	}

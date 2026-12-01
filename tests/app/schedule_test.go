@@ -20,6 +20,8 @@ type scheduleView struct {
 	CanVote  bool   `json:"can_vote"`
 	People   []struct {
 		Handle   string `json:"handle"`
+		Name     string `json:"name"`
+		Seated   bool   `json:"seated"`
 		Status   string `json:"status"`
 		Answered bool   `json:"answered"`
 	} `json:"people"`

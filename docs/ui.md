@@ -375,6 +375,8 @@ In every chat a player's handle is a badge (`.handle-badge[data-handle]`). To a 
 With *Real-Time Game* ticked, a signed-in player's setup has *When to Play* (`#schedule-field`, `input[name="schedule-mode"]`: `now`, `time`, `windows`, the last called a **muster**: several times offered, for the players to choose from), with a time
 (`#schedule-at`) or times (`.schedule-slot`, `#schedule-add-slot`), and who to invite (`.schedule-friend`, `#schedule-handles`). The lobby then has `#lobby-schedule`: when it is
 (`#schedule-when`, `#schedule-ics`), or the times to answer (`#schedule-slot-list input[data-slot]`, `#schedule-decide`, `#schedule-new`), and `#schedule-cancel`. ([ADR 0109](decisions/0109-scheduled-games.md))
+Whoever holds a seat answers the times too, a guest who came with the seat code included, and `#schedule-people` names them as they sit
+([ADR 0175](decisions/0175-a-muster-counts-everybody-at-its-table.md)).
 
 The person icon (`#open-profile`) opens **`#profile-dialog`**, a floating window
 rather than a page: *My Name* (`#profile-window-name`, saved as you leave the field; a guest who has not chosen one

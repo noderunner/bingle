@@ -171,6 +171,10 @@ func (m *Manager) JoinGameAt(ctx context.Context, roomCode, name string, role Ro
 	if err := m.mayActFor(ctx, &player); err != nil {
 		return JoinResult{}, err
 	}
+	// In a muster's game, somebody new at the table is counted (ADR 0175).
+	if err := m.seatTakenInMuster(ctx, game, player.PrincipalID); err != nil {
+		return JoinResult{}, err
+	}
 
 	m.publishState(ctx, roomCode, "join")
 	// A bot that moves first gets to play now that the game is active.

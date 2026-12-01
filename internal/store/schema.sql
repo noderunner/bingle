@@ -667,6 +667,19 @@ CREATE TABLE IF NOT EXISTS slot_votes (
     account_id INTEGER NOT NULL REFERENCES accounts(id),
     PRIMARY KEY (slot_id, account_id)
 );
+-- Who else can make a time: somebody holding a seat with no invitation, a guest above all, by
+-- principal (ADR 0175).
+CREATE TABLE IF NOT EXISTS slot_principal_votes (
+    slot_id      INTEGER NOT NULL REFERENCES game_slots(id),
+    principal_id TEXT NOT NULL,
+    PRIMARY KEY (slot_id, principal_id)
+);
+-- The seat holders a game's creator stopped waiting for (Schedule with those who've answered).
+CREATE TABLE IF NOT EXISTS schedule_dropped_seats (
+    game_id      INTEGER NOT NULL REFERENCES games(id),
+    principal_id TEXT NOT NULL,
+    PRIMARY KEY (game_id, principal_id)
+);
 
 -- The tutorials an account has finished (ADR 0123), as "family/id", for the marks on the lists.
 CREATE TABLE IF NOT EXISTS tutorials_done (
