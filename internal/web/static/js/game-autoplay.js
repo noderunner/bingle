@@ -1,7 +1,5 @@
-// The Auto-Play Timeout: a person's option, in the options window. When it is
-// their turn to act and they have not for the time they chose, a tactical bot
-// plays the turn for them. The moves are marked "auto-play" in the Moves and
-// History tabs.
+// The Auto-Play Timeout: a person's option to have a tactical bot play their turn
+// when they have not acted for the time they chose.
 
 import { h, toast } from "./util.js";
 import { ApiError } from "./api.js";
@@ -33,7 +31,6 @@ const AUTOPLAY_DEFAULT = 24 * 60 * 60;
 const AUTOPLAY_MIN = 60;
 const AUTOPLAY_MAX = 365 * 24 * 60 * 60;
 
-/** Seconds as {days, hours, minutes}. */
 function splitTimeout(secs) {
 	const s = Math.max(0, Math.round(secs));
 	return { days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60) };
@@ -48,7 +45,7 @@ function timeoutText(secs) {
 	return parts.length ? joinList(parts) : tr("autoplay.no_time");
 }
 
-/** Loads this player's Auto-Play Timeout (people only: bots and spectators have none). */
+/** People only: bots and spectators have none. */
 export async function loadAutoPlay() {
 	// In a rated game every move is the player's own.
 	if (!S.me.seat || !S.me.name || S.mine.length > 1 || !S.game || S.game.status === "waiting" || S.game.rated || S.game.tournament) {
@@ -102,7 +99,7 @@ function showAutoPlayHelp() {
 	]);
 }
 
-/** The Auto-Play Timeout section of the options window, built once and updated in place. */
+/** Built once and updated in place. */
 export function updateAutoPlay() {
 	const optionsWin = optionsWindow();
 	if (!optionsWin) return;
@@ -193,7 +190,6 @@ function buildAutoPlay(host) {
 	host.append(head, row, h("p", { class: "dock-state small", id: "autoplay-state", "aria-live": "polite" }));
 }
 
-/** Saves the Auto-Play Timeout; the page shows the choice at once. */
 function saveAutoPlay(patch) {
 	if (!S.autoPlayTimeout) return Promise.resolve();
 	const mine = run;
@@ -205,7 +201,7 @@ function saveAutoPlay(patch) {
 		try {
 			const res = await api.setAutoplay(code, S.me.name, patch);
 			mine.epoch++;
-			// Another save is already on the page: its answer decides.
+			// With another save in flight, its answer decides.
 			if (mine.saves === 1) S.autoPlayTimeout = res;
 		} catch (err) {
 			mine.epoch++;

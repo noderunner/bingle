@@ -13,24 +13,19 @@ export const PACES = {
 	slow: [1500, 500],
 };
 
-/** The longest a catch-up lasts, from the first move that waits until none does. */
 export const CAP_MS = 5000;
 /** The same in a timed or real-time game, whose clock does not wait. */
 export const TIMED_CAP_MS = 3000;
 /** A share of the cap shorter than this shows the rest at once. */
 export const LEAST_SHARE_MS = 100;
 
-/** The browser's own clock. */
 export const realClock = {
 	now: () => performance.now(),
 	after: (ms, fn) => setTimeout(fn, ms),
 	cancel: (id) => clearTimeout(id),
 };
 
-/**
- * A clock that moves only when told, for tests: advance(ms) runs, in order, what
- * falls due.
- */
+/** For tests: advance(ms) runs, in order, what falls due. */
 export function handClock() {
 	let t = 0;
 	let next = 1;
@@ -61,8 +56,6 @@ export function handClock() {
 }
 
 /**
- * The queue between what arrives and what is shown.
- *
  *   clock      {now, after, cancel}
  *   show(group, {last, current})  shows a group of items, in order; `last` when nothing
  *              waits behind it, and current() false once the queue was emptied without it
@@ -129,7 +122,7 @@ export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 		return chain;
 	}
 
-	/** Shows everything waiting, now. Resolves once it is shown. */
+	/** Resolves once everything waiting is shown. */
 	function flush() {
 		stopTimer();
 		while (items.length) showGroup(take());
@@ -138,7 +131,7 @@ export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 	}
 
 	return {
-		/** An item arrives; `now` shows it at once, with all that waits ahead of it. */
+		/** `now` shows the item at once, with all that waits ahead of it. */
 		push(item, { now = false } = {}) {
 			items.push(item);
 			if (now || !gaps()) return flush();
@@ -154,7 +147,7 @@ export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 			start = null;
 			epoch++;
 		},
-		/** Drops the items keep() says no to (what a load already shows), and gives those kept. */
+		/** Drops the items keep() refuses (what a load already shows) and returns them kept. */
 		drop(keep) {
 			const kept = items.filter(keep);
 			items.length = 0;
@@ -162,7 +155,6 @@ export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 			return kept;
 		},
 		waiting: () => items.length,
-		/** Resolves once every show begun has ended. */
 		settled: () => chain,
 	};
 }

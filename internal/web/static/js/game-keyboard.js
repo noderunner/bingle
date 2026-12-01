@@ -1,6 +1,3 @@
-// The keys of the game page: Enter submits the pending move, Escape and
-// Backspace take it back, the arrows, Home and End walk the history.
-
 import { S, inAnalysis, activeBuilder } from "./game-state.js";
 import { exitAnalysis } from "./game-analysis.js";
 

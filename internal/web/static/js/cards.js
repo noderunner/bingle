@@ -1,29 +1,19 @@
-// Card games: how the cards of a game are drawn. The game definition's "cards"
-// section (suits, card types, zones) arrives with the game info; the position's
-// view lists the zones with the cards the viewer may see. This module turns
-// that into a table: your own hand (a fan of faces), piles with a count, rows
-// and splayed stacks of public cards, with a flip when a card is turned over
-// and a slide when one is dealt or played. It knows nothing about any game's
-// rules: a card is clickable when the game says it can be chosen.
+// Card games: the table drawn from the definition's "cards" section and the
+// position's view, which lists the zones with the cards the viewer may see. It knows
+// nothing about any game's rules: a card is clickable when the game says it can be
+// chosen. It also draws a "grid" of lines of boxes, for games that settle the terms
+// of a round by crossing boxes off.
 //
-// The other players' hands are not drawn: the game page lists every player with
-// the number of cards held. Your own hand shows a card twice as large while the
-// pointer is over it (or it has the focus), and can be rearranged by dragging a
-// card along it, for any game whose hand is private to its owner (a zone with
-// the visibility "owner"). The server deals a hand by suit and value; the order
-// a player drags it into is this browser's own.
-//
-// It also draws a board of choices (a "grid" of lines of boxes) for games that
-// settle the terms of a round by crossing boxes off. A box is a picture when
-// the game's page script draws one (info.page.choiceIcon), else its words; a
-// box that has been crossed off shows the player who crossed it.
+// Other players' hands are not drawn: the game page lists each with its number of
+// cards. In a hand private to its owner (visibility "owner"), a card under the
+// pointer or focus shows twice as large, and the player can drag the cards into an
+// order of their own, which only this browser keeps.
 
 import { h, store, gameDrawn } from "./util.js";
 import { cardFaceSvg, isClassicSuit } from "./card-art.js";
 import { backSvg, currentCardSet, setFace, setSuitName } from "./card-sets.js";
 import { t as tr } from "./i18n.js";
 
-/** The type id of a card instance ("blue-1#2" → "blue-1"). */
 export function typeId(id) {
 	const i = String(id).indexOf("#");
 	return i < 0 ? id : id.slice(0, i);
@@ -47,10 +37,9 @@ function setWords(box, info) {
 }
 
 /**
- * The face of a card. The four classic suits are drawn as pictures (the rank in
- * two corners, the pips of its value); any other deck gets the rank and pip in
- * two corners, the pip large in the middle and its text below. A game set up
- * with a set of cards draws its cards from that set (card-sets.js).
+ * The classic suits are drawn as pictures; any other deck gets rank and pip in two
+ * corners, the pip in the middle and its text. A game set up with a set of cards
+ * draws from it (card-sets.js).
  */
 export function cardFace(info, id, extra = {}) {
 	const t = typeOf(info, id);
@@ -80,7 +69,6 @@ export function cardFace(info, id, extra = {}) {
 	);
 }
 
-/** The back of a card. */
 export function cardBack(info, extra = {}) {
 	const set = currentCardSet(info);
 	if (set) return h("span", { class: "pcard back themed" + (extra.class ? " " + extra.class : ""), "data-set": set.id, "aria-label": tr("cards.face_down") }, backSvg(set));
@@ -96,7 +84,7 @@ export function cardBack(info, extra = {}) {
 
 let zoomed = null;
 
-/** Takes the enlarged card away (the game page does it whenever it redraws). */
+/** The game page calls this whenever it redraws. */
 export function hideCardZoom() {
 	if (zoomed) {
 		zoomed.remove();
@@ -128,13 +116,12 @@ function showCardZoom(card) {
 	zoomed = z;
 }
 
-/** While a card is being dragged, nothing it passes over is enlarged. */
+/** While a card is dragged, nothing it passes over is enlarged. */
 export function holdCardZoom(on) {
 	reordering = on;
 	if (on) hideCardZoom();
 }
 
-/** Makes the faces of a zone show large while the pointer or the focus is on one. */
 export function enableZoom(zone) {
 	const faceOf = (el) => (el && el.closest ? el.closest(".pcard.face") : null);
 	zone.addEventListener("pointerover", (ev) => {
@@ -158,7 +145,6 @@ export function enableZoom(zone) {
 
 const ORDER_KEY = "bingle.handOrder";
 
-/** The key a zone's order is remembered under: the game, the zone and the seat. */
 function orderKey(ctx, zv) {
 	return ctx.room ? `${ctx.room}:${zv.id}:${zv.owner}` : "";
 }
@@ -184,10 +170,8 @@ function saveOrder(key, ids) {
 }
 
 /**
- * The cards of a hand in the order the player holds them: the one they last
- * dragged them into, and after it every card that order does not know — a card
- * just dealt or drawn — as the server sent it (by suit and value). A fresh deal
- * knows none of them, so it comes out sorted.
+ * The order the player last dragged the cards into, then any it does not know (just
+ * dealt or drawn) as the server sent them, so a fresh deal comes out sorted.
  */
 function inHandOrder(key, cards) {
 	const want = key ? savedOrder(key) : [];
@@ -199,16 +183,11 @@ function inHandOrder(key, cards) {
 	return [...known, ...fresh];
 }
 
-// True while a card is being dragged: the enlarged card stays away.
 let reordering = false;
 
 /**
- * Lets the player rearrange their own hand: press a card and drag it along the
- * hand to where it should go, and the cards keep that order (in this browser,
- * for this game) until a deal brings cards the order does not know. The cards
- * the dragged one would land in front of make room for it while it is held.
- * Alt+← and Alt+→ move the card that has the focus, for playing without a
- * pointer.
+ * The order lasts, in this browser for this game, until a deal brings cards it does
+ * not know. Alt+← and Alt+→ move the focused card, for playing without a pointer.
  */
 function enableReorder(zone, key) {
 	if (!key) return;
@@ -318,7 +297,7 @@ function zoneDef(info, id) {
 	return ((info.cards && info.cards.zones) || []).find((z) => z.id === id) || {};
 }
 
-/** The caption under a card: the player's picture when the page can draw one (ctx.seatIconByLabel), else the words. */
+/** The player's picture when the page can draw one (ctx.seatIconByLabel), else the words. */
 function captionNode(ctx, text) {
 	const star = /\s★$/.test(text);
 	const name = text.replace(/\s★$/, "");
@@ -328,9 +307,8 @@ function captionNode(ctx, text) {
 }
 
 /**
- * Draws one zone. cards are {id?, up?, caption?}: an empty id is a card the
- * viewer cannot see (drawn as a back). ctx.playable(typeId) says whether a card
- * can be chosen, ctx.onCard(typeId) chooses it.
+ * cards are {id?, up?, caption?}: an empty id is a card the viewer cannot see.
+ * ctx.playable(typeId) says whether a card can be chosen, ctx.onCard(typeId) chooses it.
  */
 function drawZone(info, zv, ctx, next) {
 	const def = zoneDef(info, zv.id);
@@ -392,8 +370,6 @@ function drawZone(info, zv, ctx, next) {
 }
 
 /**
- * The card table: what the players share (the trick, the piles) and the
- * viewer's own zones (their hand).
  *   ctx.info, ctx.view ({table: [...]}), ctx.seats [{seat,label,color}], ctx.me,
  *   ctx.impulseSeat, ctx.playable, ctx.onCard, ctx.prev (Map),
  *   ctx.seatIconByLabel(label, px) (the picture of the player a caption names),
@@ -442,22 +418,15 @@ export function cardTable(ctx) {
 	return { node, state: next };
 }
 
-/**
- * The picture of a box or a line of a board of choices, as the game's page
- * script draws it (info.page.choiceIcon, ADR 0124); null without one, and the
- * board shows the words instead.
- */
+/** Null without a page script that draws it (info.page.choiceIcon, ADR 0124); the board then shows the words. */
 export function choiceIcon(desc, ctx, size) {
 	const draw = ctx.info && ctx.info.page && ctx.info.page.choiceIcon;
 	return draw && desc ? gameDrawn(draw(desc, ctx, size)) : null;
 }
 
 /**
- * A board of choices: lines of boxes, each open, crossed off (by a seat),
- * covered, or the one left open (chosen). A box is clickable when the game
- * offers the action `cross-<line>-<box>`. A box and the head of a line are
- * pictures (their words are the tooltip); a box crossed off shows the picture of
- * the player who crossed it in place of its own.
+ * Each box is open, crossed off (by a seat), covered, or the one left open (chosen),
+ * and clickable when the game offers `cross-<line>-<box>`.
  *   ctx.actions (Set), ctx.onAction(id), ctx.seats, ctx.info
  */
 export function choiceGrid(grid, ctx) {

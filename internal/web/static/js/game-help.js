@@ -1,6 +1,3 @@
-// The "?" button and the modal behind it, which the options window's sections
-// share (the reactions dock, the Auto-Play Timeout).
-
 import { h } from "./util.js";
 import { t as tr, lang } from "./i18n.js";
 
@@ -8,7 +5,7 @@ export function joinList(items) {
 	return new Intl.ListFormat(lang).format(items);
 }
 
-/** A round "?" button that opens a modal (open: the function that shows it). */
+/** `open` shows the modal. */
 export function helpButton(id, label, open) {
 	const btn = h("button", { type: "button", class: "help-button", id, "aria-label": label, title: label, "aria-haspopup": "dialog" }, "?");
 	btn.addEventListener("click", (ev) => {
@@ -19,7 +16,7 @@ export function helpButton(id, label, open) {
 	return btn;
 }
 
-/** A modal: a title, then blocks — strings are paragraphs, arrays are lists. */
+/** In `blocks`, strings are paragraphs and arrays are lists. */
 export function helpModal(id, title, blocks) {
 	const old = document.getElementById(id);
 	if (old) old.remove();

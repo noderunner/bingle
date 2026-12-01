@@ -1,19 +1,13 @@
-// The reactions dock of the options window and the page's reaction settings
-// behind it (ADRs 0027, 0033 and 0052).
+// Reaction settings (ADRs 0027, 0033 and 0052). A reaction is an ability used on
+// another player's turn, and asking its owner holds the table up. So "no" is
+// answered for the player by default, they choose when to be asked instead, and
+// they must be able to change that at any time, above all while others are acting.
 //
-// Reactions are abilities used on another
-// player's turn: each time one is available the game asks its owner, which
-// holds the table up. So the answer "no" is given for the player by default,
-// and the player chooses the occasions on which they want to be asked instead
-// — when they are targeted, after any other player's action, or after chosen
-// players' actions — and must be able to change that at any time, above all
-// while other players are acting and the game flies by.
-//
-// The page is rebuilt on every move, which would swallow a click that
-// straddles one. So the control lives in the options window, outside the
-// rebuilt area, is built once and only updated in place, and what the player
-// chose is shown at once, before the server has answered. Until it has, a
-// refresh of the settings cannot know of the choice, so its answer is set aside.
+// The page is rebuilt on every move, which would swallow a click that straddles
+// one. So the control lives in the options window, outside the rebuilt area, is
+// built once and only updated in place, and what the player chose is shown at once,
+// before the server has answered. Until it has, a refresh of the settings cannot
+// know of the choice, so its answer is set aside.
 
 import { h, toast } from "./util.js";
 import { ApiError } from "./api.js";
@@ -42,7 +36,6 @@ export function initReactions(deps) {
 	({ optionsWindow, keyOf, refreshGame, render, seatLabel } = deps);
 }
 
-/** The reactions of this player's faction and when they want to be asked. */
 export async function loadReactions() {
 	// (Playing several seats oneself, there is nobody to pass for: the question
 	// is simply asked of each seat in turn.)
@@ -78,20 +71,17 @@ export async function loadReactions() {
 	updateReactionDock();
 }
 
-/** "Black Goat" for an open seat, "Black Goat (Bex)" for a named one. */
 function otherLabel(o) {
 	const faction = o.label || tr("game.seat_n", { n: o.seat });
-	// A bot is named after its faction already.
+	// A bot may be named after its faction already.
 	return o.name && !o.name.startsWith(faction) ? `${faction} (${o.name})` : o.name || faction;
 }
 
-/** The choice in force for one reaction: its own, else the general one. */
 function choiceFor(r, id) {
 	const c = r.choices && r.choices[id];
 	return c || { targeted: !!r.targeted, ask_all: !!r.ask_all, ask_seats: r.ask_seats || [] };
 }
 
-/** What the current choice for one reaction means, in a sentence. */
 function askSentence(r, ability) {
 	const c = choiceFor(r, ability.id);
 	const picked = new Set(c.ask_seats || []);
@@ -106,7 +96,7 @@ function askSentence(r, ability) {
 	return s;
 }
 
-/** The explanation behind the "?" of "When I'm targeted": the game's own words, when its page script has them. */
+/** The game's own words, when its page script has them. */
 function showTargetedHelp() {
 	const words = page().reactionHelp
 		? page().reactionHelp()
@@ -118,11 +108,7 @@ function showTargetedHelp() {
 	helpModal("ask-targeted-dialog", tr("react.targeted"), words);
 }
 
-/**
- * Shows, hides or refreshes the reactions section of the options window for the
- * current game and settings. It is built once and updated in place: a click on
- * it is never lost to a redraw of the page.
- */
+/** Built once and updated in place, so that no click on it is lost to a redraw of the page. */
 export function updateReactionDock() {
 	const optionsWin = optionsWindow();
 	if (!optionsWin) return;
@@ -159,7 +145,6 @@ function buildReactionDock(host, r) {
 	for (const a of r.abilities) host.append(buildAbilityChoice(a, r));
 }
 
-/** The boxes for one reaction: when targeted, after any action, after chosen players' actions. */
 function buildAbilityChoice(a, r) {
 	const id = a.id;
 	const box = h("div", { class: "reaction-ability", "data-ability": id });
@@ -172,7 +157,6 @@ function buildAbilityChoice(a, r) {
 		)
 	);
 
-	// When an action is aimed at the player.
 	const targeted = h("input", { type: "checkbox", id: `ask-${id}-targeted` });
 	targeted.addEventListener("change", () => saveReactions({ targeted: targeted.checked }, id));
 	box.append(
@@ -184,7 +168,6 @@ function buildAbilityChoice(a, r) {
 		)
 	);
 
-	// After any other player's action.
 	const everyone = h("input", { type: "checkbox", id: `ask-${id}-all` });
 	everyone.addEventListener("change", () => saveReactions({ ask_all: everyone.checked }, id));
 	box.append(
@@ -195,7 +178,6 @@ function buildAbilityChoice(a, r) {
 		)
 	);
 
-	// Or only after some of the players.
 	const details = h("details", { class: "reactions", id: `reactions-${id}` });
 	details.append(h("summary", {}, tr("react.chosen")));
 	const list = h("div", { class: "auto-pass-list" });
@@ -246,10 +228,9 @@ function syncReactionDock(host, r) {
 }
 
 /**
- * The player's choice of when to be asked about one reaction (id). The page
- * shows it at once; the requests go to the server one after the other, so the
- * last click wins, and an answer to an older question never puts an older
- * choice back.
+ * The choice is shown at once; the requests go to the server one after the other, so
+ * the last click wins, and an answer to an older question never puts an older choice
+ * back.
  */
 function saveReactions(patch, id) {
 	if (!S.reactions) return Promise.resolve();
@@ -267,7 +248,7 @@ function saveReactions(patch, id) {
 		try {
 			const res = await api.setReactions(code, S.me.name, body);
 			mine.epoch++;
-			// Another click is already on the page: its answer decides.
+			// With another save in flight, its answer decides.
 			if (mine.saves === 1) S.reactions = res;
 		} catch (err) {
 			mine.epoch++;
@@ -295,10 +276,9 @@ function saveReactions(patch, id) {
 }
 
 /**
- * Under the question of a reaction: stop being asked — for the reasons that
- * made the game ask. It is the choice of the options window for that reaction,
- * made where the question is; the window now open is passed when nothing else
- * asks for it.
+ * Under the question of a reaction: stop being asked, for the reasons that made the
+ * game ask. It saves the same choice as the options window, and the open question is
+ * passed when nothing else asks for it.
  */
 export function askShortcuts(rx) {
 	const rxs = S.reactions;

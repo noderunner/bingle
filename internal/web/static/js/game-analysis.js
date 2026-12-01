@@ -1,8 +1,3 @@
-// Analysis: explore variations from any position without touching the game.
-// The server's simulate endpoint applies the variation and hands back the
-// legal moves of the resulting position, so analysis uses the same
-// click-by-click move builder as real play.
-
 import { h, rememberGame, lastName, toast } from "./util.js";
 import { MoveBuilder } from "./builder.js";
 import { navigate } from "./nav.js";
@@ -61,9 +56,8 @@ export function exitAnalysis() {
 	render();
 }
 
-// parseMoveText pulls move notation out of pasted text: it drops move
-// numbers ("12."), results (1-0, R-0, F-0, 1/2-1/2), {comments}, quoted PTN
-// headers ([Size "5"]) and trailing annotations (!, ?, ').
+// Drops move numbers ("12."), results (1-0, R-0, F-0, 1/2-1/2), {comments}, quoted
+// PTN headers ([Size "5"]) and trailing annotations (!, ?, ').
 function parseMoveText(text) {
 	const cleaned = String(text || "")
 		.replace(/\{[^}]*\}/g, " ")
@@ -82,8 +76,7 @@ function parseMoveText(text) {
 	return out;
 }
 
-// importMoves loads a pasted move list into the analysis board, keeping the
-// longest legal prefix when a move does not fit.
+// Keeps the longest legal prefix when a move does not fit.
 async function importMoves(text) {
 	const a = S.analysis;
 	if (!a) return { applied: 0, total: 0 };
@@ -162,9 +155,7 @@ export function showImport() {
 	if (area) area.focus();
 }
 
-// playFromHere starts a new game from the analysis position: against a bot
-// or a friend, from either seat. The new game remembers its start position,
-// so undo, history and export all begin there.
+// The new game remembers its start position, so undo, history and export all begin there.
 export async function playFromHere() {
 	const a = S.analysis;
 	if (!a || !a.sim || a.sim.game_ended) return;

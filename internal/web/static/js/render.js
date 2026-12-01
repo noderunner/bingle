@@ -1,7 +1,6 @@
-// SVG board renderer. It is deliberately game-agnostic: it draws whatever
-// board graph the server describes (grid or explicit), with pieces styled by
-// the shape/color hints in the game definition, stacks drawn as piles, and
-// overlays for the last move, the selection and legal targets.
+// The SVG board renderer. It is deliberately game-agnostic: it draws whatever board
+// graph the server describes, with pieces styled by the definition's shape and color
+// hints.
 
 import { h, s, clear } from "./util.js";
 import { frameDecor, stoneMarks, installThemes, currentTheme } from "./themes.js";
@@ -28,10 +27,8 @@ const HEX_COORD_LEAST_PX = 9;
 // can be asked to hit (WCAG 2.5.8). A board that does not fit at that size scrolls.
 const HEX_MIN_CELL_PX = 24;
 const NODE_MARGIN = 46;
-// The space between the frames of a game played on several boards side by side.
 const BOARD_GAP = 36;
 
-// Hive's tiles: a hexagon bearing the insect.
 const UNIT_GLYPHS = { pawn: "♟", knight: "♞", bishop: "♝", rook: "♜", queen: "♛", king: "♚" };
 
 // Shapes a game's page script adds (ADR 0124): name -> {body, detail?, dots?},
@@ -39,12 +36,10 @@ const UNIT_GLYPHS = { pawn: "♟", knight: "♞", bishop: "♝", rook: "♜", qu
 // size that returns the shape's elements centred on the origin.
 const extraShapes = new Map();
 
-/** Adds a game's own piece shapes, by name, for pieceShape to draw. */
 export function addPieceShapes(shapes) {
 	for (const [name, icon] of Object.entries(shapes)) extraShapes.set(name, icon);
 }
 
-/** The parts of a shape a game added, `size` units across. */
 function unitIconParts(shape, size) {
 	const icon = extraShapes.get(shape);
 	if (typeof icon === "function") return icon(size);
@@ -56,7 +51,6 @@ function unitIconParts(shape, size) {
 	return [g];
 }
 
-/** Visual body of one piece, centred on the origin, `size` units across. */
 export function pieceShape(shape, size) {
 	const S = size;
 	if (extraShapes.has(shape)) return unitIconParts(shape, size);
@@ -142,13 +136,13 @@ export function pieceShape(shape, size) {
 	}
 }
 
-/** The shape a piece's class names: the one a marked shape is drawn as (shape-hex, not shape-marked-1). */
+/** A marked shape takes the class of the one it is drawn as (shape-hex, not shape-marked-1). */
 function shapeWord(shape) {
 	const mark = markedShape(shape);
 	return mark ? mark.shape : shape;
 }
 
-/** A shape the look marks (look.js's markPiece): its outline in the edge paint, and the glyph printed on it. */
+/** For a shape the look marks (look.js's markPiece). */
 function markedParts(mark, size) {
 	const parts = pieceShape(mark.shape, size);
 	if (mark.edge) {
@@ -165,7 +159,7 @@ function markedParts(mark, size) {
 	return parts;
 }
 
-/** A standalone piece icon (for legends and hand panels), painted as paint.js says for the game in view or info. */
+/** Painted as paint.js says for `info`, or the game in view. */
 export function pieceIcon(shape, color, px = 28, info) {
 	const svg = s("svg", { viewBox: "-20 -20 40 40", width: px, height: px, "aria-hidden": "true" });
 	svg.append(s("g", { class: `piece ${colorClass(color, info)}` }, pieceShape(shape, 34)));
@@ -173,9 +167,8 @@ export function pieceIcon(shape, color, px = 28, info) {
 }
 
 /**
- * The columns of each board of a grid, as drawn (flipped or not), left to right: [[lo, hi], …].
- * One board of every column unless the API lists several boards (Alice chess) whose columns
- * are bands side by side.
+ * Each board's columns as drawn, left to right: [[lo, hi], …]. One board of every
+ * column, unless the API lists several (Alice chess) as bands side by side.
  */
 function boardColumns(b, flipped) {
 	const whole = [[0, b.width - 1]];
@@ -198,10 +191,7 @@ function boardColumns(b, flipped) {
 	return bands[bands.length - 1][1] === b.width - 1 ? bands : whole;
 }
 
-/**
- * Layout of the board in SVG user units.
- * Returns {width, height, place(pos) -> {x, y}, kind, cols, rows, labelFor}.
- */
+/** Returns {width, height, place(pos) -> {x, y}, kind, cols, rows, labelFor} in SVG user units. */
 function layout(info, flipped) {
 	const b = info.board;
 	if (b.kind === "grid") {
@@ -229,7 +219,6 @@ function layout(info, flipped) {
 		};
 		return { kind: "grid", width: at - BOARD_GAP, height: H * CELL + 2 * margin, W, H, margin, place, frames, colX };
 	}
-	// Explicit graph: scale the declared coordinates.
 	const xs = b.positions.map((p) => p.x);
 	const ys = b.positions.map((p) => p.y);
 	const minX = Math.min(...xs);
@@ -255,17 +244,15 @@ function layout(info, flipped) {
 	};
 }
 
-/** Whether a stack is one piece held in another (the look's `holds`) rather than a pile. */
-/** Whether the look draws a stack as its top piece with its height on it (board.stacks: count). */
 function countedStacks(info) {
 	return !!(info && info.board && info.board.stacks === "count");
 }
 
-/** The height of a counted stack, printed on its top piece. */
 function stackCount(x, y, n, pieceSize) {
 	return s("text", { class: "stack-count", x, y: y + pieceSize * 0.02, "font-size": pieceSize * 0.5 }, String(n));
 }
 
+/** Whether the look draws a stack as one piece held in another (`holds`) rather than a pile. */
 export function isNested(info, stack) {
 	if (!stack || stack.length !== 2) return false;
 	const under = info.pieces.find((p) => p.type === stack[0].piece);
@@ -284,8 +271,6 @@ function describeStack(info, stack) {
 }
 
 /**
- * Draws the board into host.
- *
  * view: {
  *   cells:      {positionId: [{piece, color}, ...]}  (bottom first)
  *   flipped:    boolean
@@ -306,14 +291,13 @@ export function renderBoard(host, info, view, handlers = {}) {
 	const active = document.activeElement;
 	const focusCell = view.navigable && active && host.contains(active) && active.closest ? active.closest(".cell") : null;
 	const focusedId = focusCell ? focusCell.getAttribute("data-position") : null;
-	// What the look draws off the board (its hidden regions and its supply) is not on it at all.
+	// What the look draws off the board (hidden regions, the supply) is not on it at all.
 	const off = offBoard(info);
 	if (off.size) info = { ...info, board: { ...info.board, positions: info.board.positions.filter((p) => !off.has(p.id)) } };
 	const svg = drawBoard(host, info, view, handlers);
 	if (view.navigable && svg) enableKeyboard(svg, info, view, focusedId);
-	// Slide, drop or flip the pieces that changed since the last drawing of
-	// the game board (the page rebuilds the host element on every render, so
-	// the previous position is kept here, only for callers that opt in).
+	// The page rebuilds the host on every render, so the previous position is kept here
+	// to animate from, only for callers that opt in.
 	if (svg && "animate" in view) {
 		const sig = signature(view.cells);
 		if (view.animate && lastDrawn.game === info.id && lastDrawn.sig) animateChanges(svg, lastDrawn.sig, sig);
@@ -340,10 +324,8 @@ function reducedMotion() {
 }
 
 /**
- * Animates what changed between two signatures: a piece that arrived on a
- * square slides in from the square that lost an identical piece, a piece
- * with no donor (a placement) pops in, and a piece whose color changed in
- * place (Othello flips) turns over.
+ * A piece that arrived on a square slides in from one that lost an identical piece,
+ * one with no donor pops in, and one whose color changed in place (Othello) turns over.
  */
 function animateChanges(svg, before, after) {
 	if (reducedMotion() || typeof svg.animate !== "function") return;
@@ -353,7 +335,6 @@ function animateChanges(svg, before, after) {
 		const b = hit.getBBox();
 		return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 	};
-	// Donors: squares that lost pieces, by piece signature.
 	const donors = new Map();
 	for (const [pos, stack] of Object.entries(before)) {
 		const now = after[pos] || [];
@@ -362,8 +343,8 @@ function animateChanges(svg, before, after) {
 			if (!donors.has(key)) donors.set(key, []);
 			donors.get(key).push(pos);
 		}
-		// A pile that got shorter from the top also loses what changed above
-		// the common prefix.
+		// A pile that got shorter from the top also loses what changed above the
+		// common prefix.
 	}
 	let animated = 0;
 	for (const el of svg.querySelectorAll(".piece")) {
@@ -373,9 +354,8 @@ function animateChanges(svg, before, after) {
 		const was = (before[pos] || [])[level];
 		const now = (after[pos] || [])[level];
 		if (!now || was === now) continue;
-		// Pieces are drawn around their own origin and placed with
-		// transform="translate(x y)"; animating `transform` itself keeps the
-		// scaling centred on the piece.
+		// Pieces are drawn around their own origin and placed by `transform`, so
+		// animating it keeps the scaling centred on the piece.
 		const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(el.getAttribute("transform") || "");
 		if (!m) continue;
 		const x = Number(m[1]);
@@ -384,7 +364,6 @@ function animateChanges(svg, before, after) {
 		const sameShape = was && was.split(":")[0] === now.split(":")[0];
 		let anim = null;
 		if (sameShape) {
-			// Same piece, new color: flip over.
 			anim = el.animate([{ transform: at(0, 0, "scale(0.1, 1)") }, { transform: at(0, 0, "scale(1, 1)") }], { duration: 260, easing: "ease-out" });
 		} else {
 			const list = donors.get(now);
@@ -410,9 +389,8 @@ function animateChanges(svg, before, after) {
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 
 /**
- * Roving tab stop plus arrow-key navigation over the squares: Tab enters the
- * board once, the arrow keys move to the nearest square in that direction
- * (as drawn, so flipped boards work), Enter/Space activates a clickable one.
+ * Roving tab stop: Tab enters the board once and the arrow keys move to the nearest
+ * square in that direction as drawn, so flipped boards work.
  */
 function enableKeyboard(svg, info, view, focusedId) {
 	const cells = [...svg.querySelectorAll(".cell")];
@@ -441,7 +419,6 @@ function enableKeyboard(svg, info, view, focusedId) {
 		if (!dir || ev.altKey || ev.ctrlKey || ev.metaKey) return;
 		const from = layout.get(current.getAttribute("data-position"));
 		if (!from) return;
-		// Screen direction -> layout direction.
 		const dx = view.flipped ? -dir[0] : dir[0];
 		const dy = view.flipped ? -dir[1] : dir[1];
 		let best = null;
@@ -486,7 +463,6 @@ function drawBoard(host, info, view, handlers = {}) {
 		preserveAspectRatio: "xMidYMid meet",
 	});
 
-	// Frame / background: one for each board.
 	for (const f of L.frames || [{ x: 0, w: L.width }]) {
 		svg.append(s("rect", { class: "board-frame", x: f.x, y: 0, width: f.w, height: L.height, rx: 14 }));
 		const decor = frameDecor(f.w, L.height, L.kind === "grid" ? L.margin : NODE_MARGIN);
@@ -510,14 +486,12 @@ function drawBoard(host, info, view, handlers = {}) {
 				}
 			}
 		}
-		// Star points (hoshi) on the standard Go sizes.
 		if (style === "points") {
 			for (const [sx, sy] of starPoints(L.W, L.H)) {
 				const p = L.place({ x: sx, y: sy });
 				svg.append(s("circle", { class: "hoshi", cx: p.x, cy: p.y, r: 5 }));
 			}
 		}
-		// Coordinate labels.
 		if (labelled) {
 			// On the frame's margin, or (a themed board) in the strip outside it.
 			const cls = strip ? "coord coord-out" : "coord";
@@ -538,7 +512,6 @@ function drawBoard(host, info, view, handlers = {}) {
 			}
 		}
 	} else {
-		// Explicit graph: edges, then nodes.
 		const place = new Map(b.positions.map((p) => [p.id, L.place(p)]));
 		for (const [a, c] of b.edges || []) {
 			const pa = place.get(a);
@@ -558,14 +531,11 @@ function drawBoard(host, info, view, handlers = {}) {
 	const selectedSet = selectionSet(view.selected);
 	const showSquares = L.kind === "grid" && (b.style || "squares") === "squares";
 	const pieceSize = L.kind === "grid" ? CELL * 0.78 : 40;
-	// Regions tinted by the game ("borders": special squares such as
-	// Hnefatafl's corners and throne).
+	// "borders" tint special squares such as Hnefatafl's corners and throne.
 	const tinted = new Map();
 	for (const [region, color] of Object.entries(b.borders || {})) {
 		for (const id of (b.regions || {})[region] || []) tinted.set(id, color);
 	}
-	// A plain board (the look's plain) is a grid of squares in one paint, ruled
-	// apart, with the squares of its marked regions in the other.
 	const plain = showSquares && !!b.plain;
 	const marked = new Set((b.marked || []).flatMap((region) => (b.regions || {})[region] || []));
 
@@ -589,7 +559,6 @@ function drawBoard(host, info, view, handlers = {}) {
 		if (showSquares) {
 			const light = plain ? !marked.has(p.id) : (p.x + p.y) % 2 === 0;
 			const tint = tinted.get(p.id);
-			// A Go ruleset may tint squares too (Fist's Keep and last move).
 			const gameTint = (view.tints || {})[p.id];
 			const gameTintDef = gameTint && view.legend && view.legend.tints ? view.legend.tints[gameTint] : null;
 			g.append(
@@ -647,7 +616,6 @@ function drawBoard(host, info, view, handlers = {}) {
 			if (n === 0) g.append(s("circle", { class: "target-dot", cx: pt.x, cy: pt.y, r: 9 }));
 		}
 
-		// A preview of what a click on this empty square would place.
 		if (n === 0 && view.ghost && isTarget && view.interactive) {
 			const gp = s("g", {
 				class: `ghost-piece ${colorClass(view.ghost.color, info)} shape-${shapeWord(view.ghost.shape)}`,
@@ -658,7 +626,6 @@ function drawBoard(host, info, view, handlers = {}) {
 			g.append(gp);
 		}
 
-		// The pile.
 		if (n > 0) {
 			const nested = isNested(info, stack);
 			const counted = countedStacks(info);
@@ -690,7 +657,6 @@ function drawBoard(host, info, view, handlers = {}) {
 			}
 		}
 
-		// Glyph badges a Go ruleset puts on a square (Fist: Empowered, pawn control).
 		((view.badges || {})[p.id] || []).forEach((kind, i) => {
 			const bd = view.legend && view.legend.badges ? view.legend.badges[kind] : null;
 			if (!bd || !bd.glyph) return;
@@ -719,7 +685,7 @@ function drawBoard(host, info, view, handlers = {}) {
 			g.append(s("text", { class: "path-badge-text", x: bx, y: by }, "+" + pathCounts.get(p.id)));
 		}
 
-		// Hit area on top so clicks land on the cell, not on a piece part.
+		// On top, so clicks land on the cell and not on a piece part.
 		g.append(
 			s("rect", {
 				class: "cell-hit",
@@ -746,7 +712,7 @@ function drawBoard(host, info, view, handlers = {}) {
 		svg.append(g);
 	}
 
-	// Fences a Go ruleset draws on the edges between squares (Fendo).
+	// Fences on the edges between squares (Fendo).
 	if (showSquares && view.walls && view.walls.length) {
 		const at = new Map(b.positions.map((p) => [p.id, L.place(p)]));
 		const fences = s("g", { class: "fences", "pointer-events": "none" });
@@ -781,10 +747,8 @@ function drawBoard(host, info, view, handlers = {}) {
 let arrowCount = 0;
 
 /**
- * Draws a tutorial's arrows over a board, from one square to another, and marks
- * them and its rings with crosses when they show what must not be done. centerOf
- * gives a square's centre in the board's coordinates, or null for a square not
- * drawn.
+ * A tutorial's arrows, marked with crosses (as are its rings) when they show what must
+ * not be done. centerOf gives null for a square not drawn.
  */
 export function drawArrows(parent, view, centerOf) {
 	const arrows = view.arrows || [];
@@ -801,7 +765,7 @@ export function drawArrows(parent, view, centerOf) {
 			const dx = c.x - a.x;
 			const dy = c.y - a.y;
 			const len = Math.hypot(dx, dy) || 1;
-			// Start and stop short of the centres, clear of the pieces' middles.
+			// Trimmed to stay clear of the pieces' middles.
 			const trim = Math.min(14, len / 4);
 			const x1 = a.x + (dx / len) * trim;
 			const y1 = a.y + (dy / len) * trim;
@@ -831,14 +795,12 @@ export function drawArrows(parent, view, centerOf) {
 	parent.append(crosses);
 }
 
-// selectionSet accepts a single position, an array of positions, or null.
 export function selectionSet(sel) {
 	if (!sel) return new Set();
 	return new Set(Array.isArray(sel) ? sel : [sel]);
 }
 
-// starPoints lists the traditional hoshi of square 9x9, 13x13 and 19x19
-// boards as 0-based [x, y] pairs.
+// 0-based [x, y] pairs for square 9x9, 13x13 and 19x19 boards.
 function starPoints(w, h) {
 	if (w !== h) return [];
 	let pts;
@@ -869,9 +831,7 @@ export function attachHover(g, id, handlers) {
 	g.addEventListener("focusout", () => handlers.onHover(null));
 }
 
-// ---------------------------------------------------------------------------
-// Hexagonal boards (pointy-top cells; rows shifted half a cell)
-// ---------------------------------------------------------------------------
+// Hexagonal boards: pointy-top cells, rows shifted half a cell.
 
 const HEX_R = CELL * 0.5773503; // centre-to-corner so a cell is CELL wide
 const HEX_ROW = 0.8660254; // rows apart, in cells (the server lays out positions the same way)
@@ -885,19 +845,17 @@ function hexPoints(cx, cy, r) {
 	return pts.join(" ");
 }
 
-/** Whether a board can be drawn either way: a hex board that is a board at all (Hive's table is not). */
+/** Hive's table (a "free" board) cannot be drawn either way. */
 export function hasHexStyles(info) {
 	return info.board.kind === "hex" && info.board.style !== "free";
 }
 
-/** How a hex board is drawn until the player says otherwise: the definition's `style: points` asks for the grid. */
 export function defaultHexStyle(info) {
 	return info.board.style === "points" ? "grid" : "cells";
 }
 
-// The lines of the "hex grid" style, as one path: every pair of neighbouring
-// points once. Positions come in units of a cell, so a neighbour is half a cell
-// or a whole cell across and zero or one row down.
+// Every pair of neighbouring points once, as one path. Positions come in units of a
+// cell, so a neighbour is half a cell or a whole cell across and zero or one row down.
 function hexLattice(positions, place) {
 	const key = (col, row) => `${col},${row}`;
 	const colOf = (p) => Math.round(p.x * 2);
@@ -919,11 +877,11 @@ function hexLattice(positions, place) {
 const RIM_WIDTH = 18; // the line along a board's outer edge, in the picture's units (a cell is CELL = 80)
 
 /**
- * The lines the look's `rim` draws along the outer edge of a board of hexagons: for each
- * color, one path of a segment for every side of a cell, in a region the rim names, that
- * faces off the board. A cell in two such regions (a corner) gives each side to the region
- * whose outward direction, from the middle of the board to the region's cells, is closest to
- * the side's own. The line lies outside the cells' sides, on the hex grid style's points as well, so it covers nothing.
+ * The look's `rim`: per color, one path of a segment for every side, of a cell in a
+ * region the rim names, that faces off the board. A cell in two such regions (a corner)
+ * gives each side to the region whose outward direction (from the board's middle to
+ * its cells) is closest to the side's own. The line lies outside the cells, so it
+ * covers nothing.
  */
 function hexRim(b, place, flipped, info) {
 	const apothem = CELL / 2;
@@ -939,7 +897,7 @@ function hexRim(b, place, flipped, info) {
 		centre.x += c.x / b.positions.length;
 		centre.y += c.y / b.positions.length;
 	}
-	// Each region: the cells it holds, and the unit vector pointing from the board's middle to them.
+	// Each region's cells, and the unit vector from the board's middle to them.
 	const regions = rim.map(([region, color]) => {
 		const ids = (b.regions || {})[region] || [];
 		const mid = { x: 0, y: 0 };
@@ -995,8 +953,7 @@ function hexRim(b, place, flipped, info) {
 
 function renderHexBoard(host, info, view, handlers) {
 	const b = info.board;
-	// With a rim the labels inside the frame stand clear of its line, and the frame's margin grows by as much,
-	// so each keeps the room it has without one.
+	// Labels inside the frame stand clear of a rim's line, and the margin grows to match.
 	const rimRoom = b.rim && Object.keys(b.rim).length ? RIM_WIDTH * 0.8 : 0;
 	// A "free" board (Hive) has no board to draw: only the tiles on the table
 	// and the cells a tile may go to appear, and the picture is fitted to them.
@@ -1051,8 +1008,8 @@ function renderHexBoard(host, info, view, handlers) {
 		preserveAspectRatio: "xMidYMid meet",
 		class: free ? "free-board" : grid ? "hex-board hex-grid-board" : "hex-board",
 	});
-	// The size that gives each cell its least width, for the game page to make room for
-	// (a free board is fitted to its tiles, and has none).
+	// For the game page to make room for each cell's least width (a free board is
+	// fitted to its tiles, and has none).
 	const least = free ? 0 : HEX_MIN_CELL_PX / CELL;
 	for (const [name, units] of [["--board-min-width", width + 2 * strip], ["--board-min-height", height + 2 * strip]]) {
 		if (least) host.style.setProperty(name, `${Math.floor(units * least)}px`);
@@ -1076,8 +1033,6 @@ function renderHexBoard(host, info, view, handlers) {
 	const hinted = new Set(view.hint || []);
 	const targets = view.targets || new Set();
 	const pieceSize = free ? CELL * 1.04 : CELL * 0.7;
-	// Overlays of games whose rules are written in Go: terrain tints and
-	// per-unit badges, with the game's legend saying how to draw them.
 	const tints = view.tints || {};
 	const badges = view.badges || {};
 	const legend = view.legend || {};
@@ -1101,7 +1056,6 @@ function renderHexBoard(host, info, view, handlers) {
 		const shade = ["light", "mid", "dark"][(((p.x - p.y / 2) % 3) + 3) % 3 | 0];
 		const tint = tints[p.id];
 		const tintDef = tint && legend.tints ? legend.tints[tint] : null;
-		// A mark that fills a space: the hexagon of a cell, or the disc round a point.
 		const mark = (cls, r) => (grid ? s("circle", { class: cls, cx: pt.x, cy: pt.y, r: r * 0.85 }) : s("polygon", { class: cls, points: hexPoints(pt.x, pt.y, r) }));
 		const spaceAttrs = {
 			class: `cell-bg ${free ? "free-slot" : grid ? "light" : shade}` + (tint ? ` tint tint-${classWord(tint)}` : ""),
@@ -1148,7 +1102,7 @@ function renderHexBoard(host, info, view, handlers) {
 			const lift = counted ? 0 : free ? (n - 1 - i) * 7 : -((n - 1) / 2 - i) * 4;
 			const piece = s("g", {
 				class: `piece ${colorClass(pc.color, info)} shape-${shapeWord(def ? def.shape : "disc")}`,
-				// A tile on top of others sits higher, the ones it covers peeking out below.
+				// A covered tile peeks out below the one on top.
 				transform: `translate(${pt.x} ${pt.y + (nested ? 0 : lift)})`,
 				"data-piece": pc.piece,
 				"data-color": pc.color,
@@ -1175,7 +1129,7 @@ function renderHexBoard(host, info, view, handlers) {
 			} else if (kind === "target") {
 				g.append(s("circle", { class: "badge-target", cx: pt.x, cy: pt.y, r: pieceSize * 0.62, "data-badge": kind }));
 			} else {
-				// A stone beside the unit: white = Fatigued, black = Exhausted.
+				// Any other kind is a stone beside the unit, painted by its class.
 				g.append(
 					s("circle", {
 						class: `badge-stone stone-${classWord(kind)}`,
@@ -1203,10 +1157,9 @@ function renderHexBoard(host, info, view, handlers) {
 		svg.append(g);
 	}
 
-	// Column letters sit just beyond the top-most cell of each column, along
-	// the column's direction; row numbers sit past the left-most cell of each row (the
-	// right-most for hexagon-shaped boards, whose upper-left side already
-	// carries the letters). The labels hug the outline of any hex layout.
+	// Column letters sit just beyond each column's top-most cell, along its direction;
+	// row numbers past each row's left-most cell, or the right-most on hexagon-shaped
+	// boards, whose upper-left side carries the letters.
 	if (view.showCoords !== false && !free) {
 		const hexagonal = b.width > 0 && b.positions.length < b.width * b.height;
 		const topOfColumn = new Map();
@@ -1224,7 +1177,7 @@ function renderHexBoard(host, info, view, handlers) {
 			else svg.append(s("text", { class: "coord", x: pt.x - CELL * 0.36, y: pt.y - CELL * 0.62 - rimRoom }, letter));
 		}
 		for (const [row, pt] of endOfRow) {
-			// Outside the frame the numbers stand level with their row, at the side where they sit inside.
+			// Outside the frame, a number is on the same side as inside.
 			if (strip) svg.append(s("text", { class: "coord coord-out", x: hexagonal ? width + strip / 2 : -strip / 2, y: pt.y }, row));
 			else svg.append(s("text", { class: "coord", x: pt.x + (hexagonal ? CELL * 0.72 + rimRoom : -CELL * 0.72 - rimRoom), y: pt.y }, row));
 		}
@@ -1237,10 +1190,7 @@ function renderHexBoard(host, info, view, handlers) {
 	return svg;
 }
 
-/**
- * Keeps a hex board's coordinates legible however small the board is drawn: the size every
- * board's have, or as many units as make them HEX_COORD_LEAST_PX where that is more.
- */
+/** Keeps coordinates at least HEX_COORD_LEAST_PX on screen however small the board is drawn, within HEX_COORD_UNITS. */
 function sizeCoords(svg) {
 	if (typeof ResizeObserver === "undefined") return;
 	new ResizeObserver(([entry]) => {
@@ -1252,9 +1202,8 @@ function sizeCoords(svg) {
 }
 
 /**
- * A small drawing of a mark, for the key of the rules window: "swatch" (arg: a
- * CSS color) is every game's; a game's page script draws its own kinds
- * (info.page.legendMarker, Cthulhu Wars' Gates and glyphs).
+ * For the key of the rules window. "swatch" (arg: a CSS color) is every game's; a
+ * page script draws its own kinds (info.page.legendMarker).
  */
 export function legendMarker(kind, arg) {
 	const svg = s("svg", { viewBox: "-16 -16 32 32", width: 30, height: 30, class: "legend-marker", "aria-hidden": "true" });
@@ -1264,7 +1213,6 @@ export function legendMarker(kind, arg) {
 
 let mapView = null;
 
-/** Mouse-wheel / pinch zoom, and drag to pan. */
 export function setupZoom(host, svg, full, key) {
 	const v = mapView && mapView.key === key ? { ...mapView.v } : { ...full };
 	const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), Math.max(lo, hi));
