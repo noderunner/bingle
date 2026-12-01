@@ -303,3 +303,42 @@ type rulesOnly struct {
 func (r rulesOnly) Heuristic(pos *guest.Position, seat int) float64 {
 	return r.heur.Heuristic(pos, seat)
 }
+
+// wild is a heuristic far outside [-1, 1].
+type wild struct{}
+
+func (wild) Heuristic(_ *guest.Position, seat int) float64 {
+	if seat == 1 {
+		return 7
+	}
+	return -7
+}
+
+// The search inside a module holds a cut-off playout to one playout's worth, as
+// the host's does (#483).
+func TestTheSearchHoldsACutOffPlayoutToOnePlayoutsWorth(t *testing.T) {
+	var g *guest.Game
+	captured := func(game *guest.Game) (guest.Rules, error) { g = game; return draughts.New(game) }
+	if _, err := wasmrules.Native(captured).Start(nativeGames(t)[draughts.ID], 1); err != nil {
+		t.Fatal(err)
+	}
+	rules, err := draughts.New(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pos *guest.Position
+	first := playOut(t, nativeGames(t)[draughts.ID], 1, 1, 1)[0]
+	if err := json.Unmarshal([]byte(first.Position), &pos); err != nil {
+		t.Fatal(err)
+	}
+	reply, err := guest.Search(rulesOnly{rules, wild{}}, map[int]string{1: "black", 2: "white"},
+		len(g.Board.Positions), pos, rules.ImpulseSeat(pos), guest.BotRequest{Level: guest.LevelMCTS, Iterations: 100, Plies: 3, Seed: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range reply.Alternatives {
+		if c.WinRate < 0 || c.WinRate > 1 {
+			t.Errorf("win rate %v", c.WinRate)
+		}
+	}
+}

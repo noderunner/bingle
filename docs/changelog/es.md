@@ -2,6 +2,14 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.175.2 - 2026-11-30
+
+### Bingle Core 0.175.2
+- Los jugadores de la computadora valoran las partidas sin terminar dentro de unos límites: la probabilidad de ganar de una pista queda entre el 0 % y el 100 %
+
+### Meridians 0.1.6
+- Los jugadores de la computadora y las pistas valoran bien las grandes ventajas
+
 ## 0.175.1 - 2026-11-30
 
 ### Bingle Core 0.175.1

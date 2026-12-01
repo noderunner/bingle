@@ -531,7 +531,9 @@ func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.
 		case !decided && haveHV:
 			// An unfinished playout of a long game: the game's own
 			// valuation of the final position stands in for the result.
-			v := hv
+			// Held to [-1, 1], so that no game's heuristic makes a playout
+			// worth more than a win or less than a loss.
+			v := max(-1, min(1, hv))
 			if n.mover != hvSeat {
 				v = -v
 			}

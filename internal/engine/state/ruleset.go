@@ -135,7 +135,7 @@ func WorthSearching(game *catalog.CompiledGame, st *BoardState) bool {
 }
 
 // Heuristic is implemented by rulesets that can value a position for a seat
-// — a number in roughly [-1, 1] — so search bots have something to chase
+// — a number in [-1, 1] — so search bots have something to chase
 // when the game is too long to play out.
 type Heuristic interface {
 	Heuristic(game *catalog.CompiledGame, st *BoardState, seat int) float64
