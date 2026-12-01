@@ -164,7 +164,7 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 			// pass before, was searched to the end: the moves it searched are
 			// then scored deeper, and the rest are no better than they were.
 			if !b.opts.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0]) {
-				best = mergeRoot(cur, best)
+				best = cutPass(cur, best)
 				depth = d
 			}
 			break
@@ -187,7 +187,12 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 		mv := order[0]
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
 	}
-	top := topOf(best)
+	// An ordered search keeps best sorted, the move to play first; the
+	// unordered one keeps the shuffle, and plays the first of its best.
+	top := best[0]
+	if b.opts.Unordered {
+		top = topOf(best)
+	}
 	// One atomic add per search; see nodes.go.
 	addNodes(s.botID, s.nodes)
 	ev := Evaluation{Move: top.mv, WinRate: squash(top.score), Visits: s.nodes, Heuristic: true, Depth: depth}
@@ -234,12 +239,18 @@ func sortRoot(list []rootScore) []rootScore {
 	return list
 }
 
-// mergeRoot is the moves a pass cut short searched, best first, then the
-// pass before's others, in its order.
-func mergeRoot(cur, before []rootScore) []rootScore {
+// cutPass is the moves a pass cut short searched, best first, then the pass
+// before's others in its order. The move played is the first: the others
+// are scored a pass shallower, so they are neither compared with it nor
+// shown as alternatives (not exact). Even where everything the cut pass
+// searched is a proven loss, one of those is played: the first is the best
+// of the pass before, and a move not searched as deep has not been shown to
+// escape.
+func cutPass(cur, before []rootScore) []rootScore {
 	out := sortRoot(cur)
 	for _, c := range before {
 		if !slices.ContainsFunc(cur, func(x rootScore) bool { return sameSelection(x.mv, c.mv) }) {
+			c.exact = false
 			out = append(out, c)
 		}
 	}

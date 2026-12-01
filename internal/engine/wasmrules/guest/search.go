@@ -424,7 +424,7 @@ func (s *search[P]) minimax(pos P, seat int, legal []Selection, budget, depth in
 			// A pass cut short counts when its first selection, the best of
 			// the pass before, was searched to the end.
 			if d > 1 && len(cur) > 0 && sameSelection(cur[0].sel, order[0]) {
-				best = mergeRoot(cur, best)
+				best = cutPass(cur, best)
 			}
 			break
 		}
@@ -461,12 +461,15 @@ func sortRoot(list []rootScore) []rootScore {
 	return list
 }
 
-// mergeRoot is the selections a pass cut short searched, best first, then
-// the pass before's others, in its order.
-func mergeRoot(cur, before []rootScore) []rootScore {
+// cutPass is the selections a pass cut short searched, best first, then the
+// pass before's others in its order, as the host's minimax does: the first
+// is played, and the others, scored a pass shallower, are not alternatives
+// (not exact), even where everything the cut pass searched is a proven loss.
+func cutPass(cur, before []rootScore) []rootScore {
 	out := sortRoot(cur)
 	for _, c := range before {
 		if !slices.ContainsFunc(cur, func(x rootScore) bool { return sameSelection(x.sel, c.sel) }) {
+			c.exact = false
 			out = append(out, c)
 		}
 	}
