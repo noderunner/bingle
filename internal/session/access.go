@@ -27,7 +27,6 @@ type GameReservation struct {
 	Yours  bool   `json:"yours,omitempty"`
 }
 
-// viewerAccount is the account of the request, 0 for anybody else.
 func viewerAccount(ctx context.Context) int64 {
 	if p, ok := auth.From(ctx); ok && p.Account != nil {
 		return p.Account.ID
@@ -35,8 +34,6 @@ func viewerAccount(ctx context.Context) int64 {
 	return 0
 }
 
-// checkReservations makes sure the seats asked for are open ones, each kept for a friend of the
-// creator, who must have an account. It returns the accounts.
 func (m *Manager) checkReservations(ctx context.Context, opts CreateOptions, taken map[int]bool) (map[int]store.Account, error) {
 	if len(opts.Reserved) == 0 {
 		return nil, nil
@@ -71,8 +68,7 @@ func (m *Manager) checkReservations(ctx context.Context, opts CreateOptions, tak
 	return out, nil
 }
 
-// saveGameAccess records what the creator chose, and invites each friend a seat is kept for. It
-// returns the seat code of an invite-only game.
+// saveGameAccess also returns the new seat code of an invite-only game.
 func (m *Manager) saveGameAccess(ctx context.Context, gameID int64, opts CreateOptions, reserved map[int]store.Account) (string, error) {
 	if !opts.InviteOnly && len(reserved) == 0 {
 		return "", nil
@@ -123,7 +119,6 @@ func (m *Manager) reservedFor(ctx context.Context, gameID int64) (map[int]int64,
 	return out, nil
 }
 
-// mayHaveSeat refuses a seat kept for somebody else.
 func mayHaveSeat(ctx context.Context, reserved map[int]int64, seat int) error {
 	if holder, ok := reserved[seat]; ok && holder != viewerAccount(ctx) {
 		return ErrSeatReserved
@@ -193,7 +188,6 @@ func (m *Manager) ReleaseSeat(ctx context.Context, roomCode, by string, seat int
 	return m.readState(ctx, roomCode, nil)
 }
 
-// isHostNamed says whether the person named by is the host at this table.
 func (m *Manager) isHostNamed(players []store.Player, by string) bool {
 	host := hostOf(players)
 	for _, p := range players {
@@ -204,7 +198,6 @@ func (m *Manager) isHostNamed(players []store.Player, by string) bool {
 	return false
 }
 
-// listedAccess is whether a game goes on a list for the viewer, and how it is shown.
 type listedAccess struct {
 	Show        bool
 	FriendsOnly bool

@@ -190,7 +190,6 @@ func (m *Manager) settled(s TournamentSettings) (store.Tournament, error) {
 	return out, nil
 }
 
-// signedIn is the account of the request.
 func signedIn(ctx context.Context) (*store.Account, bool) {
 	p, ok := auth.From(ctx)
 	if !ok || p.Account == nil {
@@ -209,8 +208,8 @@ func organises(ctx context.Context, t store.Tournament) bool {
 	return p.Account.ID == t.OrganiserID || (p.Account.Admin && p.Scopes == nil)
 }
 
-// mayView hides a draft, or one abandoned before it opened, from everyone but
-// who runs it.
+// mayView hides a draft, or a tournament abandoned without being marked started,
+// from everyone but who runs it.
 func mayView(ctx context.Context, t store.Tournament) bool {
 	if t.Status != store.TournamentDraft && (t.Status != store.TournamentAbandoned || t.StartedAt != "") {
 		return true
@@ -244,7 +243,6 @@ func (m *Manager) CreateTournament(ctx context.Context, s TournamentSettings) (T
 	return m.Tournament(ctx, id)
 }
 
-// organised reads a tournament for its organiser.
 func (m *Manager) organised(ctx context.Context, id int64) (store.Tournament, error) {
 	t, err := m.store.GetTournament(ctx, id)
 	if err != nil {
@@ -377,7 +375,6 @@ func (m *Manager) LeaveTournament(ctx context.Context, id int64, handle string) 
 	return m.Tournament(ctx, id)
 }
 
-// forfeitGames ends a player's games in progress, in favour of their opponents.
 func (m *Manager) forfeitGames(ctx context.Context, t store.Tournament, who int64) error {
 	open, err := m.store.OpenTournamentGames(ctx, t.ID)
 	if err != nil {
@@ -660,8 +657,6 @@ func (m *Manager) startDueTournaments(ctx context.Context) {
 	}
 }
 
-// startRealTimeTournament drops whoever has not checked in and plays, or abandons a
-// tournament left with too few.
 func (m *Manager) startRealTimeTournament(ctx context.Context, t store.Tournament) error {
 	if err := m.store.DropUncheckedTournamentEntries(ctx, t.ID); err != nil {
 		return err
@@ -1015,7 +1010,6 @@ func (m *Manager) startRound(ctx context.Context, t store.Tournament) (bool, err
 	return false, lastErr
 }
 
-// swissPairs works out what a Swiss round needs from the record, and pairs it.
 func swissPairs(entries []store.TournamentEntry, record []store.TournamentGame, seed int64, round int) []tournament.Pair {
 	players := map[int64]*tournament.SwissPlayer{}
 	for _, e := range entries {
@@ -1196,7 +1190,6 @@ type nextGameEventData struct {
 	RoomCode string `json:"room_code"`
 }
 
-// lastRoomOf is the room of a player's last game before the one in room.
 func lastRoomOf(record []store.TournamentGame, player int64, room string) string {
 	last := ""
 	for _, g := range record {

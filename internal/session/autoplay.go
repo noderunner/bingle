@@ -27,12 +27,9 @@ const (
 	MinAutoPlayTimeout = 60
 	MaxAutoPlayTimeout = 365 * 24 * 60 * 60
 
-	// autoPlayEvery is how often the watcher looks for a timeout that ran out.
-	autoPlayEvery = 20 * time.Second
-	// maxAutoPlayMoves bounds the decisions a bot takes in one turn.
+	autoPlayEvery    = 20 * time.Second
 	maxAutoPlayMoves = 400
-	// autoPlayBot is the bot that plays.
-	autoPlayBot = "tactical"
+	autoPlayBot      = "tactical"
 )
 
 // ErrBadAutoPlayTimeout is returned for a timeout outside the allowed range.
@@ -62,7 +59,6 @@ func (m *Manager) AutoPlaySettings(ctx context.Context, roomCode, name string) (
 	return m.autoPlaySettings(ctx, game, name)
 }
 
-// personSeat finds the person called name (not a bot) among the players.
 func (m *Manager) personSeat(ctx context.Context, game store.Game, name string) (store.Player, error) {
 	players, err := m.store.ListPlayers(ctx, game.ID)
 	if err != nil {
@@ -198,9 +194,8 @@ func (m *Manager) AutoPlayDue(ctx context.Context) []string {
 	return rooms
 }
 
-// autoPlayRoom plays the turn of seat's person in the room, if their timeout
-// has really run out (it is checked again under the room lock: they may have
-// moved in the meantime). It reports whether a bot played.
+// autoPlayRoom checks the timeout again under the room lock, as the person may
+// have moved meanwhile. It reports whether a bot played.
 func (m *Manager) autoPlayRoom(ctx context.Context, roomCode string, seat int) bool {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), botBackgroundLimit)
 	defer cancel()
@@ -228,9 +223,8 @@ func (m *Manager) autoPlayRoom(ctx context.Context, roomCode string, seat int) b
 	return true
 }
 
-// playTurnFor has a tactical bot take the decisions of seat's person until play
-// passes to someone else, marked as auto-play. It reports whether it played any. The
-// caller holds the room lock.
+// playTurnFor reports whether it played anything. The caller holds the room
+// lock.
 func (m *Manager) playTurnFor(ctx context.Context, roomCode string, game store.Game, seat int) bool {
 	compiled, ok := m.catalog.Get(game.GameDefID)
 	if !ok {

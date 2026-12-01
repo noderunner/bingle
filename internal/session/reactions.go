@@ -101,10 +101,9 @@ func soloSeat(players []store.Player, seat int) bool {
 }
 
 // reactionPrefs is seat's effective choice: what it saved, converted when the
-// row is from the earlier opposite choice, else the defaults — a person is
-// asked when targeted and otherwise passed for, except for the reactions that
-// ask every time until the person says otherwise (Madness). abilities are the
-// seat's reactions.
+// row is from the earlier opposite choice, else the defaults. A person is asked
+// when targeted and otherwise passed for, except for the reactions that ask
+// every time until the person says otherwise.
 func (m *Manager) reactionPrefs(ctx context.Context, game store.Game, compiled *catalog.CompiledGame, seat int, abilities []state.ReactionAbility) (store.ReactionPrefs, error) {
 	if game.Tutorial != "" {
 		// The tutorial's script answers each reaction, so each must be asked:
@@ -150,7 +149,6 @@ func choiceOf(prefs store.ReactionPrefs, id string) store.AbilityPref {
 	return c
 }
 
-// abilityID is the id of the reaction called name among abilities ("" if none).
 func abilityID(abilities []state.ReactionAbility, name string) string {
 	for _, ab := range abilities {
 		if strings.EqualFold(ab.Name, name) {
@@ -390,10 +388,8 @@ func (m *Manager) AskEveryReaction(ctx context.Context, roomCode, name string) e
 	return nil
 }
 
-// autoPass returns the declining move to play for a person whose reaction is
-// pending and who did not ask to be asked about it: asking is by occasion —
-// the action was aimed at them, it was any other player's, or it was a chosen
-// player's.
+// autoPass returns the declining move to play for a person whose pending
+// reaction is one they did not ask to be asked about.
 func (m *Manager) autoPass(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, bs *state.BoardState, player store.Player) (state.Selection, bool) {
 	r := state.PendingReaction(compiled, bs)
 	if r == nil || r.Seat != player.Seat {

@@ -127,8 +127,6 @@ func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (Crea
 	return CreateGameResult{RoomCode: game.RoomCode, Seat: 0, Status: "active"}, nil
 }
 
-// autoplay plays roomCode's bots against each other, one move per delay.
-// It stops when ctx ends.
 func (m *Manager) autoplay(ctx context.Context, roomCode string, delay time.Duration) {
 	var unwatchedSince time.Time
 	for i := 0; i < 2*maxBotPlies; i++ {

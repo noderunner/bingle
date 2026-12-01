@@ -36,7 +36,6 @@ type ClientFileInfo struct {
 	ContentType string `json:"content_type"`
 }
 
-// clientNames are the clients a game has files for, sorted; nil for none.
 func clientNames(cg *catalog.CompiledGame) []string {
 	if len(cg.Clients) == 0 {
 		return nil
@@ -44,7 +43,6 @@ func clientNames(cg *catalog.CompiledGame) []string {
 	return slices.Sorted(maps.Keys(cg.Clients))
 }
 
-// clientFiles finds the files of client for the game id.
 func (m *Manager) clientFiles(id, client string) (*catalog.ClientFiles, error) {
 	cg, ok := m.catalog.Get(id)
 	if !ok {

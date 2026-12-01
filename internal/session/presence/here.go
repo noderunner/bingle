@@ -25,7 +25,6 @@ import (
 // page renews it every minute.
 const hereTTL = 150 * time.Second
 
-// maxHere bounds how many browsers are remembered at once.
 const maxHere = 500
 
 // ErrTooManyHere is returned when more browsers than that say they are here.
@@ -72,7 +71,6 @@ type hereEntry struct {
 	timer  *time.Timer
 }
 
-// hereTracker remembers the browsers that are about, by address.
 type hereTracker struct {
 	mu  sync.Mutex
 	who map[string]*hereEntry

@@ -32,7 +32,6 @@ var ErrRatedGame = errors.New("session: not in a rated or tournament game")
 // one failed.
 const resultsRetry = time.Minute
 
-// checkRatable refuses a rated game that breaks the rules for one.
 func checkRatable(ctx context.Context, compiled *catalog.CompiledGame, opts CreateOptions) error {
 	refuse := func(why string) error { return fmt.Errorf("%w: %s", ErrCannotBeRated, why) }
 	if compiled.Definition.Prototype {
@@ -136,7 +135,6 @@ func (m *Manager) resultFailed(err error) {
 	m.logger().Error("writing the result of a rated game", "err", err)
 }
 
-// recordResult works out what a rated game does to its players and writes it.
 func (m *Manager) recordResult(ctx context.Context, game store.Game) error {
 	void := func(status string, outcome metrics.RatedOutcome) error {
 		m.mx.RatedResult(outcome)
@@ -331,7 +329,6 @@ type LeaderboardEntry struct {
 	Games       int    `json:"games"`
 }
 
-// maxLeaderboard bounds a leaderboard.
 const maxLeaderboard = 100
 
 // Leaderboard is a game family's leaderboard, the highest rating first.

@@ -14,11 +14,8 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// maxChatRunes bounds one chat message.
 const maxChatRunes = 500
 
-// chatBurst and chatWindow bound how fast one name may talk: a flood of
-// messages is refused rather than delivered.
 const (
 	chatBurst  = 12
 	chatWindow = 10 * time.Second
@@ -52,10 +49,8 @@ type ChatLine struct {
 	principal string
 }
 
-// chatEventData is the wire form of a "chat" event.
 type chatEventData = ChatLine
 
-// chatLimiter remembers when each name last spoke.
 type chatLimiter struct {
 	mu   sync.Mutex
 	seen map[string][]time.Time
@@ -81,7 +76,6 @@ func (c *chatLimiter) allow(key string, now time.Time) bool {
 	return true
 }
 
-// cleanChat trims a message and replaces line breaks and control characters.
 func cleanChat(text string) string {
 	var b strings.Builder
 	for _, r := range strings.TrimSpace(text) {
@@ -205,7 +199,6 @@ func chatLineOf(m store.ChatMessage, color string) ChatLine {
 	return ChatLine{ID: m.ID, Seat: m.Seat, Color: color, Name: m.Name, Text: m.Body, At: m.CreatedAt, principal: m.PrincipalID}
 }
 
-// identifyLines says who said each line: an account's handle, or a guest.
 func (m *Manager) identifyLines(ctx context.Context, lines []ChatLine) {
 	ids := make([]string, len(lines))
 	for i, l := range lines {

@@ -134,8 +134,7 @@ func (m *Manager) PlayAt(ctx context.Context, roomCode, name string, mv state.Se
 
 // playSelections plays sels for name under the room lock. whole says sels are an
 // impulse, checked as one with state.ApplyImpulse before anything is recorded;
-// each selection is then recorded as a move of its own, as stored games still
-// are until ADR 0114's first phase regroups them.
+// each selection is then recorded as a row of its own, numbered with its ply.
 func (m *Manager) playSelections(ctx context.Context, roomCode, name string, sels []state.Selection, ply *int, whole bool) (MoveOutcome, error) {
 	roomCode = canonRoom(roomCode)
 	unlock := m.lockRoom(ctx, roomCode)
@@ -209,10 +208,8 @@ func (m *Manager) playSelections(ctx context.Context, roomCode, name string, sel
 	return outcome, nil
 }
 
-// isPieSwap reports whether mv is the pie-rule swap of a game played with the
-// rule. Then the move is also a change of who sits in which seat: the board
-// is untouched, the turn stays with the mover's seat (the engine gives it
-// back), and the seats' occupants exchange.
+// A pie-rule swap leaves the board and the seat to move as they were, and the
+// seats' occupants exchange.
 func isPieSwap(compiled *catalog.CompiledGame, mv state.Selection) bool {
 	return state.IsPieSwap(compiled, mv)
 }

@@ -12,9 +12,9 @@ import (
 const repeatWindow = 12
 
 // shuffleTracker remembers, per room and seat, where a bot's pieces stood at
-// its recent decisions. Bots search positions, not histories, so left alone
-// a deterministic bot can move a unit to and fro (or take and give up a Gate)
-// for ever; the tracker takes such moves out of its choices.
+// its recent decisions. Bots search positions, not histories, so left alone a
+// deterministic bot can move a piece to and fro for ever; the tracker takes such
+// moves out of its choices.
 type shuffleTracker struct {
 	mu   sync.Mutex
 	seen map[string]map[int][]string
@@ -41,7 +41,6 @@ func (t *shuffleTracker) note(room string, seat int, key string) []string {
 	return append([]string(nil), list...)
 }
 
-// forget drops a finished room.
 func (t *shuffleTracker) forget(room string) {
 	t.mu.Lock()
 	delete(t.seen, room)

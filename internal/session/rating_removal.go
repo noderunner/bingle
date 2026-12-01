@@ -30,14 +30,12 @@ var ErrNotRatedGame = errors.New("session: no rated result was written for that 
 // ErrAlreadyRemoved is the answer to removing a game twice.
 var ErrAlreadyRemoved = errors.New("session: that game is out of the ratings already")
 
-// maxRatedGames bounds the list of an account's rated games.
 const maxRatedGames = 100
 
 // SetMayModerate gives the manager the check for the moderate capability.
 // Without one, only the admin group, signed in by hand, may moderate.
 func (m *Manager) SetMayModerate(may func(context.Context) bool) { m.mayModerate = may }
 
-// moderator is the request's account if it may moderate.
 func (m *Manager) moderator(ctx context.Context) (*store.Account, error) {
 	p, ok := auth.From(ctx)
 	if !ok || p.Account == nil {
@@ -289,7 +287,6 @@ func (m *Manager) mailRemoval(ctx context.Context, moderator string, side store.
 
 // ---- replaying a family's ratings ----------------------------------------------------
 
-// replayed is one account's rating as a replay leaves it.
 type replayed struct {
 	player    rating.Player
 	games     int

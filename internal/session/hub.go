@@ -115,7 +115,6 @@ type SeatEventData struct {
 	Guest  bool   `json:"guest,omitempty"`
 }
 
-// stateEventFrom builds a "state" event payload from a snapshot.
 func stateEventFrom(snap StateSnapshot, reason string, removed []int) StateEventData {
 	seats := make([]SeatEventData, len(snap.Seats))
 	for i, s := range snap.Seats {
@@ -166,15 +165,12 @@ type hub struct {
 // consumer can never block the whole broadcast.
 const hubSubscriberBuffer = 16
 
-// newHub returns a ready-to-use *hub.
 func newHub() *hub {
 	return &hub{subs: make(map[string]map[chan Event]struct{})}
 }
 
-// subscribe registers a new buffered channel for roomCode and returns it
-// (receive-only) plus an unsubscribe function that removes and closes it.
-// unsubscribe is safe to call more than once — only the first call has any
-// effect.
+// subscribe's unsubscribe removes and closes the channel, and is safe to call
+// more than once.
 func (h *hub) subscribe(roomCode string) (events <-chan Event, unsubscribe func()) {
 	ch := make(chan Event, hubSubscriberBuffer)
 
@@ -205,9 +201,7 @@ func (h *hub) subscribe(roomCode string) (events <-chan Event, unsubscribe func(
 	return ch, unsubscribe
 }
 
-// publish sends ev to every current subscriber of roomCode. Each send is
-// non-blocking: a subscriber whose buffer is full simply misses ev, rather
-// than blocking the broadcast for every other subscriber.
+// publish never blocks: a subscriber whose buffer is full misses ev.
 func (h *hub) publish(roomCode string, ev Event) {
 	h.mu.Lock()
 	for ch := range h.subs[roomCode] {
@@ -223,14 +217,12 @@ func (h *hub) publish(roomCode string, ev Event) {
 	}
 }
 
-// setTap installs the function that sees every event.
 func (h *hub) setTap(f func(roomCode string, ev Event)) {
 	h.mu.Lock()
 	h.tap = f
 	h.mu.Unlock()
 }
 
-// count returns how many subscribers are listening to roomCode.
 func (h *hub) count(roomCode string) int {
 	h.mu.Lock()
 	defer h.mu.Unlock()

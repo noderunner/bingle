@@ -29,7 +29,6 @@ type BadgeEventData struct {
 	Against string `json:"against"`
 }
 
-// announce tells holders and rooms of what a write of awards changed.
 func (m *Manager) announce(ctx context.Context, a store.Awarded) {
 	for _, aw := range a.New {
 		m.tellHolder(ctx, aw)
@@ -83,7 +82,6 @@ func (m *Manager) tellRoom(ctx context.Context, aw store.Award) {
 	m.hub.publish(canonRoom(aw.RoomCode), Event{Type: "chat", Data: chatEventData(chatLineOf(msg, ""))})
 }
 
-// againstOf is how aw was earned, as the wire says it.
 func againstOf(aw store.Award) string {
 	if aw.Against == store.AgainstBots {
 		return store.AgainstBots

@@ -27,17 +27,14 @@ type voter struct {
 	seated bool
 }
 
-// counted says whether the muster waits for their answer.
 func (v voter) counted() bool {
 	return v.status == store.InvitePending || v.status == store.InviteAccepted
 }
 
-// can says whether they said they can make slot.
 func (v voter) can(slot store.Slot) bool {
 	return (v.account != 0 && slot.Voters[v.account]) || (v.principal != "" && slot.PrincipalVoters[v.principal])
 }
 
-// answered says whether they have said which times they can make.
 func (v voter) answered(slots []store.Slot) bool {
 	for _, slot := range slots {
 		if v.can(slot) {
@@ -84,7 +81,6 @@ func (m *Manager) musterVoters(ctx context.Context, gameID int64) ([]voter, erro
 	return out, nil
 }
 
-// countedOf keeps those the muster waits for.
 func countedOf(voters []voter) []voter {
 	var out []voter
 	for _, v := range voters {
@@ -148,8 +144,8 @@ func (m *Manager) seatTakenInMuster(ctx context.Context, game store.Game, princi
 	return nil
 }
 
-// seatLeftInMuster is somebody leaving their seat in a muster's game: their answers go, and the
-// muster no longer waits for them. The room's lock is held.
+// seatLeftInMuster drops the leaver's answers, and the muster no longer waits
+// for them. The room's lock is held.
 func (m *Manager) seatLeftInMuster(ctx context.Context, game store.Game, principal string) error {
 	if principal == "" {
 		return nil

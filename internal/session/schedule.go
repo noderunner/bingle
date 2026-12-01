@@ -20,14 +20,11 @@ import (
 // the earliest time they can all make becomes its time.
 
 const (
-	// scheduleRange is how far ahead a game can be set.
 	scheduleRange = 30 * 24 * time.Hour
-	// maxSlots bounds the times offered for a game.
-	maxSlots = 20
+	maxSlots      = 20
 	// noAgreementWait is how long a creator has when no time suits everyone.
 	noAgreementWait = 48 * time.Hour
-	// scheduleEvery is how often the schedules are looked at.
-	scheduleEvery = time.Minute
+	scheduleEvery   = time.Minute
 	// eventLength is the length of a game on a calendar: nobody can know, and it needs one.
 	eventLength = time.Hour
 )
@@ -109,7 +106,6 @@ func (req *ScheduleRequest) readWallTimes() error {
 	return nil
 }
 
-// checkSlots makes sure times can be offered, and returns them in order.
 func (m *Manager) checkSlots(slots []time.Time) ([]time.Time, error) {
 	if len(slots) == 0 || len(slots) > maxSlots {
 		return nil, fmt.Errorf("%w: offer between 1 and %d times", ErrBadSchedule, maxSlots)
@@ -140,8 +136,6 @@ func (m *Manager) checkWhen(at, now time.Time) error {
 	return nil
 }
 
-// checkSchedule makes sure a schedule can be set: it needs an account, a real-time game and a time,
-// and an open seat for each of those invited who has none kept for them. It returns who is invited.
 func (m *Manager) checkSchedule(ctx context.Context, opts *CreateOptions, openSeats int, reserved map[int]store.Account) ([]store.Account, error) {
 	req := opts.Schedule
 	me := viewerAccount(ctx)
@@ -225,7 +219,6 @@ func (m *Manager) mailAccount(ctx context.Context, a store.Account, build func(b
 	_ = m.SendAccountMail(ctx, "schedule", a.Email, "", build)
 }
 
-// gameNameOf is what a mail calls a game.
 func (m *Manager) gameNameOf(defID string) string {
 	if title, _ := m.GameListLabel(defID); title != "" {
 		return title
@@ -236,7 +229,6 @@ func (m *Manager) gameNameOf(defID string) string {
 	return "a game"
 }
 
-// calendarEvent is a game on the calendar of address.
 func (m *Manager) calendarEvent(game store.Game, sched store.Schedule, method, address, base, lang string) mail.Event {
 	start, _ := time.Parse(time.RFC3339, sched.StartAt)
 	from, _ := m.NotifyFrom()
@@ -254,14 +246,12 @@ func (m *Manager) calendarEvent(game store.Game, sched store.Schedule, method, a
 	}
 }
 
-// sendCalendar sends an account the game's time, for its calendar.
 func (m *Manager) sendCalendar(ctx context.Context, game store.Game, sched store.Schedule, a store.Account) {
 	m.mailAccount(ctx, a, func(base string) mail.Message {
 		return mail.GameScheduled(a.MailLanguage(), a.MailZone(), a.Email, m.gameNameOf(game.GameDefID), game.RoomCode, base, m.calendarEvent(game, sched, "REQUEST", a.Email, base, a.MailLanguage()), m.now())
 	})
 }
 
-// saveSchedule records the schedule of a new game, tells those invited, and tells its creator's calendar.
 func (m *Manager) saveSchedule(ctx context.Context, game store.Game, req *ScheduleRequest, invited []store.Account) error {
 	me := viewerAccount(ctx)
 	sched := store.Schedule{GameID: game.ID, CreatorAccount: me, Status: store.SchedPolling}
@@ -437,7 +427,6 @@ func (m *Manager) mayStartScheduled(ctx context.Context, gameID int64) bool {
 	return err == nil && !m.now().Before(at)
 }
 
-// markScheduleStarted notes that a scheduled game has begun.
 func (m *Manager) markScheduleStarted(ctx context.Context, gameID int64) {
 	sched, err := m.store.ScheduleOf(ctx, gameID)
 	if err != nil {
@@ -447,7 +436,6 @@ func (m *Manager) markScheduleStarted(ctx context.Context, gameID int64) {
 	_ = m.store.SaveSchedule(ctx, sched)
 }
 
-// loadSchedule reads what an action on a room's schedule needs.
 func (m *Manager) loadSchedule(ctx context.Context, room string) (store.Game, store.Schedule, error) {
 	game, err := m.store.GetGame(ctx, room)
 	if err != nil {
@@ -564,7 +552,6 @@ func (m *Manager) resolveSchedule(ctx context.Context, game store.Game, sched st
 	return nil
 }
 
-// fixSchedule makes a time the game's time, and tells everybody's calendar.
 func (m *Manager) fixSchedule(ctx context.Context, game store.Game, sched store.Schedule, at time.Time, counted []voter) error {
 	sched.Status = store.SchedScheduled
 	sched.StartAt = at.UTC().Format(time.RFC3339)
@@ -786,7 +773,6 @@ func (m *Manager) closeSchedule(ctx context.Context, game store.Game, sched stor
 	return nil
 }
 
-// tellAcceptedTime sends somebody who has just accepted the game's time, if it has one.
 func (m *Manager) tellAcceptedTime(ctx context.Context, game store.Game, a store.Account) error {
 	sched, err := m.store.ScheduleOf(ctx, game.ID)
 	if errors.Is(err, store.ErrNotFound) {
@@ -817,7 +803,6 @@ func (m *Manager) GameCalendar(ctx context.Context, room, base, lang string) (st
 	return m.calendarEvent(game, sched, "PUBLISH", "", base, lang).ICS(m.now()), nil
 }
 
-// publicBase is the server's public URL, where one is known.
 func (m *Manager) publicBase() string {
 	if m.notify != nil {
 		return m.notify.opts.BaseURL

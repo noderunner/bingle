@@ -16,7 +16,6 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// hintSlots limits concurrent hint computations to the number of CPUs.
 var hintSlots = make(chan struct{}, runtime.NumCPU())
 
 // ErrHintNotAllowed is returned by Hint when asking would hand a player an

@@ -16,7 +16,6 @@ import (
 // be written to whether or not they are here (ADR 0169); only one who is here can be rung.
 
 const (
-	// maxFriends bounds an account's friends and the requests it has waiting.
 	maxFriends = 500
 	// friendAskAgain is how long after a refusal the same person may not ask again. The one who
 	// refused can always ask them.
@@ -143,7 +142,6 @@ func (m *Manager) activeAccount(ctx context.Context, handle string) (store.Accou
 	return a, err
 }
 
-// tellFriends tells the pages of an account that its list has changed.
 func (m *Manager) tellFriends(principalID string) {
 	m.hub.publish(presence.DMRoom(presence.AddressOf(principalID)), Event{Type: "friends", Data: FriendsEventData{}})
 }
@@ -280,7 +278,6 @@ func (m *Manager) MustBeFriends(ctx context.Context, accountID int64, address st
 	return err
 }
 
-// friendAt is the friend of an account at an address, ErrNotFriend when there is none.
 func (m *Manager) friendAt(ctx context.Context, accountID int64, address string) (store.Friendship, error) {
 	rows, err := m.store.Friendships(ctx, accountID)
 	if err != nil {

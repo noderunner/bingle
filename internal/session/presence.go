@@ -34,7 +34,6 @@ func (h presenceHost) HumanSeat(ctx context.Context, roomCode, name string) (int
 
 func (h presenceHost) Wrote(from, to string) bool { return h.m.wroteLately(from, to) }
 
-// humanSeat finds the seat of the person called name in the game.
 func (m *Manager) humanSeat(ctx context.Context, roomCode, name string) (int, string, error) {
 	game, err := m.store.GetGame(ctx, roomCode)
 	if err != nil {

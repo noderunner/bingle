@@ -318,7 +318,6 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 		info.Seats = append(info.Seats, SeatDefDTO{Seat: s.Seat, Color: s.Color, Label: label, Colors: s.Colors})
 	}
 
-	// Board.
 	b := cg.Board
 	style := def.Board.Style
 	if style == "" {
@@ -402,7 +401,6 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 		}
 	}
 
-	// Pieces and pools.
 	poolPieces := map[string][]string{}
 	for _, name := range cg.PieceTypes {
 		pd := def.Pieces[name]
@@ -470,7 +468,6 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 		info.Pools = append(info.Pools, PoolDTO{ID: id, Label: label, Pieces: poolPieces[id], Start: def.Reserves[id]})
 	}
 
-	// Actions.
 	for _, a := range cg.Actions {
 		info.Actions = append(info.Actions, ActionDTO{
 			ID: a.ID, Type: a.Type, Label: a.Label, Pieces: a.Pieces, CarryLimit: a.CarryLimit,
@@ -720,7 +717,6 @@ func notationHelp(cg *catalog.CompiledGame) []string {
 	if has[catalog.ActionSwap] {
 		out = append(out, "Swap sides (pie rule): 'swap'.")
 	}
-	// A concrete example from the opening position.
 	if start := state.InitialState(cg); true {
 		if moves := state.LegalSelections(cg, start, state.StartSeat(cg, start)); len(moves) > 0 {
 			out = append(out, "Example of a legal first move: '"+state.FormatMove(cg, moves[0])+"'.")
@@ -859,7 +855,6 @@ type CardBackDef struct {
 	Text string `json:"text,omitempty"`
 }
 
-// displayOf is the API's copy of a definition's legend, or nil.
 func displayOf(d *dsl.DisplayDef) *DisplayDef {
 	if d == nil {
 		return nil

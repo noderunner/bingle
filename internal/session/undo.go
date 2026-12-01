@@ -148,8 +148,8 @@ func (m *Manager) Undo(ctx context.Context, roomCode, name string) (UndoOutcome,
 	return UndoOutcome{Removed: removed, Snapshot: snap}, nil
 }
 
-// countTakeBack is the position document before, returned to from the
-// current one, with the moves the game has used carried over and one more.
+// countTakeBack returns before with the moves current has used carried over,
+// plus one.
 func countTakeBack(current, before string) (string, error) {
 	from, to := state.NewBoardState(), state.NewBoardState()
 	if err := from.UnmarshalJSON([]byte(current)); err != nil {
@@ -175,8 +175,6 @@ func movedAtSeat(moves []store.Move, seat int) bool {
 	return false
 }
 
-// checkTakeBack asks the game's ruleset whether the game may return from
-// the position after to the one before (both position documents).
 func (m *Manager) checkTakeBack(compiled *catalog.CompiledGame, before, after string) error {
 	b, a := state.NewBoardState(), state.NewBoardState()
 	if err := b.UnmarshalJSON([]byte(before)); err != nil {

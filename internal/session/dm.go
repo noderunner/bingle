@@ -35,7 +35,6 @@ import (
 // one all travel on it — REST in, WebSocket out, as a game's voice chat does.
 
 const (
-	// maxDMRunes bounds one message.
 	maxDMRunes = 500
 	// maxDMThread is how many messages a pair keeps: the oldest go first.
 	maxDMThread = 5000
@@ -45,8 +44,7 @@ const (
 	maxDMLatest = 200
 	// dmAnswerFor is how long somebody hidden who wrote can be answered
 	// (presence.CanReach): as long as memory used to keep a correspondence.
-	dmAnswerFor = 2 * time.Hour
-	// dmSweepEvery is how often the messages older than the setting go.
+	dmAnswerFor  = 2 * time.Hour
 	dmSweepEvery = time.Hour
 )
 
@@ -103,7 +101,6 @@ type DirectQuery struct {
 	Limit         int
 }
 
-// directOf is a stored message as the API names it, by addresses.
 func directOf(row store.DirectMessage) DirectMessage {
 	return DirectMessage{
 		ID:   row.ID,
@@ -163,11 +160,8 @@ func (m *Manager) SendDirect(ctx context.Context, me store.Account, to, text str
 	return msg, nil
 }
 
-// mailDirect tells the account readerID, at the address to, that me has
-// written, when it asked for that, has a confirmed address and no /ws-dm socket
-// open, and has not been mailed about this correspondence since it last read
-// it. The mail never carries the message. A failure to send is no failure of
-// the message, which is stored.
+// mailDirect mails once until the reader next reads, and never the message
+// itself. A failure to send is no failure of the message, which is stored.
 func (m *Manager) mailDirect(ctx context.Context, me store.Account, readerID int64, to string) {
 	if !m.MailEnabled() || m.hub.count(presence.DMRoom(to)) > 0 {
 		return
