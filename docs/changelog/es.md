@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.181.0 - 2026-12-01
+
+### Bingle Core 0.181.0
+- El jugador computadora Minimax prueba primero sus jugadas más prometedoras y calcula más lejos; las tandas con semilla juegan partidas distintas a las de antes, y las clasificaciones de los bots cambiarán
+
 ## 0.180.0 - 2026-12-01
 
 ### Bingle Core 0.180.0

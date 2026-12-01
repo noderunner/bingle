@@ -54,6 +54,9 @@ type Evaluation struct {
 	// Visits is the number of simulations behind the estimate (0 when the
 	// move was decided without search, e.g. an immediate win).
 	Visits int
+	// Depth is how many plies deep the minimax bot's last counted pass
+	// searched (0 for the other bots).
+	Depth int
 	// Alternatives are the best few moves with their estimates, best first
 	// (including the chosen move).
 	Alternatives []Candidate

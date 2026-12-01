@@ -388,55 +388,53 @@ type minimax[P any] struct {
 	root   int
 	budget int
 	out    bool
+	// pv is the principal variation of the pass before, the root's
+	// selection first; line[ply] is the best line found below ply in this
+	// one.
+	pv   []Selection
+	line [][]Selection
+	// killers are the selections that last cut the search off at each ply.
+	killers [][2]*Selection
+}
+
+// rootExact is how many root selections keep an exact score, as the host's
+// minimax does: the best and the alternatives beside it.
+const rootExact = 4
+
+// rootScore is a root selection's score; exact is false for one searched
+// against the best few and found no better, whose score is only a bound.
+type rootScore struct {
+	sel   Selection
+	score int
+	exact bool
 }
 
 // minimax is alpha-beta search deepened a selection at a time while its
-// budget lasts, the host's minimax bot over rules.
+// budget lasts, the host's minimax bot over rules: each pass searches the
+// root best first by the scores of the pass before, and its principal
+// variation and killers first below it.
 func (s *search[P]) minimax(pos P, seat int, legal []Selection, budget, depth int) BotReply {
-	m := &minimax[P]{search: s, root: seat, budget: budget}
+	m := &minimax[P]{search: s, root: seat, budget: budget, line: make([][]Selection, depth+2)}
 	order := slices.Clone(legal)
 	s.rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
-	type scored struct {
-		sel   Selection
-		score int
-	}
-	var best []scored
+	var best []rootScore
 	for d := 1; d <= depth; d++ {
-		var cur []scored
-		alpha := -minimaxInf
-		complete := true
-		for _, sel := range order {
-			res, err := s.ops.play(pos, seat, sel)
-			s.nodes++
-			if err != nil {
-				continue
-			}
-			var score int
-			switch {
-			case res.ended:
-				score = m.terminal(res, 0)
-			case d == 1:
-				score = m.leaf(res.pos)
-			default:
-				v := m.value(res.pos, res.next, d-1, -minimaxInf, minimaxInf, 1)
-				if res.next == seat {
-					score = v
-				} else {
-					score = -v
-				}
-			}
-			if m.out {
-				complete = false
-				break
-			}
-			cur = append(cur, scored{sel, score})
-			alpha = max(alpha, score)
-		}
+		cur, complete := m.rootPass(pos, seat, order, d)
 		if !complete {
+			// A pass cut short counts when its first selection, the best of
+			// the pass before, was searched to the end.
+			if d > 1 && len(cur) > 0 && sameSelection(cur[0].sel, order[0]) {
+				best = cutPass(cur, best)
+			}
 			break
 		}
-		best = cur
-		if len(best) > 0 && alpha >= minimaxHalf {
+		best = sortRoot(cur)
+		order = order[:0]
+		for _, c := range best {
+			order = append(order, c.sel)
+		}
+		m.pv = m.line[0]
+		if len(best) > 0 && best[0].score >= minimaxHalf {
 			break
 		}
 	}
@@ -444,22 +442,88 @@ func (s *search[P]) minimax(pos P, seat int, legal []Selection, budget, depth in
 		return even(order[0])
 	}
 	top := best[0]
-	for _, c := range best[1:] {
-		if c.score > top.score {
-			top = c
-		}
-	}
 	out := BotReply{Selection: top.sel, WinRate: squash(top.score), Heuristic: true, Visits: s.nodes,
 		Alternatives: []Candidate{{Selection: top.sel, WinRate: squash(top.score)}}}
-	for _, c := range best {
-		if len(out.Alternatives) >= 4 {
+	for _, c := range best[1:] {
+		if len(out.Alternatives) >= rootExact {
 			break
 		}
-		if !sameSelection(c.sel, top.sel) {
+		if c.exact {
 			out.Alternatives = append(out.Alternatives, Candidate{Selection: c.sel, WinRate: squash(c.score)})
 		}
 	}
 	return out
+}
+
+// sortRoot puts list best first, ties in the order they were searched.
+func sortRoot(list []rootScore) []rootScore {
+	slices.SortStableFunc(list, func(a, b rootScore) int { return cmp.Compare(b.score, a.score) })
+	return list
+}
+
+// cutPass is the selections a pass cut short searched, best first, then the
+// pass before's others in its order, as the host's minimax does: the first
+// is played, and the others, scored a pass shallower, are not alternatives
+// (not exact), even where everything the cut pass searched is a proven loss.
+func cutPass(cur, before []rootScore) []rootScore {
+	out := sortRoot(cur)
+	for _, c := range before {
+		if !slices.ContainsFunc(cur, func(x rootScore) bool { return sameSelection(x.sel, c.sel) }) {
+			c.exact = false
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// rootPass searches every root selection depth deep, in order: the first
+// rootExact with a full window, each after them only against the
+// rootExact-th best score so far. complete is false when the budget or the
+// time ran out first.
+func (m *minimax[P]) rootPass(pos P, seat int, order []Selection, depth int) (cur []rootScore, complete bool) {
+	var tops []int // the best exact scores so far, best first
+	m.line[0] = nil
+	for _, sel := range order {
+		res, err := m.ops.play(pos, seat, sel)
+		m.nodes++
+		if err != nil {
+			continue
+		}
+		floor := -minimaxInf
+		if len(tops) == rootExact {
+			floor = tops[rootExact-1]
+		}
+		m.line[1] = nil
+		onPV := len(m.pv) > 0 && sameSelection(sel, m.pv[0])
+		var score int
+		switch {
+		case res.ended:
+			score = m.terminal(res, 0)
+		case depth == 1:
+			score = m.leaf(res.pos)
+		case res.next == seat:
+			score = m.value(res.pos, res.next, depth-1, floor, minimaxInf, 1, onPV)
+		default:
+			score = -m.value(res.pos, res.next, depth-1, -minimaxInf, -floor, 1, onPV)
+		}
+		if m.out {
+			return cur, false
+		}
+		exact := score > floor
+		cur = append(cur, rootScore{sel, score, exact})
+		if !exact {
+			continue
+		}
+		if len(tops) == 0 || score > tops[0] {
+			m.line[0] = append([]Selection{sel}, m.line[1]...)
+		}
+		i, _ := slices.BinarySearchFunc(tops, score, func(a, b int) int { return cmp.Compare(b, a) })
+		tops = slices.Insert(tops, i, score)
+		if len(tops) > rootExact {
+			tops = tops[:rootExact]
+		}
+	}
+	return cur, true
 }
 
 func sameSelection(a, b Selection) bool {
@@ -502,8 +566,9 @@ func (m *minimax[P]) leaf(pos P) int {
 	return m.ops.material(pos, m.root)
 }
 
-// value is a position's value for the seat to move, negamax style.
-func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int) int {
+// value is a position's value for the seat to move, negamax style. onPV is
+// set while the search follows the principal variation of the pass before.
+func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int, onPV bool) int {
 	if m.out {
 		return 0
 	}
@@ -511,6 +576,7 @@ func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int) int {
 		m.out = true
 		return 0
 	}
+	m.line[ply] = nil
 	if depth == 0 {
 		v := m.leaf(pos)
 		if seat != m.root {
@@ -522,6 +588,11 @@ func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int) int {
 	if len(legal) == 0 {
 		return 0
 	}
+	var pv *Selection
+	if onPV && ply < len(m.pv) {
+		pv = &m.pv[ply]
+	}
+	legal = m.orderSelections(legal, pv, ply)
 	best := -minimaxInf
 	for _, sel := range legal {
 		res, err := m.ops.play(pos, seat, sel)
@@ -529,6 +600,8 @@ func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int) int {
 		if err != nil {
 			continue
 		}
+		m.line[ply+1] = nil
+		follow := pv != nil && sameSelection(sel, *pv)
 		var v int
 		switch {
 		case res.ended:
@@ -537,20 +610,73 @@ func (m *minimax[P]) value(pos P, seat, depth, alpha, beta, ply int) int {
 				v = -v
 			}
 		case res.next == seat:
-			v = m.value(res.pos, res.next, depth-1, alpha, beta, ply+1)
+			v = m.value(res.pos, res.next, depth-1, alpha, beta, ply+1, follow)
 		default:
-			v = -m.value(res.pos, res.next, depth-1, -beta, -alpha, ply+1)
+			v = -m.value(res.pos, res.next, depth-1, -beta, -alpha, ply+1, follow)
 		}
 		if m.out {
 			return 0
 		}
 		best = max(best, v)
-		alpha = max(alpha, best)
+		if best > alpha {
+			alpha = best
+			m.line[ply] = append([]Selection{sel}, m.line[ply+1]...)
+		}
 		if alpha >= beta {
+			m.killer(ply, sel)
 			break
 		}
 	}
 	return best
+}
+
+// orderSelections puts first the selection of the principal variation, if
+// any, and then the killers at ply that are among legal; the rest keep their
+// order. legal is not changed, since a State may keep it.
+func (m *minimax[P]) orderSelections(legal []Selection, pv *Selection, ply int) []Selection {
+	var first []Selection
+	if pv != nil {
+		first = append(first, *pv)
+	}
+	if ply < len(m.killers) {
+		for _, k := range m.killers[ply] {
+			if k != nil && (pv == nil || !sameSelection(*k, *pv)) {
+				first = append(first, *k)
+			}
+		}
+	}
+	var at []int
+	for _, f := range first {
+		if i := slices.IndexFunc(legal, func(x Selection) bool { return sameSelection(x, f) }); i >= 0 && !slices.Contains(at, i) {
+			at = append(at, i)
+		}
+	}
+	if len(at) == 0 {
+		return legal
+	}
+	out := make([]Selection, 0, len(legal))
+	for _, i := range at {
+		out = append(out, legal[i])
+	}
+	for i, x := range legal {
+		if !slices.Contains(at, i) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// killer remembers sel as a selection that cut the search off at ply: two a
+// ply, the newest first.
+func (m *minimax[P]) killer(ply int, sel Selection) {
+	for len(m.killers) <= ply {
+		m.killers = append(m.killers, [2]*Selection{})
+	}
+	k := &m.killers[ply]
+	if k[0] != nil && sameSelection(*k[0], sel) {
+		return
+	}
+	k[1], k[0] = k[0], &sel
 }
 
 // --- mcts -------------------------------------------------------------------
