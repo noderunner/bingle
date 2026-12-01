@@ -2057,6 +2057,7 @@ function render() {
 	}
 	rememberMobileScroll();
 	rememberRailScroll();
+	rememberBoardScroll();
 	if (S.tut)
 		queueMicrotask(() => {
 			tutorialMarkControls();
@@ -2127,6 +2128,12 @@ function render() {
 //
 // The page is exactly as tall as the window and never scrolls: the play area fills the
 // space on the left and the cards beside it scroll on their own (ADR 0092).
+
+/** So must a board too big for its room: the player's part of it stays in view. */
+function rememberBoardScroll() {
+	const b = document.getElementById("board");
+	if (b && (b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)) S.boardScroll = { left: b.scrollLeft, top: b.scrollTop };
+}
 
 /** The page is rebuilt on every move: the cards must stay where the player scrolled them. */
 function rememberRailScroll() {
@@ -2355,6 +2362,8 @@ function renderFitted(seats, bottomSeat, seatStack) {
 	// A board that grows with the game (Hive) keeps one shape, or the columns would move at each turn.
 	else if (S.info.board.style === "free") screen.style.setProperty("--board-aspect", 1.25);
 	else if (view && view.height) screen.style.setProperty("--board-aspect", view.width / view.height);
+	// The least a hex board is drawn at (render.js): the layout gives it that much where it can.
+	for (const name of ["--board-min-width", "--board-min-height"]) screen.style.setProperty(name, boardHost.style.getPropertyValue(name) || "0px");
 	fitToMap(areas ? wrap : null, boardHost, areas && canvas ? (canvas.width + 16) / (canvas.height + 16) : 0);
 	const history = historyCard();
 
@@ -2403,6 +2412,9 @@ function renderFitted(seats, bottomSeat, seatStack) {
 	if (quiet) rail.append(words);
 	screen.append(rail);
 	rail.scrollTop = S.railScroll || 0;
+	// At first the middle of a board that scrolls is shown.
+	boardHost.scrollLeft = S.boardScroll ? S.boardScroll.left : (boardHost.scrollWidth - boardHost.clientWidth) / 2;
+	boardHost.scrollTop = S.boardScroll ? S.boardScroll.top : (boardHost.scrollHeight - boardHost.clientHeight) / 2;
 }
 
 /**

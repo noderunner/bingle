@@ -17,6 +17,16 @@ const MARGIN = 30;
 // that picture: they go in a plain strip round the whole frame instead.
 const COORD_STRIP = 26;
 const stripFor = (showCoords) => (showCoords && currentTheme() ? COORD_STRIP : 0);
+// A hex board's coordinates grow, in the picture's units, as its cells are drawn smaller
+// (sizeCoords), so its strip, and its margin where they stand inside the frame, have room
+// for the largest.
+const HEX_COORD_STRIP = 42;
+const HEX_COORD_ROOM = 10;
+const HEX_COORD_UNITS = [13, 28];
+const HEX_COORD_LEAST_PX = 9;
+// The narrowest a cell of a hex board is drawn on the game page: the smallest target a finger
+// can be asked to hit (WCAG 2.5.8). A board that does not fit at that size scrolls.
+const HEX_MIN_CELL_PX = 24;
 const NODE_MARGIN = 46;
 // The space between the frames of a game played on several boards side by side.
 const BOARD_GAP = 36;
@@ -988,12 +998,13 @@ function renderHexBoard(host, info, view, handlers) {
 	// With a rim the labels inside the frame stand clear of its line, and the frame's margin grows by as much,
 	// so each keeps the room it has without one.
 	const rimRoom = b.rim && Object.keys(b.rim).length ? RIM_WIDTH * 0.8 : 0;
-	const M = 34 + rimRoom;
-	// The "hex grid" style: the spaces are the points of a triangular lattice, as on a Go board.
-	const grid = hasHexStyles(info) && (view.hexStyle || defaultHexStyle(info)) === "grid";
 	// A "free" board (Hive) has no board to draw: only the tiles on the table
 	// and the cells a tile may go to appear, and the picture is fitted to them.
 	const free = b.style === "free";
+	const strip = !free && stripFor(view.showCoords !== false) ? HEX_COORD_STRIP : 0;
+	const M = 34 + rimRoom + (!free && !strip && view.showCoords !== false ? HEX_COORD_ROOM : 0);
+	// The "hex grid" style: the spaces are the points of a triangular lattice, as on a Go board.
+	const grid = hasHexStyles(info) && (view.hexStyle || defaultHexStyle(info)) === "grid";
 	const stackAt = (id) => (view.cells && view.cells[id]) || [];
 	let shown = b.positions;
 	if (free) {
@@ -1032,15 +1043,21 @@ function renderHexBoard(host, info, view, handlers) {
 		return { x: M + ox + x * CELL + CELL / 2, y: M + oy + y * CELL + HEX_R };
 	};
 
-	const strip = free ? 0 : stripFor(view.showCoords !== false);
 	const svg = s("svg", {
 		id: "board-svg",
 		viewBox: `${-strip} ${-strip} ${width + 2 * strip} ${height + 2 * strip}`,
 		role: "group",
 		"aria-label": tr("board.label", { game: info.name }),
 		preserveAspectRatio: "xMidYMid meet",
-		class: free ? "free-board" : grid ? "hex-grid-board" : null,
+		class: free ? "free-board" : grid ? "hex-board hex-grid-board" : "hex-board",
 	});
+	// The size that gives each cell its least width, for the game page to make room for
+	// (a free board is fitted to its tiles, and has none).
+	const least = free ? 0 : HEX_MIN_CELL_PX / CELL;
+	for (const [name, units] of [["--board-min-width", width + 2 * strip], ["--board-min-height", height + 2 * strip]]) {
+		if (least) host.style.setProperty(name, `${Math.floor(units * least)}px`);
+		else host.style.removeProperty(name);
+	}
 	if (!free) {
 		svg.append(s("rect", { class: "board-frame", x: 0, y: 0, width, height, rx: 14 }));
 		const decor = frameDecor(width, height, M);
@@ -1216,9 +1233,23 @@ function renderHexBoard(host, info, view, handlers) {
 	const byId = new Map(b.positions.map((p) => [p.id, p]));
 	drawArrows(svg, view, (id) => (byId.has(id) ? place(byId.get(id)) : null));
 	clear(host).append(svg);
+	if (view.showCoords !== false && !free) sizeCoords(svg);
 	return svg;
 }
 
+/**
+ * Keeps a hex board's coordinates legible however small the board is drawn: the size every
+ * board's have, or as many units as make them HEX_COORD_LEAST_PX where that is more.
+ */
+function sizeCoords(svg) {
+	if (typeof ResizeObserver === "undefined") return;
+	new ResizeObserver(([entry]) => {
+		const box = svg.viewBox.baseVal;
+		const scale = Math.min(entry.contentRect.width / box.width, entry.contentRect.height / box.height);
+		const [least, most] = HEX_COORD_UNITS;
+		if (scale > 0) svg.style.setProperty("--coord-size", `${Math.min(most, Math.max(least, HEX_COORD_LEAST_PX / scale)).toFixed(1)}px`);
+	}).observe(svg);
+}
 
 /**
  * A small drawing of a mark, for the key of the rules window: "swatch" (arg: a

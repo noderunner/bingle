@@ -350,6 +350,9 @@ form#friend-add input { width: auto; }
 
 #board { width: 100%; max-width: var(--board-max); }
 #board > svg { width: 100%; height: auto; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* A hex board keeps its cells big enough to tap: where that is wider than the room, it scrolls. */
+#board:has(> svg.hex-board) { overflow: auto; overflow-anchor: none; }
+#board > svg.hex-board { min-width: var(--board-min-width, 0px); min-height: var(--board-min-height, 0px); }
 
 .seat-strip {
 	display: flex; flex-direction: column; gap: 0.35rem; width: 100%; max-width: var(--board-max);
@@ -507,6 +510,8 @@ dialog ul { padding-inline-start: 1.2rem; }
 .board-frame { fill: var(--board-frame); }
 .coord.coord-out { fill: var(--text); }
 .coord { fill: var(--board-label); font: 600 13px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+/* A hex board's coordinates are never drawn too small to read (sizeCoords in js/render.js). */
+.hex-board .coord { font-size: var(--coord-size, 13px); }
 .grid-line { stroke: var(--board-line); stroke-width: 1.5; }
 .hex-backing { stroke: var(--board-light); }
 .grid-point { fill: var(--board-line); pointer-events: none; }
@@ -1404,13 +1409,14 @@ body.fit-screen .play-screen {
 	--rail-least: min(21rem, 42cqw);
 	--inspector-room: 1.75rem;
 	height: 100%; gap: 0.75rem; align-items: stretch; justify-content: center; grid-template-rows: minmax(0, 1fr);
-	grid-template-columns: min((100cqh - var(--inspector-room)) * var(--board-aspect, 1.1), 100cqw - var(--rail-least) - 0.75rem) minmax(0, 40rem);
+	grid-template-columns: min(max((100cqh - var(--inspector-room)) * var(--board-aspect, 1.1), var(--board-min-width, 0px)), 100cqw - var(--rail-least) - 0.75rem) minmax(0, 40rem);
 }
 .play-screen .board-column { display: flex; flex-direction: column; min-height: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .play-screen .board-wrap { flex: 1; min-height: 0; gap: 0.25rem; }
 .play-screen #board { flex: 0 1 auto; min-height: 0; max-width: none; aspect-ratio: var(--board-aspect, 1.1); }
 .play-screen #board > svg { height: 100%; }
+.play-screen #board:has(> svg.hex-board) { min-height: min(var(--board-min-height, 0px), 100% - 1.75rem); }
 .play-screen .inspector { flex: none; max-width: none; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .play-screen.boardless .inspector:empty { display: none; }
 /* A map: its own shape at the top of the column. What is under it shares the height left. */
@@ -1511,8 +1517,9 @@ button.supply-row:disabled:not(.chosen) { opacity: 1; }
 /* A phone or a tablet held upright: the cards go under the board, which stays put. */
 @media (max-width: 979px) and (orientation: portrait) {
 	body.fit-screen main.page { padding: 0.4rem; }
-	body.fit-screen .play-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, min(58cqh, 100cqw / var(--board-aspect, 1.1))) minmax(0, 1fr); gap: 0.4rem; }
+	body.fit-screen .play-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, min(58cqh, max(100cqw / var(--board-aspect, 1.1), var(--board-min-height, 0px)))) minmax(0, 1fr); gap: 0.4rem; }
 	.play-screen .inspector { display: none; }
+	.play-screen #board:has(> svg.hex-board) { min-height: min(var(--board-min-height, 0px), 100%); }
 	body.fit-screen .play-screen.boardless { grid-template-rows: minmax(0, 58cqh) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 }
 /* Where height or width is short the board gets what the page can give up. */
