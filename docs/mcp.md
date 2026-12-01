@@ -204,7 +204,7 @@ seedable, and follow the Gym `reset`/`step` shape.
 | `env_spec` | describe a game for model building: board geometry, plane channels, fixed action-space size (`include_actions` lists every action) |
 | `env_fork` | clone an environment (position, history, opponent) — for tree search and exploration |
 | `env_close`, `env_list` | housekeeping (idle environments expire after 30 minutes) |
-| `match_bots` | play N games between two built-in bots (`bot_a`, `bot_b`, `games`, `seed`, `include_moves`) and get the tally — baselines and move records without an agent in the loop. `record` (≤ 50 games) returns every position as a training example: `state`, `move`, fixed `action_id`, and the game's `result` for the mover (+1/0/−1); `record_planes` adds mover-relative planes |
+| `match_bots` | play N games between two built-in bots (`bot_a`, `bot_b`, `games`, `seed`, `include_moves`; `bot_a_settings` and `bot_b_settings` set each bot's [search options](api.md#a-bots-search-options), so that one bot can play itself at two settings) and get the tally — baselines and move records without an agent in the loop. `record` (≤ 50 games) returns every position as a training example: `state`, `move`, fixed `action_id`, and the game's `result` for the mover (+1/0/−1); `record_planes` adds mover-relative planes |
 
 Observation fields: `env_id`, `agent_seat`, `impulse_seat`, `your_impulse`, `ply`,
 `board_text`, `tps`, `state`, `legal_moves`, `history`, `last_moves` (your

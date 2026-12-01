@@ -109,6 +109,21 @@ func TestRESTMatchAndPuzzleEnvironments(t *testing.T) {
 		t.Fatalf("match: %d %+v", code, match)
 	}
 
+	// One bot at two settings, each held to a batch's ceilings.
+	settings := map[string]any{
+		"game_def_id": "tic-tac-toe", "bot_a": "minimax", "bot_b": "minimax", "games": 2, "seed": 1,
+		"bot_a_settings": map[string]any{"minimax_depth": 1, "minimax_no_connectivity": true},
+		"bot_b_settings": map[string]any{"minimax_depth": 4, "minimax_nodes": 500},
+	}
+	if code := doJSON(t, "POST", baseURL+"/api/matches", settings, &match); code != 200 || match.Played != 2 {
+		t.Errorf("a match with settings: %d %+v", code, match)
+	}
+	settings["bot_b_settings"] = map[string]any{"minimax_depth": 65}
+	var refused limitBody
+	if code := doJSON(t, "POST", baseURL+"/api/matches", settings, &refused); code != 400 || refused.Limit != "minimax_depth" || refused.Max != 64 {
+		t.Errorf("a match over a ceiling: %d %+v", code, refused)
+	}
+
 	var list []puzzleResp
 	doJSON(t, "GET", baseURL+"/api/puzzles?max_win_in=1", nil, &list)
 	if len(list) == 0 {

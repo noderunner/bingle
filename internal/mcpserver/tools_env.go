@@ -9,11 +9,13 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
+	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/envs"
 	"github.com/noderunner/bingle/internal/puzzles"
 )
 
-func registerEnvTools(s *server.MCPServer, em *envs.Manager) {
+func registerEnvTools(s *server.MCPServer, em *envs.Manager, bm *batch.Manager) {
 	addEnvReset(s, em)
 	addListPuzzles(s)
 	addEnvStep(s, em)
@@ -22,7 +24,7 @@ func registerEnvTools(s *server.MCPServer, em *envs.Manager) {
 	addEnvObserve(s, em)
 	addEnvFork(s, em)
 	addEnvClose(s, em)
-	addMatchBots(s, em)
+	addMatchBots(s, em, bm)
 	addEnvList(s, em)
 }
 
@@ -331,7 +333,7 @@ func handleEnvClose(em *envs.Manager) server.ToolHandlerFunc {
 	}
 }
 
-func addMatchBots(s *server.MCPServer, em *envs.Manager) {
+func addMatchBots(s *server.MCPServer, em *envs.Manager, bm *batch.Manager) {
 	s.AddTool(
 		mcp.NewTool("match_bots",
 			mcp.WithDescription("Play a series of games between two built-in bots and return the tally (wins, draws, average length) and, optionally, every game's moves. Seats alternate between games. Use it to baseline opponents or to generate move records for supervised training; it stops early if it runs out of its time budget."),
@@ -343,15 +345,34 @@ func addMatchBots(s *server.MCPServer, em *envs.Manager) {
 			mcp.WithNumber("max_plies", mcp.Description("Truncate games longer than this (default 400).")),
 			mcp.WithBoolean("include_moves", mcp.Description("Include every game's move list in the result (default false).")),
 			mcp.WithNumber("bot_iterations", mcp.Description("Limit mcts bots to this many search iterations per move (fast and reproducible) instead of ~1 s.")),
+			mcp.WithObject("bot_a_settings", mcp.Description(settingsHelp)),
+			mcp.WithObject("bot_b_settings", mcp.Description("The same for bot_b.")),
 			mcp.WithBoolean("record", mcp.Description("Return every position of every game as a training example: state, move played, fixed action_id, and the result for the mover (+1/0/-1). At most 50 games.")),
 			mcp.WithBoolean("record_planes", mcp.Description("With record: also include each position's mover-relative planes (see env_spec).")),
 			mcp.WithNumber("plane_depth", mcp.Description("With record_planes: stack levels to encode.")),
 		),
-		handleMatchBots(em),
+		handleMatchBots(em, bm),
 	)
 }
 
-func handleMatchBots(em *envs.Manager) server.ToolHandlerFunc {
+// settingsHelp describes bot_a_settings.
+const settingsHelp = "bot_a's search options, to compare two settings of one bot: {mcts_iterations, mcts_playout_plies (default 120), mcts_exploration (default 1.4), minimax_nodes (default 30000), minimax_depth (default 6), minimax_no_connectivity}. Each is for the bot named; 0 or left out keeps its default (bot_iterations where mcts_iterations is not set). Held to the ceilings of a batch."
+
+// botSettings reads the argument name of a match_bots call as a bot's search
+// options.
+func botSettings(request mcp.CallToolRequest, name string) (bots.Config, error) {
+	var cfg bots.Config
+	raw, err := json.Marshal(request.GetArguments()[name])
+	if err == nil {
+		err = json.Unmarshal(raw, &cfg)
+	}
+	if err != nil {
+		return cfg, fmt.Errorf("%s must be an object of a bot's search options", name)
+	}
+	return cfg, nil
+}
+
+func handleMatchBots(em *envs.Manager, bm *batch.Manager) server.ToolHandlerFunc {
 	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		id, err := request.RequireString("game_def_id")
 		if err != nil || strings.TrimSpace(id) == "" {
@@ -366,6 +387,17 @@ func handleMatchBots(em *envs.Manager) server.ToolHandlerFunc {
 		if games > 500 {
 			games = 500
 		}
+		var settings [2]bots.Config
+		for i, name := range []string{"bot_a_settings", "bot_b_settings"} {
+			cfg, err := botSettings(request, name)
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
+			}
+			if err := bm.Ceilings().CheckBot(cfg); err != nil {
+				return batchRefusal(err), nil
+			}
+			settings[i] = cfg
+		}
 		ctx, cancel := context.WithTimeout(ctx, envs.DefaultMatchBudget)
 		defer cancel()
 		res, err := em.PlayMatch(ctx, envs.MatchOptions{
@@ -375,6 +407,8 @@ func handleMatchBots(em *envs.Manager) server.ToolHandlerFunc {
 			KeepMoves: request.GetBool("include_moves", false),
 
 			BotIterations: request.GetInt("bot_iterations", 0),
+			SettingsA:     settings[0],
+			SettingsB:     settings[1],
 			Record:        request.GetBool("record", false) || request.GetBool("record_planes", false),
 			RecordPlanes:  request.GetBool("record_planes", false),
 			PlaneDepth:    request.GetInt("plane_depth", 0),
@@ -382,8 +416,9 @@ func handleMatchBots(em *envs.Manager) server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
+		nameA, nameB := settings[0].Name(res.BotA), settings[1].Name(res.BotB)
 		text := fmt.Sprintf("%s: %s vs %s over %d games — %s wins %d, %s wins %d, draws %d, unfinished %d, average %.1f plies.",
-			res.GameDefID, res.BotA, res.BotB, res.Played, res.BotA, res.AWins, res.BotB, res.BWins, res.Draws, res.Unfinished, res.AvgPlies)
+			res.GameDefID, nameA, nameB, res.Played, nameA, res.AWins, nameB, res.BWins, res.Draws, res.Unfinished, res.AvgPlies)
 		if res.Truncated {
 			text += " (stopped early: time budget reached)"
 		}

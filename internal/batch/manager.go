@@ -91,6 +91,7 @@ func WithLimits(l Limits) Option {
 			from int
 		}{
 			{&d.Workers, l.Workers}, {&d.MCTSIterations, l.MCTSIterations}, {&d.MinimaxNodes, l.MinimaxNodes},
+			{&d.MinimaxDepth, l.MinimaxDepth}, {&d.MCTSPlayoutPlies, l.MCTSPlayoutPlies}, {&d.MCTSExploration, l.MCTSExploration},
 			{&d.MaxPlies, l.MaxPlies}, {&d.Games, l.Games}, {&d.EventGames, l.EventGames}, {&d.Minutes, l.Minutes},
 			{&d.Queue, l.Queue}, {&d.QueuedPerPlayer, l.QueuedPerPlayer}, {&d.StoredPerPlayer, l.StoredPerPlayer}, {&d.GamesPerDay, l.GamesPerDay},
 		} {
@@ -117,6 +118,16 @@ func NewManager(st *store.Store, cat *catalog.Catalog, opts ...Option) *Manager 
 
 // Limits are the limits the manager keeps to.
 func (m *Manager) Limits() Limits { return m.limits }
+
+// Ceilings are the ceilings of a batch, which a match's bots are held to as
+// well: the manager's, or the defaults of a server that runs no batches (a nil
+// manager).
+func (m *Manager) Ceilings() Ceilings {
+	if m == nil {
+		return DefaultLimits().Ceilings
+	}
+	return m.limits.Ceilings
+}
 
 // DefaultWorkers is how many games a batch plays at once when its spec does
 // not say: the default, within the workers ceiling.
@@ -472,6 +483,7 @@ func (m *Manager) Report(ctx context.Context, id int64) (Report, error) {
 			if _, seated, err := spec.layout(m.cat, g.Index); err == nil {
 				for _, p := range seated {
 					r.Bots = append(r.Bots, p.Bot)
+					r.BotNames = append(r.BotNames, p.Config().Name(p.Bot))
 				}
 			}
 		}

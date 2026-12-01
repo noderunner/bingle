@@ -222,7 +222,7 @@
       "type": "object"
     },
     "BatchBotReport": {
-      "description": "BotReport is one bot over a whole batch, whichever seat it played.",
+      "description": "BotReport is one bot at one setting over a whole batch, whichever seat it played. Players of one bot with the same settings are one entry.",
       "properties": {
         "bot": {
           "type": "string"
@@ -232,6 +232,10 @@
         },
         "games": {
           "type": "integer"
+        },
+        "name": {
+          "description": "Name is the bot and what the batch set of its search, such as \"minimax depth=4\". It is left out when nothing was set.",
+          "type": "string"
         },
         "wins": {
           "type": "integer"
@@ -258,8 +262,18 @@
           "description": "MaxPlies bounds a game's length, Games the games of a batch and EventGames the games that keep their decisions.",
           "type": "integer"
         },
+        "mcts_exploration": {
+          "type": "integer"
+        },
         "mcts_iterations": {
           "description": "MCTSIterations and MinimaxNodes bound each bot's search a move: what a spec may set for a player.",
+          "type": "integer"
+        },
+        "mcts_playout_plies": {
+          "type": "integer"
+        },
+        "minimax_depth": {
+          "description": "MinimaxDepth, MCTSPlayoutPlies and MCTSExploration bound the rest of what a spec may set of a player's search.",
           "type": "integer"
         },
         "minimax_nodes": {
@@ -278,6 +292,9 @@
         "workers",
         "mcts_iterations",
         "minimax_nodes",
+        "minimax_depth",
+        "mcts_playout_plies",
+        "mcts_exploration",
         "max_plies",
         "games",
         "event_games",
@@ -529,8 +546,18 @@
           "description": "MaxPlies bounds a game's length, Games the games of a batch and EventGames the games that keep their decisions.",
           "type": "integer"
         },
+        "mcts_exploration": {
+          "type": "integer"
+        },
         "mcts_iterations": {
           "description": "MCTSIterations and MinimaxNodes bound each bot's search a move: what a spec may set for a player.",
+          "type": "integer"
+        },
+        "mcts_playout_plies": {
+          "type": "integer"
+        },
+        "minimax_depth": {
+          "description": "MinimaxDepth, MCTSPlayoutPlies and MCTSExploration bound the rest of what a spec may set of a player's search.",
           "type": "integer"
         },
         "minimax_nodes": {
@@ -560,6 +587,9 @@
         "workers",
         "mcts_iterations",
         "minimax_nodes",
+        "minimax_depth",
+        "mcts_playout_plies",
+        "mcts_exploration",
         "max_plies",
         "games",
         "event_games",
@@ -614,9 +644,23 @@
           "description": "Pick is what the seat plays as, in a game whose study picks per seat (a Cthulhu Wars cult: gc, cc, bg, ys, ww or sl). Any other game leaves it empty: its seats are the game's own.",
           "type": "string"
         },
+        "mcts_exploration": {
+          "type": "number"
+        },
         "mcts_iterations": {
-          "description": "MCTSIterations bounds the mcts bot per move (it is reproducible and much faster than wall-clock time); MinimaxNodes bounds minimax.",
+          "description": "MCTSIterations bounds the mcts bot per move (it is reproducible and much faster than wall-clock time); MinimaxNodes bounds minimax. These and the options below are each for the bot named: a zero keeps the bot's default, and a bot takes no notice of another's options.",
           "type": "integer"
+        },
+        "mcts_playout_plies": {
+          "description": "MCTSPlayoutPlies bounds one random playout of mcts (default 120) and MCTSExploration is its UCT exploration constant (default 1.4).",
+          "type": "integer"
+        },
+        "minimax_depth": {
+          "description": "MinimaxDepth caps how deep minimax searches, in plies (default 6), and MinimaxNoConnectivity turns off the connection term of its heuristic.",
+          "type": "integer"
+        },
+        "minimax_no_connectivity": {
+          "type": "boolean"
         },
         "minimax_nodes": {
           "type": "integer"
@@ -638,7 +682,7 @@
       "description": "What a batch's charts are drawn from: every number the report page shows, aggregated over the batch's games. A game with a study adds its own fields beside these (Cthulhu Wars' factions and area_names).",
       "properties": {
         "bots": {
-          "description": "How each bot fared, whichever seat it played.",
+          "description": "How each bot fared, whichever seat it played: one entry for each bot and settings.",
           "items": {
             "$ref": "#/$defs/BatchBotReport"
           },
@@ -5227,7 +5271,16 @@
             "max_plies": {
               "type": "integer"
             },
+            "mcts_exploration": {
+              "type": "integer"
+            },
             "mcts_iterations": {
+              "type": "integer"
+            },
+            "mcts_playout_plies": {
+              "type": "integer"
+            },
+            "minimax_depth": {
               "type": "integer"
             },
             "minimax_nodes": {
@@ -5811,9 +5864,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.42.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.43.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.42.0",
+  "x-api-version": "1.43.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

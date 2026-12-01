@@ -38,12 +38,30 @@ type Player struct {
 	// Bot is a built-in bot id: random, tactical, minimax or mcts.
 	Bot string `json:"bot"`
 	// MCTSIterations bounds the mcts bot per move (it is reproducible and
-	// much faster than wall-clock time); MinimaxNodes bounds minimax.
+	// much faster than wall-clock time); MinimaxNodes bounds minimax. These
+	// and the options below are each for the bot named: a zero keeps the
+	// bot's default, and a bot takes no notice of another's options.
 	MCTSIterations int `json:"mcts_iterations,omitempty"`
 	MinimaxNodes   int `json:"minimax_nodes,omitempty"`
+	// MCTSPlayoutPlies bounds one random playout of mcts (default 120) and
+	// MCTSExploration is its UCT exploration constant (default 1.4).
+	MCTSPlayoutPlies int     `json:"mcts_playout_plies,omitempty"`
+	MCTSExploration  float64 `json:"mcts_exploration,omitempty"`
+	// MinimaxDepth caps how deep minimax searches, in plies (default 6), and
+	// MinimaxNoConnectivity turns off the connection term of its heuristic.
+	MinimaxDepth          int  `json:"minimax_depth,omitempty"`
+	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
 	// Tuning replaces the shipped tuning of this pick's guide (see
 	// Study.Knobs); nil plays with the shipped one.
 	Tuning Tuning `json:"tuning,omitempty"`
+}
+
+// Config is the player's search options, as its bot is built with them.
+func (p Player) Config() bots.Config {
+	return bots.Config{
+		MCTSIterations: p.MCTSIterations, MCTSPlayoutPlies: p.MCTSPlayoutPlies, MCTSExploration: p.MCTSExploration,
+		MinimaxNodes: p.MinimaxNodes, MinimaxDepth: p.MinimaxDepth, MinimaxNoConnectivity: p.MinimaxNoConnectivity,
+	}
 }
 
 // Spec describes a batch.
@@ -93,6 +111,9 @@ type Record struct {
 	GameID  string   `json:"game_id"`
 	Seating []string `json:"seating"`
 	Bots    []string `json:"bots,omitempty"`
+	// BotNames is each seat's bot with what the spec set of its search
+	// (bots.Config.Name): what a report counts apart.
+	BotNames []string `json:"bot_names,omitempty"`
 	// The outcome every game has: who won (0 for a draw or an unfinished
 	// game), why it ended, and how long it ran.
 	Winner    int    `json:"winner"`
@@ -368,7 +389,7 @@ func PlayGame(ctx context.Context, cat *catalog.Catalog, spec Spec, i int) (Reco
 	study := StudyOf(game)
 	for j, p := range seated {
 		seat := j + 1
-		b, ok := bots.MakeConfigured(p.Bot, seed*1000+int64(seat), bots.Config{MCTSIterations: p.MCTSIterations, MinimaxNodes: p.MinimaxNodes})
+		b, ok := bots.MakeConfigured(p.Bot, seed*1000+int64(seat), p.Config())
 		if !ok {
 			return rec, fmt.Errorf("batch: unknown bot %q", p.Bot)
 		}
@@ -376,6 +397,7 @@ func PlayGame(ctx context.Context, cat *catalog.Catalog, spec Spec, i int) (Reco
 		tuning[seat] = p.Tuning
 		rec.Seating = append(rec.Seating, p.Pick)
 		rec.Bots = append(rec.Bots, p.Bot)
+		rec.BotNames = append(rec.BotNames, p.Config().Name(p.Bot))
 	}
 	st, err := state.InitialStateSeeded(game, uint64(seed)*1000003+1)
 	if err != nil {

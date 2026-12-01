@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/envs"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
@@ -201,15 +202,26 @@ type matchRequest struct {
 	MaxPlies      int    `json:"max_plies"`
 	IncludeMoves  bool   `json:"include_moves"`
 	BotIterations int    `json:"bot_iterations"`
-	Record        bool   `json:"record"`
-	RecordPlanes  bool   `json:"record_planes"`
-	PlaneDepth    int    `json:"plane_depth"`
+	// BotASettings and BotBSettings are each bot's own search options, as a
+	// batch's player has them and within the same ceilings (GET /batches'
+	// limits).
+	BotASettings bots.Config `json:"bot_a_settings"`
+	BotBSettings bots.Config `json:"bot_b_settings"`
+	Record       bool        `json:"record"`
+	RecordPlanes bool        `json:"record_planes"`
+	PlaneDepth   int         `json:"plane_depth"`
 }
 
 func (h *handlers) handleMatch(w http.ResponseWriter, r *http.Request) {
 	var req matchRequest
 	if !decodeBody(w, r, &req) {
 		return
+	}
+	for _, cfg := range []bots.Config{req.BotASettings, req.BotBSettings} {
+		if err := h.batches.Ceilings().CheckBot(cfg); err != nil {
+			writeError(w, err)
+			return
+		}
 	}
 	if req.Games <= 0 {
 		req.Games = 20
@@ -222,6 +234,7 @@ func (h *handlers) handleMatch(w http.ResponseWriter, r *http.Request) {
 	res, err := h.envs.PlayMatch(ctx, envs.MatchOptions{
 		GameDefID: req.GameDefID, BotA: req.BotA, BotB: req.BotB, Games: req.Games, Seed: req.Seed,
 		MaxPlies: req.MaxPlies, KeepMoves: req.IncludeMoves, BotIterations: req.BotIterations,
+		SettingsA: req.BotASettings, SettingsB: req.BotBSettings,
 		Record: req.Record || req.RecordPlanes, RecordPlanes: req.RecordPlanes, PlaneDepth: req.PlaneDepth,
 	})
 	if err != nil {

@@ -75,7 +75,7 @@ func wantAllowance(t *testing.T, what string, err error, limit string) {
 // A spec over any ceiling is refused with the limit and its value, whatever
 // it is over, and nothing is queued; what the operator sets is what counts.
 func TestASpecOverACeilingIsRefused(t *testing.T) {
-	m := newLimitedManager(t, batch.Limits{Ceilings: batch.Ceilings{Workers: 2, MCTSIterations: 50, MinimaxNodes: 400, MaxPlies: 100, Games: 20, EventGames: 3}})
+	m := newLimitedManager(t, batch.Limits{Ceilings: batch.Ceilings{Workers: 2, MCTSIterations: 50, MinimaxNodes: 400, MinimaxDepth: 8, MCTSPlayoutPlies: 60, MCTSExploration: 5, MaxPlies: 100, Games: 20, EventGames: 3}})
 	ctx := as("p_ann", false)
 	for name, c := range map[string]struct {
 		edit  func(*batch.Spec)
@@ -88,6 +88,9 @@ func TestASpecOverACeilingIsRefused(t *testing.T) {
 		"event_games":     {func(s *batch.Spec) { s.EventGames = 4 }, "event_games", 3},
 		"mcts_iterations": {func(s *batch.Spec) { s.Players[1].MCTSIterations = 51 }, "mcts_iterations", 50},
 		"minimax_nodes":   {func(s *batch.Spec) { s.Players[0].MinimaxNodes = 401 }, "minimax_nodes", 400},
+		"minimax_depth":   {func(s *batch.Spec) { s.Players[0].MinimaxDepth = 9 }, "minimax_depth", 8},
+		"playout_plies":   {func(s *batch.Spec) { s.Players[1].MCTSPlayoutPlies = 61 }, "mcts_playout_plies", 60},
+		"exploration":     {func(s *batch.Spec) { s.Players[1].MCTSExploration = 5.5 }, "mcts_exploration", 5},
 	} {
 		spec := hex9(2)
 		c.edit(&spec)
@@ -102,7 +105,7 @@ func TestASpecOverACeilingIsRefused(t *testing.T) {
 	// At the ceilings is allowed.
 	spec := hex9(20)
 	spec.Workers, spec.MaxPlies, spec.EventGames = 2, 100, 3
-	spec.Players = []batch.Player{{Bot: "mcts", MCTSIterations: 50}, {Bot: "minimax", MinimaxNodes: 400}}
+	spec.Players = []batch.Player{{Bot: "mcts", MCTSIterations: 50, MCTSPlayoutPlies: 60, MCTSExploration: 5}, {Bot: "minimax", MinimaxNodes: 400, MinimaxDepth: 8}}
 	if _, err := m.Start(ctx, "", spec); err != nil {
 		t.Errorf("a spec at its ceilings: %v", err)
 	}

@@ -15,7 +15,7 @@ func TestToolsAskForTheirTwinsCapability(t *testing.T) {
 	registerTools(s, nil)
 	registerPlayTools(s, nil)
 	registerLobbyTools(s, nil)
-	registerEnvTools(s, nil)
+	registerEnvTools(s, nil, nil)
 	registerBatchTools(s, nil)
 	for name := range s.ListTools() {
 		if _, ok := twins[name]; !ok {

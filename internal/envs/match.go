@@ -28,6 +28,9 @@ type MatchOptions struct {
 	// BotIterations limits MCTS bots to that many iterations per move
 	// (reproducible and fast) instead of ~1 s of wall-clock time.
 	BotIterations int
+	// SettingsA and SettingsB are each bot's own search options; one that
+	// sets no MCTS iterations takes BotIterations.
+	SettingsA, SettingsB bots.Config
 	// Record keeps every position of every game as a training example:
 	// the position document, the move played, its fixed action ID and the
 	// game's outcome from the mover's side. RecordPlanes adds the
@@ -35,6 +38,14 @@ type MatchOptions struct {
 	Record       bool
 	RecordPlanes bool
 	PlaneDepth   int
+}
+
+// settings is a bot's own options with BotIterations where they set none.
+func (o MatchOptions) settings(own bots.Config) bots.Config {
+	if own.MCTSIterations == 0 {
+		own.MCTSIterations = o.BotIterations
+	}
+	return own
 }
 
 // MaxRecordedGames bounds Games when Record is set (the result can get big).
@@ -132,9 +143,8 @@ func PlayMatch(ctx context.Context, cat *catalog.Catalog, opts MatchOptions) (Ma
 			res.Truncated = true
 			break
 		}
-		cfg := bots.Config{MCTSIterations: opts.BotIterations}
-		a, okA := bots.MakeConfigured(opts.BotA, opts.Seed*1000+int64(2*i)+1, cfg)
-		b, okB := bots.MakeConfigured(opts.BotB, opts.Seed*1000+int64(2*i)+2, cfg)
+		a, okA := bots.MakeConfigured(opts.BotA, opts.Seed*1000+int64(2*i)+1, opts.settings(opts.SettingsA))
+		b, okB := bots.MakeConfigured(opts.BotB, opts.Seed*1000+int64(2*i)+2, opts.settings(opts.SettingsB))
 		if !okA {
 			return MatchResult{}, fmt.Errorf("%w: %q", ErrUnknownBot, opts.BotA)
 		}

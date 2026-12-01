@@ -5,8 +5,10 @@ package envs_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
+	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/envs"
 	"github.com/noderunner/bingle/internal/games/classics"
@@ -377,5 +379,36 @@ func TestMatchRecordsTrainingPositions(t *testing.T) {
 	// Recording is capped.
 	if _, err := m.PlayMatch(context.Background(), envs.MatchOptions{GameDefID: "tak-3x3", BotA: "random", BotB: "random", Games: envs.MaxRecordedGames + 1, Record: true}); err == nil {
 		t.Error("recording more than the cap should be refused")
+	}
+}
+
+// One bot at two settings (#477): each side of a match is built with its own
+// search options, and BotIterations fills in the MCTS iterations of a side
+// that sets none.
+func TestPlayMatchGivesEachBotItsOwnSettings(t *testing.T) {
+	m := manager(t)
+	play := func(a, b bots.Config, iterations int) []envs.MatchGame {
+		t.Helper()
+		res, err := m.PlayMatch(context.Background(), envs.MatchOptions{
+			GameDefID: "tak-3x3", BotA: "mcts", BotB: "mcts", Games: 2, Seed: 5, KeepMoves: true,
+			SettingsA: a, SettingsB: b, BotIterations: iterations,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Games
+	}
+	low := bots.Config{MCTSIterations: 40, MCTSExploration: 0.1, MCTSPlayoutPlies: 20}
+	high := bots.Config{MCTSIterations: 40, MCTSExploration: 8, MCTSPlayoutPlies: 20}
+	mixed := play(low, high, 0)
+	if !reflect.DeepEqual(mixed, play(low, high, 0)) {
+		t.Error("the same match and seed played other games")
+	}
+	if reflect.DeepEqual(mixed, play(low, low, 0)) {
+		t.Error("bot_b's own settings changed nothing")
+	}
+	low.MCTSIterations, high.MCTSIterations = 0, 0
+	if !reflect.DeepEqual(mixed, play(low, high, 40)) {
+		t.Error("bot_iterations did not fill in the iterations the settings leave out")
 	}
 }
