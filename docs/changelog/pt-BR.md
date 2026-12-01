@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.181.0 - 2026-12-01
+
+### Bingle Core 0.181.0
+- O jogador computador Minimax tenta primeiro os lances mais promissores e calcula mais longe; lotes com semente jogam partidas diferentes das de antes, e as classificações dos bots vão mudar
+
 ## 0.180.0 - 2026-12-01
 
 ### Bingle Core 0.180.0

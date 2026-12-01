@@ -1,9 +1,11 @@
 package bots
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math/rand"
+	"slices"
 	"sync"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -24,6 +26,11 @@ type MinimaxOptions struct {
 	NoConnectivity bool
 	// Seed makes tie-breaking reproducible when non-zero.
 	Seed int64
+	// Unordered searches as minimax did before #478, to compare against:
+	// the root moves in one shuffled order on every pass, each with a full
+	// window, inner nodes in the order the game lists them, and a pass the
+	// budget cuts short thrown away.
+	Unordered bool
 }
 
 type minimaxBot struct {
@@ -79,6 +86,14 @@ type minimaxSearch struct {
 	budget int
 	ctx    context.Context
 	out    bool // budget or context exhausted
+	// unordered searches as before #478 (MinimaxOptions.Unordered).
+	unordered bool
+	// pv is the principal variation of the pass before, the root's move
+	// first; line[ply] is the best line found below ply in this one.
+	pv   []state.Selection
+	line [][]state.Selection
+	// killers are the moves that last cut the search off at each ply.
+	killers [][2]*state.Selection
 }
 
 func (b *minimaxBot) Choose(ctx context.Context, game *catalog.CompiledGame, st *state.BoardState, seat int, legal []state.Selection) (state.Selection, error) {
@@ -117,7 +132,8 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 		}
 	}
 
-	s := &minimaxSearch{game: game, root: seat, botID: b.ID(), budget: b.opts.NodeBudget, ctx: ctx, colors: map[int]string{}}
+	s := &minimaxSearch{game: game, root: seat, botID: b.ID(), budget: b.opts.NodeBudget, ctx: ctx, colors: map[int]string{},
+		unordered: b.opts.Unordered, line: make([][]state.Selection, b.opts.MaxDepth+2)}
 	_, s.useHeur = state.HeuristicValue(game, st, seat)
 	for _, sd := range game.Definition.Seats {
 		s.colors[sd.Seat] = sd.Color
@@ -133,57 +149,37 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 		}
 	}
 
-	// Order the root moves randomly once so ties break variedly but
-	// reproducibly.
+	// Order the root moves randomly once, so that ties break variedly but
+	// reproducibly; each pass after the first walks them best first, by the
+	// scores of the pass before, ties kept in this order.
 	order := append([]state.Selection(nil), legal...)
 	rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 
-	type scored struct {
-		mv    state.Selection
-		score int
-	}
-	var best []scored
-	for depth := 1; depth <= b.opts.MaxDepth; depth++ {
-		var cur []scored
-		alpha := -minimaxInf
-		complete := true
-		for _, mv := range order {
-			res, err := state.Apply(game, st, seat, mv)
-			s.nodes++
-			if err != nil {
-				continue
-			}
-			var score int
-			switch {
-			case res.GameEnded:
-				score = s.terminal(res, 0)
-			case depth == 1:
-				score = s.leaf(res.NewState)
-			default:
-				// Negamax from the opponent's side, scores relative to
-				// the next mover; flip back for the root.
-				v := s.search(res.NewState, res.NextImpulseSeat, depth-1, -minimaxInf, minimaxInf, 1)
-				if res.NextImpulseSeat == seat {
-					score = v
-				} else {
-					score = -v
-				}
-			}
-			if s.out {
-				complete = false
-				break
-			}
-			cur = append(cur, scored{mv, score})
-			if score > alpha {
-				alpha = score
-			}
-		}
+	var best []rootScore
+	depth := 0
+	for d := 1; d <= b.opts.MaxDepth; d++ {
+		cur, complete := s.rootPass(st, seat, order, d, b.opts.Unordered)
 		if !complete {
+			// A pass cut short counts when its first move, the best of the
+			// pass before, was searched to the end: the moves it searched are
+			// then scored deeper, and the rest are no better than they were.
+			if !b.opts.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0]) {
+				best = mergeRoot(cur, best)
+				depth = d
+			}
 			break
 		}
-		best = cur
+		best, depth = cur, d
+		if !b.opts.Unordered {
+			best = sortRoot(best)
+			order = order[:0]
+			for _, c := range best {
+				order = append(order, c.mv)
+			}
+			s.pv = s.line[0]
+		}
 		// A forced win needs no deeper search.
-		if len(best) > 0 && alpha >= minimaxHalf {
+		if len(best) > 0 && topOf(best).score >= minimaxHalf {
 			break
 		}
 	}
@@ -191,25 +187,117 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 		mv := order[0]
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
 	}
-	top := best[0]
-	for _, c := range best[1:] {
-		if c.score > top.score {
-			top = c
-		}
-	}
+	top := topOf(best)
 	// One atomic add per search; see nodes.go.
 	addNodes(s.botID, s.nodes)
-	ev := Evaluation{Move: top.mv, WinRate: squash(top.score), Visits: s.nodes, Heuristic: true}
+	ev := Evaluation{Move: top.mv, WinRate: squash(top.score), Visits: s.nodes, Heuristic: true, Depth: depth}
 	ev.Alternatives = append(ev.Alternatives, Candidate{Move: top.mv, WinRate: squash(top.score)})
 	for _, c := range best {
-		if len(ev.Alternatives) >= 4 {
+		if len(ev.Alternatives) >= rootExact {
 			break
 		}
-		if c.mv.Key() != top.mv.Key() {
+		if c.exact && !sameSelection(c.mv, top.mv) {
 			ev.Alternatives = append(ev.Alternatives, Candidate{Move: c.mv, WinRate: squash(c.score)})
 		}
 	}
 	return ev, nil
+}
+
+// rootExact is how many root moves keep an exact score, the best and the
+// alternatives a hint shows beside it: the others are searched only to show
+// they are no better than the last of these.
+const rootExact = 4
+
+// rootScore is a root move's score. exact is false for a move searched
+// against the best few and found no better: its score is then only a bound
+// above the true one.
+type rootScore struct {
+	mv    state.Selection
+	score int
+	exact bool
+}
+
+// topOf is the first of the best-scored moves of list.
+func topOf(list []rootScore) rootScore {
+	top := list[0]
+	for _, c := range list[1:] {
+		if c.score > top.score {
+			top = c
+		}
+	}
+	return top
+}
+
+// sortRoot puts list best first, ties in the order they were searched.
+func sortRoot(list []rootScore) []rootScore {
+	slices.SortStableFunc(list, func(a, b rootScore) int { return cmp.Compare(b.score, a.score) })
+	return list
+}
+
+// mergeRoot is the moves a pass cut short searched, best first, then the
+// pass before's others, in its order.
+func mergeRoot(cur, before []rootScore) []rootScore {
+	out := sortRoot(cur)
+	for _, c := range before {
+		if !slices.ContainsFunc(cur, func(x rootScore) bool { return sameSelection(x.mv, c.mv) }) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// rootPass searches every root move depth plies deep, in order. Unless
+// unordered, the first rootExact moves are searched with a full window, and
+// each after them only against the rootExact-th best score so far, which is
+// all a move needs to be shown no better. complete is false when the budget
+// ran out first; the moves searched to the end are returned all the same.
+func (s *minimaxSearch) rootPass(st *state.BoardState, seat int, order []state.Selection, depth int, unordered bool) (cur []rootScore, complete bool) {
+	// The rootExact best exact scores so far, best first.
+	var tops []int
+	s.line[0] = nil
+	for _, mv := range order {
+		res, err := state.Apply(s.game, st, seat, mv)
+		s.nodes++
+		if err != nil {
+			continue
+		}
+		floor := -minimaxInf
+		if !unordered && len(tops) == rootExact {
+			floor = tops[rootExact-1]
+		}
+		s.line[1] = nil
+		onPV := !unordered && len(s.pv) > 0 && sameSelection(mv, s.pv[0])
+		var score int
+		switch {
+		case res.GameEnded:
+			score = s.terminal(res, 0)
+		case depth == 1:
+			score = s.leaf(res.NewState)
+		case res.NextImpulseSeat == seat:
+			score = s.search(res.NewState, res.NextImpulseSeat, depth-1, floor, minimaxInf, 1, onPV)
+		default:
+			// Negamax from the opponent's side, scores relative to the next
+			// mover; flip back for the root.
+			score = -s.search(res.NewState, res.NextImpulseSeat, depth-1, -minimaxInf, -floor, 1, onPV)
+		}
+		if s.out {
+			return cur, false
+		}
+		exact := score > floor
+		cur = append(cur, rootScore{mv, score, exact})
+		if !exact {
+			continue
+		}
+		if len(tops) == 0 || score > tops[0] {
+			s.line[0] = append([]state.Selection{mv}, s.line[1]...)
+		}
+		i, _ := slices.BinarySearchFunc(tops, score, func(a, b int) int { return cmp.Compare(b, a) })
+		tops = slices.Insert(tops, i, score)
+		if len(tops) > rootExact {
+			tops = tops[:rootExact]
+		}
+	}
+	return cur, true
 }
 
 // squash maps a score to (0, 1): wins/losses saturate, material is gentle.
@@ -329,7 +417,9 @@ func (s *minimaxSearch) largestGroup(st *state.BoardState, color string, r dsl.W
 }
 
 // search returns the value (for the seat to move, negamax style) of st.
-func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, ply int) int {
+// onPV is set while the search follows the principal variation of the pass
+// before, whose move at each ply it tries first.
+func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, ply int, onPV bool) int {
 	if s.out {
 		return 0
 	}
@@ -337,6 +427,7 @@ func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, p
 		s.out = true
 		return 0
 	}
+	s.line[ply] = nil
 	if depth == 0 {
 		v := s.leaf(st)
 		if seat != s.root {
@@ -350,6 +441,13 @@ func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, p
 	if len(moves) == 0 {
 		return 0
 	}
+	var pv *state.Selection
+	if onPV && ply < len(s.pv) {
+		pv = &s.pv[ply]
+	}
+	if !s.unordered {
+		moves = s.orderMoves(moves, pv, ply)
+	}
 	best := -minimaxInf
 	for _, mv := range moves {
 		res, err := state.Apply(s.game, st, seat, mv)
@@ -357,6 +455,7 @@ func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, p
 		if err != nil {
 			continue
 		}
+		s.line[ply+1] = nil
 		var v int
 		if res.GameEnded {
 			v = s.terminal(res, ply)
@@ -364,12 +463,13 @@ func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, p
 				v = -v
 			}
 		} else {
+			follow := pv != nil && sameSelection(mv, *pv)
 			if res.NextImpulseSeat == seat {
 				// The same seat moves again (the opponent had to pass): no
 				// sign change, so the window is kept as it is.
-				v = s.search(res.NewState, res.NextImpulseSeat, depth-1, alpha, beta, ply+1)
+				v = s.search(res.NewState, res.NextImpulseSeat, depth-1, alpha, beta, ply+1, follow)
 			} else {
-				v = -s.search(res.NewState, res.NextImpulseSeat, depth-1, -beta, -alpha, ply+1)
+				v = -s.search(res.NewState, res.NextImpulseSeat, depth-1, -beta, -alpha, ply+1, follow)
 			}
 		}
 		if s.out {
@@ -380,10 +480,70 @@ func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, p
 		}
 		if best > alpha {
 			alpha = best
+			s.line[ply] = append(append(s.line[ply][:0:0], mv), s.line[ply+1]...)
 		}
 		if alpha >= beta {
+			s.killer(ply, mv)
 			break
 		}
 	}
 	return best
+}
+
+// orderMoves puts first the move of the principal variation, if any, and
+// then the killers at ply that are among moves; the rest keep their order.
+func (s *minimaxSearch) orderMoves(moves []state.Selection, pv *state.Selection, ply int) []state.Selection {
+	var first []state.Selection
+	if pv != nil {
+		first = append(first, *pv)
+	}
+	if ply < len(s.killers) {
+		for _, k := range s.killers[ply] {
+			if k != nil && (pv == nil || !sameSelection(*k, *pv)) {
+				first = append(first, *k)
+			}
+		}
+	}
+	if len(first) == 0 {
+		return moves
+	}
+	var at []int
+	for _, f := range first {
+		if i := slices.IndexFunc(moves, func(m state.Selection) bool { return sameSelection(m, f) }); i >= 0 && !slices.Contains(at, i) {
+			at = append(at, i)
+		}
+	}
+	if len(at) == 0 {
+		return moves
+	}
+	out := make([]state.Selection, 0, len(moves))
+	for _, i := range at {
+		out = append(out, moves[i])
+	}
+	for i, m := range moves {
+		if !slices.Contains(at, i) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// killer remembers mv as a move that cut the search off at ply, for the
+// positions at that ply searched after it: two a ply, the newest first.
+func (s *minimaxSearch) killer(ply int, mv state.Selection) {
+	for len(s.killers) <= ply {
+		s.killers = append(s.killers, [2]*state.Selection{})
+	}
+	k := &s.killers[ply]
+	if k[0] != nil && sameSelection(*k[0], mv) {
+		return
+	}
+	k[1], k[0] = k[0], &mv
+}
+
+// sameSelection reports whether a and b are the same selection.
+func sameSelection(a, b state.Selection) bool {
+	return a.Action == b.Action && a.Piece == b.Piece && a.From == b.From && a.To == b.To &&
+		a.Count == b.Count && slices.Equal(a.Path, b.Path) && slices.Equal(a.Drops, b.Drops) &&
+		a.Aim == b.Aim && a.Card == b.Card
 }
