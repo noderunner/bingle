@@ -94,7 +94,21 @@ type minimaxSearch struct {
 	line [][]state.Selection
 	// killers are the moves that last cut the search off at each ply.
 	killers [][2]*state.Selection
+	// probe watches the search node by node; nil but in a measurement.
+	probe searchProbe
 }
+
+// searchProbe watches a minimax search node by node, for measuring it
+// (#480): Enter as a position is searched, depth plies deep within the window
+// (alpha, beta) for seat, with the positions examined so far; Leave with its
+// value, and out set when the budget cut it short.
+type searchProbe interface {
+	Enter(st *state.BoardState, seat, depth, alpha, beta, ply, nodes int)
+	Leave(v, nodes int, out bool)
+}
+
+// newSearchProbe, when set (only by a test), gives each search its probe.
+var newSearchProbe func(ctx context.Context, game *catalog.CompiledGame) searchProbe
 
 func (b *minimaxBot) Choose(ctx context.Context, game *catalog.CompiledGame, st *state.BoardState, seat int, legal []state.Selection) (state.Selection, error) {
 	ev, err := b.Evaluate(ctx, game, st, seat, legal)
@@ -134,6 +148,9 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 
 	s := &minimaxSearch{game: game, root: seat, botID: b.ID(), budget: b.opts.NodeBudget, ctx: ctx, colors: map[int]string{},
 		unordered: b.opts.Unordered, line: make([][]state.Selection, b.opts.MaxDepth+2)}
+	if newSearchProbe != nil {
+		s.probe = newSearchProbe(ctx, game)
+	}
 	_, s.useHeur = state.HeuristicValue(game, st, seat)
 	for _, sd := range game.Definition.Seats {
 		s.colors[sd.Seat] = sd.Color
@@ -431,6 +448,17 @@ func (s *minimaxSearch) largestGroup(st *state.BoardState, color string, r dsl.W
 // onPV is set while the search follows the principal variation of the pass
 // before, whose move at each ply it tries first.
 func (s *minimaxSearch) search(st *state.BoardState, seat, depth, alpha, beta, ply int, onPV bool) int {
+	if s.probe == nil || s.out || s.nodes >= s.budget {
+		return s.node(st, seat, depth, alpha, beta, ply, onPV)
+	}
+	s.probe.Enter(st, seat, depth, alpha, beta, ply, s.nodes)
+	v := s.node(st, seat, depth, alpha, beta, ply, onPV)
+	s.probe.Leave(v, s.nodes, s.out)
+	return v
+}
+
+// node is search, without the probe.
+func (s *minimaxSearch) node(st *state.BoardState, seat, depth, alpha, beta, ply int, onPV bool) int {
 	if s.out {
 		return 0
 	}
