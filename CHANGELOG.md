@@ -9,6 +9,9 @@ what the help window shows under *Recent changes*, so it is written for the peop
 ### Bingle Core 0.182.0
 - A game can come with its own settings for how the computer players search it
 
+### Meridians 0.2.0
+- The MCTS computer player plays shorter random games ahead and plays stronger
+
 ## 0.181.0 - 2026-12-01
 
 ### Bingle Core 0.181.0

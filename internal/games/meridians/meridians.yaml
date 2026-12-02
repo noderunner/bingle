@@ -2,7 +2,7 @@
 id: meridians
 name: Meridians
 description: Stones that cannot see a friend die. Place where one of your stones looks, keep every group in sight of another, and take the board away from your opponent.
-version: 0.1.6
+version: 0.2.0
 designers: [Kanare Kato]
 engine: ruleset
 rules:
@@ -17,6 +17,9 @@ guide:
   tabs:
     - {id: rules, title: Rules, file: rules.md}
 params: {max_plies: 1200}
+# How the server's bots search the game (ADR 0181). Playouts of 30 plies, the
+# heuristic judging where they stop, beat 120 at equal time (#479).
+bots: {mcts_playout_plies: 30}
 board:
   generator: {type: hexhex, size: 6, size2: 7}
 seats:

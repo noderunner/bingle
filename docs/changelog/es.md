@@ -7,6 +7,9 @@ Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor
 ### Bingle Core 0.182.0
 - Un juego puede traer sus propios ajustes de cómo buscan en él los jugadores computadora
 
+### Meridians 0.2.0
+- El jugador por computadora MCTS anticipa partidas aleatorias más cortas y juega mejor
+
 ## 0.181.0 - 2026-12-01
 
 ### Bingle Core 0.181.0

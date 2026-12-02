@@ -65,7 +65,34 @@ Meridians was the first game to try, playout length first: it has a heuristic to
 that is cut off (#483), its random games run about 100 to 125 plies, and #484 found MCTS choosing
 on very few playouts per candidate.
 
-Pending: the batch is still running; the results go here and in the pull request.
+MCTS against MCTS, the seats alternating, seeded, every game played to its end (none reached the
+1,200-ply limit). The score is the shorter playout's, with a 95% interval:
+
+| Playouts | Iterations a move | Games | Score | z |
+|---|---|---|---|---|
+| 30 against 120 plies | 200 each (equal iterations) | 200 | 106–94, 0.530 ± 0.069 | +0.85 |
+| 30 against 120 plies | 620 against 200 (equal time) | 100 | 72–28, 0.720 ± 0.088 | +4.40 |
+
+Playouts a second, MCTS on one core of a shared machine, over nine positions 10 to 70 plies into
+random games: 594 at 30 plies, 275 at 60, 190 at 120. Equal time is iterations in that proportion,
+so that it replays for a seed. At equal iterations a playout of 30 plies, scored by the game's
+heuristic where it stops, is as good as one of 120; at a third of the cost
+it wins clearly in the time a room gives a bot. Rooms and hints are bounded by time, so they gain;
+batches, `match_bots` and training opponents are bounded by iterations, so they play as well as
+before for a third of the CPU.
+
+The plan's 400 games at equal iterations with 60 plies as well would have taken about four and a
+half hours on the shared machine. The run was cut to 200 games for 30 against 120, and the equal-time
+row, which decides the matter, was stopped at its first 100 games (all games 0 to 99, so no game was
+chosen by when it ended) once it stood far beyond z = 2. Neither 60 plies nor a larger sample was
+played: 60 would place the best length between 30 and 120 more finely, and 400 games would narrow
+the equal-iteration interval to about ±0.05, which could show a small edge either way.
+
+Then the exploration constant at 30 plies, 200 iterations a move each, 100 games a row, the score
+the other constant's against 1.4: 0.7 scored 47–53 (0.470 ± 0.098, z −0.60) and 1.0 scored 55–45
+(0.550 ± 0.098, z +1.00). Neither wins at z ≥ 2, so Meridians keeps 1.4 and ships
+`bots: {mcts_playout_plies: 30}` alone, as version 0.2.0. A larger sample might show 1.0 a little
+better; 400 games a row would tell an edge of about 0.05.
 
 ## Consequences
 

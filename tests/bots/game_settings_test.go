@@ -2,7 +2,6 @@ package bots_test
 
 import (
 	"context"
-	"encoding/json"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -51,38 +50,27 @@ func (s *spyRules) plies() []int {
 	return out
 }
 
-// gamePlies is the playout length the tests give Meridians' definition: not
-// the default, nor what a test sets on a bot.
+// gamePlies is a playout length the tests give a game's definition: not the
+// default, nor what a test sets on a bot.
 const gamePlies = 45
 
-// withBots is m with its definition's bots block set to block.
-func withBots(t *testing.T, m catalog.Module, block map[string]any) catalog.Module {
-	t.Helper()
-	var def map[string]any
-	if err := json.Unmarshal(m.Definition, &def); err != nil {
-		t.Fatal(err)
-	}
-	def["bots"] = block
-	raw, err := json.Marshal(def)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.Definition = raw
-	return m
-}
-
-// Every place a built-in bot plays a game searches it with the playout length
-// the game's definition sets, and a bot's own setting wins over it: a room's bot
+// Every place a built-in bot plays Meridians searches it with the playout
+// length the game ships, and a bot's own setting wins over it: a room's bot
 // seat (the registry's bot), match_bots and a batch (#479).
 func TestEveryBuiltInBotPlaysWithTheGamesSettings(t *testing.T) {
 	spy := &spyRules{Ruleset: meridians.New()}
-	m := withBots(t, meridians.Module(), map[string]any{"mcts_playout_plies": gamePlies})
+	m := meridians.Module()
 	m.Rules = spy
 	cat := catalog.NewCatalog()
 	if err := cat.RegisterModule(m); err != nil {
 		t.Fatal(err)
 	}
-	const want, own = gamePlies, 7
+	g, _ := cat.Get("meridians")
+	b := g.Definition.Bots
+	if b == nil || b.MCTSPlayoutPlies == 0 || b.MCTSPlayoutPlies == bots.DefaultPlayoutPlies {
+		t.Fatalf("meridians ships no playout length of its own: %+v", b)
+	}
+	want, own := b.MCTSPlayoutPlies, 7
 	ctx := context.Background()
 
 	// A room with a bot seat that moves first.

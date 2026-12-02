@@ -7,6 +7,9 @@ Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le se
 ### Bingle Core 0.182.0
 - Un jeu peut apporter ses propres réglages de la façon dont les joueurs ordinateur y cherchent
 
+### Meridians 0.2.0
+- Le joueur ordinateur MCTS joue d'avance des parties aléatoires plus courtes, et joue plus fort
+
 ## 0.181.0 - 2026-12-01
 
 ### Bingle Core 0.181.0
