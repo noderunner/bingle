@@ -109,7 +109,7 @@ strongest opponent in Tak, where those two terms are the flat-win and road
 criteria. `mcts` (random playouts) does better where such a heuristic says
 little (Connect Four) and improves with more iterations or time. They are
 baselines, not engines. On Hex's larger boards the search bots are weak: from an empty board of 13×13
-or more a random playout seldom if ever ends within MCTS's 120 plies, so it counts as a draw, and on
+or more a random playout seldom if ever ends within MCTS's 120 plies (a game may ship its own length: `bots:` in its definition, ADR 0181), so it counts as a draw, and on
 19×19 `mcts` can have fewer iterations in a room's time than there are moves to try, and `minimax` may
 look only one ply ahead. Connect Four and Tic-Tac-Toe are no longer shipped,
 but the tests keep both as fixtures, so they stay in the table. Regenerate it with

@@ -153,12 +153,37 @@ type GameDefinition struct {
 	// such as a bigger board, can set its own. See ADR 0081.
 	DefaultClockMinutes int `json:"default_clock_minutes,omitempty"`
 
+	// Bots is how the server's built-in bots search this game, where it
+	// differs from their defaults (ADR 0181). A variant changes it by merge
+	// patch like anything else.
+	Bots *BotsDef `json:"bots,omitempty"`
+
 	// Options lists the setup choices the game offers its creator (which
 	// cults sit at the table, an expansion to include). A ruleset that
 	// implements catalog.Deriver turns the chosen options into a game
 	// definition of its own — a derived game, named base~suffix — so every
 	// combination is an ordinary game for the rest of the platform.
 	Options []OptionDef `json:"options,omitempty"`
+}
+
+// BotsDef is how the built-in bots search a game: what suits the game, never
+// what a search costs (positions, iterations and time are the server's and a
+// batch's). The names are a batch player's own (bots.Config). A zero (or
+// false) keeps the bot's default, and a bot's own setting (a batch player's, a
+// match's) wins over the game's.
+type BotsDef struct {
+	// MinimaxDepth caps how deep minimax searches, in plies (1 to 64;
+	// default 6).
+	MinimaxDepth int `json:"minimax_depth,omitempty"`
+	// MinimaxNoConnectivity turns off the connection term of minimax's
+	// heuristic. A pack's search has no such term, so it does nothing there.
+	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
+	// MCTSPlayoutPlies bounds one random playout of MCTS (1 to 1000; default
+	// 120).
+	MCTSPlayoutPlies int `json:"mcts_playout_plies,omitempty"`
+	// MCTSExploration is MCTS's UCT exploration constant (above 0, up to
+	// 100; default 1.4).
+	MCTSExploration float64 `json:"mcts_exploration,omitempty"`
 }
 
 // OptionDef is one setup choice of a game, described for clients.

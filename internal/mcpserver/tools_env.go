@@ -356,7 +356,7 @@ func addMatchBots(s *server.MCPServer, em *envs.Manager, bm *batch.Manager) {
 }
 
 // settingsHelp describes bot_a_settings.
-const settingsHelp = "bot_a's search options, to compare two settings of one bot: {mcts_iterations, mcts_playout_plies (default 120), mcts_exploration (default 1.4), minimax_nodes (default 30000), minimax_depth (default 6), minimax_no_connectivity}. Each is for the bot named; 0 or left out keeps its default (bot_iterations where mcts_iterations is not set). Held to the ceilings of a batch."
+const settingsHelp = "bot_a's search options, to compare two settings of one bot: {mcts_iterations, mcts_playout_plies (default 120), mcts_exploration (default 1.4), minimax_nodes (default 30000), minimax_depth (default 6), minimax_no_connectivity}. Each is for the bot named; 0 or left out keeps its default, which is the game's own setting where it has one (bot_iterations where mcts_iterations is not set). Held to the ceilings of a batch."
 
 // botSettings reads the argument name of a match_bots call as a bot's search
 // options.

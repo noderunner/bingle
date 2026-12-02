@@ -391,6 +391,29 @@
       },
       "type": "object"
     },
+    "BotsDef": {
+      "additionalProperties": false,
+      "description": "BotsDef is how the built-in bots search a game: what suits the game, never what a search costs (positions, iterations and time are the server's and a batch's). The names are a batch player's own (bots.Config). A zero (or false) keeps the bot's default, and a bot's own setting (a batch player's, a match's) wins over the game's.",
+      "properties": {
+        "mcts_exploration": {
+          "description": "MCTSExploration is MCTS's UCT exploration constant (above 0, up to 100; default 1.4).",
+          "type": "number"
+        },
+        "mcts_playout_plies": {
+          "description": "MCTSPlayoutPlies bounds one random playout of MCTS (1 to 1000; default 120).",
+          "type": "integer"
+        },
+        "minimax_depth": {
+          "description": "MinimaxDepth caps how deep minimax searches, in plies (1 to 64; default 6).",
+          "type": "integer"
+        },
+        "minimax_no_connectivity": {
+          "description": "MinimaxNoConnectivity turns off the connection term of minimax's heuristic. A pack's search has no such term, so it does nothing there.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "CallbackRefs": {
       "additionalProperties": false,
       "description": "CallbackRefs names optional Go-callback hooks a game definition wants wired in by the future catalog package. It is empty for games (like the demo) that use the no-op default; fields will be added here as games that need named hooks are built.",
@@ -803,6 +826,14 @@
         },
         "board": {
           "$ref": "#/$defs/Board"
+        },
+        "bots": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/BotsDef"
+            }
+          ],
+          "description": "Bots is how the server's built-in bots search this game, where it differs from their defaults (ADR 0181). A variant changes it by merge patch like anything else."
         },
         "callbacks": {
           "$ref": "#/$defs/CallbackRefs"

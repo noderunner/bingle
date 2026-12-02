@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 )
 
 // Report is what a batch's charts are drawn from: every number the report page
@@ -28,6 +29,11 @@ type Report struct {
 	// stronger, at the settings this batch gave them. One bot at two settings
 	// has two entries.
 	Bots []BotReport `json:"bots,omitempty"`
+	// GameBots is how the game's bots searched it when the batch was queued
+	// (Spec.GameBots), what a bot whose Name sets nothing played with: nil
+	// where the game sets nothing, and in a report of a batch from before
+	// games could (ADR 0181).
+	GameBots *dsl.BotsDef `json:"game_bots,omitempty"`
 	// Game is the game's own part of the report, from its study: top-level
 	// fields beside these (Cthulhu Wars' factions and area names).
 	Game map[string]json.RawMessage `json:"-"`
@@ -74,6 +80,8 @@ func ReportSchema(ref func(reflect.Type) map[string]any) map[string]any {
 			"ply_buckets": map[string]any{"allOf": []any{ref(reflect.TypeFor[Histogram]())}, "description": "A histogram of game length: counts[i] games had lo + i*width <= plies < lo + (i+1)*width."},
 			"seats":       withDescription(list(reflect.TypeFor[SeatReport]()), "How each seat of the table fared, which is where the advantage of moving first shows."),
 			"bots":        withDescription(list(reflect.TypeFor[BotReport]()), "How each bot fared, whichever seat it played: one entry for each bot and settings."),
+			"game_bots": map[string]any{"allOf": []any{ref(reflect.TypeFor[dsl.BotsDef]())},
+				"description": "How the game's bots searched it when the batch was queued, where it differs from the defaults: what a bot whose name sets nothing played with (ADR 0181). Absent where the game sets nothing, and in a report of a batch from before games could."},
 		},
 		"required": []any{"games", "decided", "end_reasons", "plies", "rounds", "ply_buckets"},
 	}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 )
 
 // schemaProps are the names of the properties of the schema's definition def.
@@ -43,6 +44,7 @@ func TestAPISchema_BatchSpecSaysWhatTheDecoderReads(t *testing.T) {
 			"base": "x", "options": []string{"hp"}, "players": []any{map[string]any{"bot": "random"}},
 			"games": 3, "seed": 4, "rotate": true, "max_plies": 5, "event_games": 6, "workers": 7,
 			"limits": map[string]any{"games": 8}, "high_priests": true,
+			"game_bots": map[string]any{"mcts_playout_plies": 60},
 		}
 		for _, p := range props {
 			if p == "name" {
@@ -63,11 +65,17 @@ func TestAPISchema_BatchSpecSaysWhatTheDecoderReads(t *testing.T) {
 		}
 
 		// Every field the decoder reads is named: the spec's JSON tags are
-		// the schema's properties, but for the old high_priests and the request's name.
+		// the schema's properties, but for the old high_priests, the request's
+		// name and the game's settings, which the server records and a request
+		// does not send.
 		var tags []string
 		st := reflect.TypeFor[batch.Spec]()
 		for i := range st.NumField() {
-			tags = append(tags, strings.Split(st.Field(i).Tag.Get("json"), ",")[0])
+			tag := strings.Split(st.Field(i).Tag.Get("json"), ",")[0]
+			if tag == "game_bots" && def == "StartBatchRequest" {
+				continue
+			}
+			tags = append(tags, tag)
 		}
 		tags = append(tags, "high_priests")
 		if def == "StartBatchRequest" {
@@ -121,6 +129,7 @@ func TestAPISchema_BatchReportSaysWhatItWrites(t *testing.T) {
 		PlyBuckets: batch.Histogram{Counts: []int{1}},
 		Seats:      []batch.SeatReport{{Seat: 1}},
 		Bots:       []batch.BotReport{{Bot: "random"}},
+		GameBots:   &dsl.BotsDef{MCTSPlayoutPlies: 60},
 		Game:       map[string]json.RawMessage{"factions": json.RawMessage(`{"gc":1}`)},
 	}
 	raw, err := json.Marshal(rep)

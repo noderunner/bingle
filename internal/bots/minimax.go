@@ -19,10 +19,11 @@ type MinimaxOptions struct {
 	// the search deepens one ply at a time while the budget lasts, so play
 	// is deterministic for a given seed.
 	NodeBudget int
-	// MaxDepth caps the search depth in plies (default 6).
+	// MaxDepth caps the search depth in plies. Zero plays with the game's
+	// setting (dsl.BotsDef), or DefaultMinimaxDepth.
 	MaxDepth int
 	// NoConnectivity turns off the connection term of the heuristic (see
-	// NewMinimax); mostly for comparing the two.
+	// NewMinimax), as a game's setting may too.
 	NoConnectivity bool
 	// Seed makes tie-breaking reproducible when non-zero.
 	Seed int64
@@ -50,10 +51,18 @@ func NewMinimax(opts MinimaxOptions) Bot {
 	if opts.NodeBudget <= 0 {
 		opts.NodeBudget = 30000
 	}
-	if opts.MaxDepth <= 0 {
-		opts.MaxDepth = 6
-	}
 	return &minimaxBot{opts: opts, rng: newRand(opts.Seed)}
+}
+
+// forGame is o as it searches game: its depth its own where set, else the
+// game's, else the default; the connection term off where either turns it off.
+func (o MinimaxOptions) forGame(game *catalog.CompiledGame) MinimaxOptions {
+	g := gameBots(game)
+	if o.MaxDepth <= 0 {
+		o.MaxDepth = cmp.Or(g.MinimaxDepth, DefaultMinimaxDepth)
+	}
+	o.NoConnectivity = o.NoConnectivity || g.MinimaxNoConnectivity
+	return o
 }
 
 func (b *minimaxBot) ID() string    { return "minimax" }
@@ -122,23 +131,24 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 	}
 	// Search the world the seat can know (dice and hidden choices re-drawn).
 	st = state.Determinize(game, st, seat, rng)
+	o := b.opts.forGame(game)
 
 	if _, ok := state.SearcherOf(game); ok {
 		ev, ok, err := inRules(ctx, game, st, seat, legal, b.ID(), state.SearchRequest{
-			Level: b.ID(), Budget: searchSafety, Nodes: b.opts.NodeBudget, Depth: b.opts.MaxDepth, Seed: rng.Uint64(),
+			Level: b.ID(), Budget: searchSafety, Nodes: o.NodeBudget, Depth: o.MaxDepth, Seed: rng.Uint64(),
 		})
 		if ok || err != nil {
 			return ev, err
 		}
 	}
 
-	s := &minimaxSearch{game: game, root: seat, botID: b.ID(), budget: b.opts.NodeBudget, ctx: ctx, colors: map[int]string{},
-		unordered: b.opts.Unordered, line: make([][]state.Selection, b.opts.MaxDepth+2)}
+	s := &minimaxSearch{game: game, root: seat, botID: b.ID(), budget: o.NodeBudget, ctx: ctx, colors: map[int]string{},
+		unordered: o.Unordered, line: make([][]state.Selection, o.MaxDepth+2)}
 	_, s.useHeur = state.HeuristicValue(game, st, seat)
 	for _, sd := range game.Definition.Seats {
 		s.colors[sd.Seat] = sd.Color
 	}
-	if !b.opts.NoConnectivity && len(game.Definition.Seats) == 2 {
+	if !o.NoConnectivity && len(game.Definition.Seats) == 2 {
 		for _, r := range game.Definition.WinCondition.Rules {
 			if r.Type == "connect" && r.Result != "lose" {
 				s.connect = append(s.connect, r)
@@ -157,20 +167,20 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 
 	var best []rootScore
 	depth := 0
-	for d := 1; d <= b.opts.MaxDepth; d++ {
-		cur, complete := s.rootPass(st, seat, order, d, b.opts.Unordered)
+	for d := 1; d <= o.MaxDepth; d++ {
+		cur, complete := s.rootPass(st, seat, order, d, o.Unordered)
 		if !complete {
 			// A pass cut short counts when its first move, the best of the
 			// pass before, was searched to the end: the moves it searched are
 			// then scored deeper, and the rest are no better than they were.
-			if !b.opts.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0]) {
+			if !o.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0]) {
 				best = cutPass(cur, best)
 				depth = d
 			}
 			break
 		}
 		best, depth = cur, d
-		if !b.opts.Unordered {
+		if !o.Unordered {
 			best = sortRoot(best)
 			order = order[:0]
 			for _, c := range best {
@@ -190,7 +200,7 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 	// An ordered search keeps best sorted, the move to play first; the
 	// unordered one keeps the shuffle, and plays the first of its best.
 	top := best[0]
-	if b.opts.Unordered {
+	if o.Unordered {
 		top = topOf(best)
 	}
 	// One atomic add per search; see nodes.go.

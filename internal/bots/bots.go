@@ -15,6 +15,7 @@
 package bots
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 	"github.com/noderunner/bingle/internal/engine/state"
 )
 
@@ -121,25 +123,27 @@ func Make(id string, seed int64) (Bot, bool) {
 
 // Config tunes bots built by MakeConfigured: the search options a batch and a
 // match may set, each for the one bot that has it. A zero (or false) keeps the
-// bot's default, and a bot takes no notice of another's options.
+// bot's default, which is the game's own setting where it has one (dsl.BotsDef)
+// and the built-in default otherwise; a bot takes no notice of another's
+// options.
 type Config struct {
 	// MCTSIterations, when positive, bounds the MCTS bot by search
 	// iterations instead of wall-clock time. An iteration-limited bot with a
 	// fixed seed plays reproducibly, which timed search cannot.
 	MCTSIterations int `json:"mcts_iterations,omitempty"`
-	// MCTSPlayoutPlies bounds one random playout of the MCTS bot (default
-	// 120).
+	// MCTSPlayoutPlies bounds one random playout of the MCTS bot (default:
+	// the game's, or 120).
 	MCTSPlayoutPlies int `json:"mcts_playout_plies,omitempty"`
-	// MCTSExploration is the MCTS bot's UCT exploration constant (default
-	// 1.4).
+	// MCTSExploration is the MCTS bot's UCT exploration constant (default:
+	// the game's, or 1.4).
 	MCTSExploration float64 `json:"mcts_exploration,omitempty"`
 	// MinimaxNodes bounds the minimax bot's search per move (default 30000).
 	MinimaxNodes int `json:"minimax_nodes,omitempty"`
-	// MinimaxDepth caps how deep the minimax bot searches, in plies (default
-	// 6).
+	// MinimaxDepth caps how deep the minimax bot searches, in plies (default:
+	// the game's, or 6).
 	MinimaxDepth int `json:"minimax_depth,omitempty"`
 	// MinimaxNoConnectivity turns off the connection term of the minimax
-	// bot's heuristic.
+	// bot's heuristic; a game that turns it off has it off whatever this says.
 	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
 }
 
@@ -382,10 +386,12 @@ type MCTSOptions struct {
 	Budget time.Duration
 	// MaxIterations caps search iterations when > 0.
 	MaxIterations int
-	// MaxPlayoutPlies bounds one random playout (default 120); an unfinished
-	// playout is scored as a draw.
+	// MaxPlayoutPlies bounds one random playout; an unfinished playout is
+	// scored by the game's heuristic, or as a draw. Zero plays with the
+	// game's setting (dsl.BotsDef), or DefaultPlayoutPlies.
 	MaxPlayoutPlies int
-	// Exploration is the UCT constant (default 1.4).
+	// Exploration is the UCT constant. Zero plays with the game's setting,
+	// or DefaultExploration.
 	Exploration float64
 	// Bias is how far the tree leans towards a game's heavier selections
 	// (state.Weigher) while they have few visits: progressive bias, added to
@@ -416,6 +422,37 @@ type mctsBot struct {
 	rng  *rand.Rand
 }
 
+// The built-in defaults of what a game may set of how the bots search it
+// (dsl.BotsDef).
+const (
+	DefaultPlayoutPlies = 120
+	DefaultExploration  = 1.4
+	DefaultMinimaxDepth = 6
+)
+
+// gameBots is what game says of how the bots search it: the zero value when
+// it says nothing.
+func gameBots(game *catalog.CompiledGame) dsl.BotsDef {
+	if game == nil || game.Definition == nil || game.Definition.Bots == nil {
+		return dsl.BotsDef{}
+	}
+	return *game.Definition.Bots
+}
+
+// forGame is o as it searches game: each setting the bot's own where it has
+// one, else the game's, else the default. The bot is never changed by it, so
+// one registered bot plays every game with that game's settings.
+func (o MCTSOptions) forGame(game *catalog.CompiledGame) MCTSOptions {
+	g := gameBots(game)
+	if o.MaxPlayoutPlies <= 0 {
+		o.MaxPlayoutPlies = cmp.Or(g.MCTSPlayoutPlies, DefaultPlayoutPlies)
+	}
+	if o.Exploration <= 0 {
+		o.Exploration = cmp.Or(g.MCTSExploration, DefaultExploration)
+	}
+	return o
+}
+
 // NewMCTS returns a UCT Monte-Carlo tree search bot.
 func NewMCTS(opts MCTSOptions) Bot {
 	if opts.Budget <= 0 {
@@ -424,12 +461,6 @@ func NewMCTS(opts MCTSOptions) Bot {
 			// Iteration-limited: the clock is only a safety net.
 			opts.Budget = 10 * time.Minute
 		}
-	}
-	if opts.MaxPlayoutPlies <= 0 {
-		opts.MaxPlayoutPlies = 120
-	}
-	if opts.Exploration <= 0 {
-		opts.Exploration = 1.4
 	}
 	if opts.Bias <= 0 {
 		opts.Bias = 1
@@ -494,11 +525,12 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	// Search a sample of the world the seat can actually know: dice and the
 	// opponent's committed choices are re-drawn.
 	st = state.Determinize(game, st, seat, rng)
+	o := b.opts.forGame(game)
 
 	if _, ok := state.SearcherOf(game); ok {
 		ev, ok, err := inRules(ctx, game, st, seat, legal, b.ID(), state.SearchRequest{
-			Level: b.ID(), Budget: b.opts.Budget, Iterations: b.opts.MaxIterations,
-			Plies: b.opts.MaxPlayoutPlies, Exploration: b.opts.Exploration, Seed: rng.Uint64(),
+			Level: b.ID(), Budget: o.Budget, Iterations: o.MaxIterations,
+			Plies: o.MaxPlayoutPlies, Exploration: o.Exploration, Seed: rng.Uint64(),
 		})
 		if ok || err != nil {
 			return ev, err
@@ -524,16 +556,16 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	w := b.weighers(game)
 	root := &mctsNode{st: st, seat: seat, untried: append([]state.Selection(nil), candidates...), mover: -1}
 	w.order(game, root, rng)
-	deadline := time.Now().Add(b.opts.Budget)
+	deadline := time.Now().Add(o.Budget)
 
 	for it := 0; ; it++ {
-		if b.opts.MaxIterations > 0 && it >= b.opts.MaxIterations {
+		if o.MaxIterations > 0 && it >= o.MaxIterations {
 			break
 		}
 		if it%4 == 0 && (time.Now().After(deadline) || ctx.Err() != nil) {
 			break
 		}
-		b.iterate(game, root, rng, w)
+		iterate(game, root, rng, w, &o)
 	}
 
 	// One atomic add per search; see nodes.go.
@@ -626,12 +658,12 @@ func drawWeighted(ws []float64, rng *rand.Rand) int {
 	return len(ws) - 1
 }
 
-func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weighers) {
+func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) {
 	node := root
 
 	// Descent.
 	for len(node.untried) == 0 && len(node.children) > 0 && !node.terminal {
-		node = b.selectChild(node)
+		node = selectChild(node, o)
 	}
 
 	// Expansion.
@@ -675,7 +707,7 @@ func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.
 	}
 
 	// Simulation.
-	winner, decided, hv, hvSeat, haveHV := b.playout(game, node, rng, w)
+	winner, decided, hv, hvSeat, haveHV := playout(game, node, rng, w, o)
 
 	// Backpropagation: score from the perspective of each node's mover.
 	for n := node; n != nil; n = n.parent {
@@ -704,15 +736,15 @@ func (b *mctsBot) iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.
 	}
 }
 
-func (b *mctsBot) selectChild(n *mctsNode) *mctsNode {
+func selectChild(n *mctsNode, o *MCTSOptions) *mctsNode {
 	var best *mctsNode
 	bestVal := -1.0
 	logN := logf(float64(n.visits))
 	for _, ch := range n.children {
-		val := ch.score/float64(ch.visits) + b.opts.Exploration*sqrtf(logN/float64(ch.visits))
+		val := ch.score/float64(ch.visits) + o.Exploration*sqrtf(logN/float64(ch.visits))
 		if ch.prior > 0 {
 			// Progressive bias: the game's preference, fading with visits.
-			val += b.opts.Bias * ch.prior / float64(ch.visits+1)
+			val += o.Bias * ch.prior / float64(ch.visits+1)
 		}
 		if best == nil || val > bestVal {
 			best, bestVal = ch, val
@@ -724,7 +756,7 @@ func (b *mctsBot) selectChild(n *mctsNode) *mctsNode {
 // playout plays random moves from node to the end of the game (or the ply
 // cap), drawn by weight where the game weighs them. winner is the winning
 // seat, or -1 for a draw; decided is false when the cap was hit.
-func (b *mctsBot) playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weighers) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
+func playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
 	if node.terminal {
 		if node.winner != nil {
 			return *node.winner, true, 0, 0, false
@@ -732,7 +764,7 @@ func (b *mctsBot) playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.
 		return -1, true, 0, 0, false
 	}
 	st, seat := node.st, node.seat
-	for ply := 0; ply < b.opts.MaxPlayoutPlies; ply++ {
+	for ply := 0; ply < o.MaxPlayoutPlies; ply++ {
 		// Playouts follow the game's strategy guide where it has one: a
 		// playout of random moves tells nothing about a game where most
 		// moves are plain silly.

@@ -159,7 +159,7 @@ from anywhere:
 | Kinds | text that is not UTF-8 or holds a NUL; a picture that is not what its name says; another kind of file |
 | Clients | a file of `clients/` itself; a client's name, path, size, count or kind out of the limits of [clients/](#clients); an empty client |
 | Manifest | a missing or malformed name, version or ABI; an ABI this server does not speak; any other field |
-| Definition | one that sets its id, family, version or prototype; that is not a ruleset; that does not compile; over 1 MiB with its aliases expanded |
+| Definition | one that sets its id, family, version or prototype; that is not a ruleset; that does not compile; over 1 MiB with its aliases expanded; a `bots:` setting out of its bounds, or one that names a budget ([docs/dsl.md](dsl.md#bots)) |
 | Look | a `script` or `style`; a color that is not one; one that does not fit the game |
 | Rules | a module that does not load (an import beyond WASI, a missing export, another ABI) |
 | Trial | a game of 300 random selections, played with a fixed seed, in which the rules fail, panic, refuse a selection they offered or take over ten seconds |

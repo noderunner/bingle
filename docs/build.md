@@ -73,7 +73,7 @@ All configuration is via environment variables — there's no config file.
 | `BINGLE_BATCH_MAX_WORKERS` | the number of CPUs | The limits on practice batches ([ADR 0161](decisions/0161-limits-on-batch-jobs.md)) are the twelve `BINGLE_BATCH_*` settings, each a whole number from 1 (the time a duration). This is the most games one batch plays at once; a batch's default is the CPUs background work may use (below), within it |
 | `BINGLE_BATCH_MAX_MCTS_ITERATIONS` | `5000` | The most iterations a spec may give the MCTS bot a move (about 11 seconds a move on Hex 11×11's opening, 11 times the default second) |
 | `BINGLE_BATCH_MAX_MINIMAX_NODES` | `100000` | The most positions a spec may give the Minimax bot a move (the default is 30,000) |
-| `BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES` | `1000` | The longest one random playout of the MCTS bot may be set to run, by a spec or by `match_bots` (the default is 120 plies) |
+| `BINGLE_BATCH_MAX_MCTS_PLAYOUT_PLIES` | `1000` | The longest one random playout of the MCTS bot may be set to run, by a spec or by `match_bots` (the default is 120 plies, or the game's own); a game's own setting is not held to it |
 | `BINGLE_BATCH_MAX_PLIES` | `5000` | The longest a game of a batch may be allowed to run (a spec's `max_plies`; its default is 3,000). A batch's workers play the game that long: a ceiling above what games need only matters to a game that never ends |
 | `BINGLE_BATCH_MAX_GAMES` | `5000` | The most games in one batch |
 | `BINGLE_BATCH_MAX_EVENT_GAMES` | `100` | The most games of a batch that keep every decision (about 50 bytes a ply) |

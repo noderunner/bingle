@@ -24,6 +24,7 @@ import (
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/cpu"
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/metrics"
 	"github.com/noderunner/bingle/internal/repro"
@@ -43,12 +44,13 @@ type Player struct {
 	// bot's default, and a bot takes no notice of another's options.
 	MCTSIterations int `json:"mcts_iterations,omitempty"`
 	MinimaxNodes   int `json:"minimax_nodes,omitempty"`
-	// MCTSPlayoutPlies bounds one random playout of mcts (default 120) and
-	// MCTSExploration is its UCT exploration constant (default 1.4).
+	// MCTSPlayoutPlies bounds one random playout of mcts and MCTSExploration
+	// is its UCT exploration constant (default: the game's, or 120 and 1.4).
 	MCTSPlayoutPlies int     `json:"mcts_playout_plies,omitempty"`
 	MCTSExploration  float64 `json:"mcts_exploration,omitempty"`
-	// MinimaxDepth caps how deep minimax searches, in plies (default 6), and
-	// MinimaxNoConnectivity turns off the connection term of its heuristic.
+	// MinimaxDepth caps how deep minimax searches, in plies (default: the
+	// game's, or 6), and MinimaxNoConnectivity turns off the connection term
+	// of its heuristic.
 	MinimaxDepth          int  `json:"minimax_depth,omitempty"`
 	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
 	// Tuning replaces the shipped tuning of this pick's guide (see
@@ -91,6 +93,11 @@ type Spec struct {
 	// server's, each field that is set. Only an administrator's request may
 	// send them (ADR 0161).
 	Limits *Ceilings `json:"limits,omitempty"`
+	// GameBots is what the game said of how the bots search it when the batch
+	// was queued (dsl.BotsDef), what a player that sets nothing plays with:
+	// Validate sets it, in place of anything a request sent, so that a
+	// report says it after the game has changed it (ADR 0181).
+	GameBots *dsl.BotsDef `json:"game_bots,omitempty"`
 }
 
 // Event is one decision of a game.
@@ -173,24 +180,30 @@ func SpecSchema(ref func(reflect.Type) map[string]any, request bool) map[string]
 		required = []any{"base", "players", "games"}
 		description = "A batch to start: its spec and a name."
 	}
+	props := map[string]any{
+		"base":        map[string]any{"type": "string", "description": "The game, e.g. cthulhu-wars-5p or hex-11. The number of players must equal its number of seats."},
+		"options":     map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "The study's options for the table (Cthulhu Wars' hp, the High Priests)."},
+		"players":     players,
+		"games":       map[string]any{"type": "integer", "description": "How many games to play, at least 1 and at most the server's ceiling."},
+		"seed":        map[string]any{"type": "integer", "description": "The seed the games' seeds follow from."},
+		"rotate":      map[string]any{"type": "boolean", "description": "Seat the players differently in every game (a cyclic shift), so that the order of play does not favour a cult."},
+		"max_plies":   map[string]any{"type": "integer", "description": "Ends a game that runs too long as unfinished (default 3000)."},
+		"event_games": map[string]any{"type": "integer", "description": "How many games (the first ones) keep every decision."},
+		"workers":     map[string]any{"type": "integer", "description": "How many games are played at once, within the server's ceiling."},
+		"limits":      limits,
+		"high_priests": map[string]any{"type": "boolean", "deprecated": true,
+			"description": "Read for a spec saved before options were general: true reads as the option hp. The server never sends it."},
+	}
+	if !request {
+		// The server's own record, which a request does not send.
+		props["game_bots"] = map[string]any{"allOf": []any{ref(reflect.TypeFor[dsl.BotsDef]())},
+			"description": "How the game's bots searched it when the batch was queued, where it differs from the defaults: what a player that sets nothing plays with (ADR 0181). Absent when the game sets nothing."}
+	}
 	return map[string]any{
 		"type":        "object",
 		"description": description,
-		"properties": map[string]any{
-			"base":        map[string]any{"type": "string", "description": "The game, e.g. cthulhu-wars-5p or hex-11. The number of players must equal its number of seats."},
-			"options":     map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "The study's options for the table (Cthulhu Wars' hp, the High Priests)."},
-			"players":     players,
-			"games":       map[string]any{"type": "integer", "description": "How many games to play, at least 1 and at most the server's ceiling."},
-			"seed":        map[string]any{"type": "integer", "description": "The seed the games' seeds follow from."},
-			"rotate":      map[string]any{"type": "boolean", "description": "Seat the players differently in every game (a cyclic shift), so that the order of play does not favour a cult."},
-			"max_plies":   map[string]any{"type": "integer", "description": "Ends a game that runs too long as unfinished (default 3000)."},
-			"event_games": map[string]any{"type": "integer", "description": "How many games (the first ones) keep every decision."},
-			"workers":     map[string]any{"type": "integer", "description": "How many games are played at once, within the server's ceiling."},
-			"limits":      limits,
-			"high_priests": map[string]any{"type": "boolean", "deprecated": true,
-				"description": "Read for a spec saved before options were general: true reads as the option hp. The server never sends it."},
-		},
-		"required": required,
+		"properties":  props,
+		"required":    required,
 	}
 }
 
@@ -242,6 +255,11 @@ func (s *Spec) Validate(cat *catalog.Catalog) error {
 	}
 	if s.Games < 1 {
 		return fmt.Errorf("batch: games must be at least 1")
+	}
+	s.GameBots = nil
+	if b := base.Definition.Bots; b != nil && *b != (dsl.BotsDef{}) {
+		gb := *b
+		s.GameBots = &gb
 	}
 	if s.MaxPlies <= 0 {
 		s.MaxPlies = DefaultMaxPlies
