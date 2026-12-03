@@ -127,6 +127,17 @@ on a tap and opens no card, unless it asked for `keepOnClick` (the setup's tiles
 told from a mouse by the pointer's type, and the hover and focus a browser makes up after a touch are ignored. This is
 the default for every hover card: a new one needs nothing more.
 
+**A piece's card.** A piece kind's `rules` is on a card: its picture, name and text. With one such kind the card is on
+the hand's tiles only. With two or more (`piecesHaveCards` in `js/game.js`) it is also on the rows of the Supply card and
+on the board, for the piece on top of a square as the viewer was sent it, with the height of a stack (what is in it, when
+the pieces differ) and the words of the square's tint. On the board (`restCards` in `js/tooltip.js`, one set of listeners
+on the board's svg, not one per square) it opens when the pointer has rested half a second, at once on keyboard focus,
+and by touch. It stands beside the board where it fits, and a click, which stays the move's, closes it until the pointer
+has left the square. Where a tap is a move, on the board, the hand and the supply, a **long press** (half a second, not
+moved) pins the card and is no tap. A button that cannot be used hears nothing, so its card is on its `.card-holder`; a
+row of the supply is a tab stop, a disabled tile of the hand is not. A square or row with a card has no native title; its
+`aria-label` stays, and an open hover card describes its element (`aria-describedby`).
+
 ## How moves are entered
 
 The server lists every legal move of the position

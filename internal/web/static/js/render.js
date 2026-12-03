@@ -259,7 +259,7 @@ export function isNested(info, stack) {
 	return !!(under && under.holds && under.holds.includes(stack[1].piece));
 }
 
-function describeStack(info, stack) {
+export function describeStack(info, stack) {
 	if (!stack || stack.length === 0) return tr("board.empty");
 	const label = (pc) => {
 		const def = info.pieces.find((p) => p.type === pc.piece);
@@ -318,7 +318,7 @@ function withSince(words, moves) {
  *   pathCounts: Map<positionId, n>   pieces already dropped on a square
  *   interactive: boolean
  * }
- * handlers: {onCell(positionId)}
+ * handlers: {onCell(positionId), hasCard(positionId)}   hasCard: the page has a card for the square, which so has no native title
  */
 export function renderBoard(host, info, view, handlers = {}) {
 	// Keyboard focus survives re-rendering: remember which square had it.
@@ -589,7 +589,7 @@ function drawBoard(host, info, view, handlers = {}) {
 			tabindex: clickable ? 0 : null,
 			"aria-label": withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id)),
 		});
-		g.append(s("title", {}, withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
+		if (!handlers.hasCard || !handlers.hasCard(p.id)) g.append(s("title", {}, withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
 
 		const half = CELL / 2;
 		if (showSquares) {
@@ -1090,7 +1090,7 @@ function renderHexBoard(host, info, view, handlers) {
 			tabindex: clickable ? 0 : null,
 			"aria-label": withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id)),
 		});
-		g.append(s("title", {}, withSince(free ? describeStack(info, stack) : tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
+		if (!handlers.hasCard || !handlers.hasCard(p.id)) g.append(s("title", {}, withSince(free ? describeStack(info, stack) : tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
 
 		const shade = ["light", "mid", "dark"][(((p.x - p.y / 2) % 3) + 3) % 3 | 0];
 		const tint = tints[p.id];

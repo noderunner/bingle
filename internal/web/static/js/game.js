@@ -4,7 +4,7 @@ import { FAIR_PLAY, ratingText } from "./ratings.js";
 import { h, s, clear, store, rememberGame, nameFor, lastName, ago, titleCase, toast, setTurnBadge, reconnectDelay, brandName, gameEnding, gameDrawn } from "./util.js";
 import { ApiError, gameTitle } from "./api.js";
 import { MoveBuilder } from "./builder.js";
-import { renderBoard, pieceIcon, isNested, hasHexStyles, defaultHexStyle } from "./render.js";
+import { renderBoard, pieceIcon, describeStack, isNested, hasHexStyles, defaultHexStyle } from "./render.js";
 import { classWord, colorClass, colorPaint, paintWord, seatKey, useColors } from "./paint.js";
 import { showRules as openRules } from "./rules.js";
 import { keepChatFocus, loadChat, receiveChat, receiveTranslation, chatCard, chatSeen, chatUnread } from "./chat.js";
@@ -16,7 +16,7 @@ import { notifyHidden, notifyOn, setNotify } from "./browser-notify.js";
 import { mountGameNotify, applyProfileDefault } from "./notify-ui.js";
 import { LAYOUTS, isMobileLayout, isLandscape, layoutChoice, setLayoutChoice, mobileShell, onScreenChange } from "./mobile.js";
 import { lobbyCard, seatCodeInput } from "./lobby.js";
-import { hoverCard, hideHoverCard } from "./tooltip.js";
+import { hoverCard, hideHoverCard, restCards } from "./tooltip.js";
 import { createOptionsWindow } from "./options.js";
 import { cameTogether, cardTable, choiceGrid, choiceIcon, hideCardZoom, redrawCenter } from "./cards.js";
 import { solitaireTable } from "./solitaire.js";
@@ -2202,9 +2202,8 @@ function inspectorText() {
 	if (v) {
 		const parts = [];
 		if (v.notes && v.notes[S.inspect]) parts.push(v.notes[S.inspect]);
-		const tint = v.tints && v.tints[S.inspect];
-		const legend = tint && S.info.display && S.info.display.tints ? S.info.display.tints[tint] : null;
-		if (legend && !tint.startsWith("zone") && S.info.board.style !== "areas") parts.push(`${legend.label}: ${legend.text || ""}`);
+		const tint = tintWords(S.inspect);
+		if (tint) parts.push(tint);
 		return parts.length ? `${areaName(S.inspect)}: ${parts.join(" — ")}` : "";
 	}
 	if (!stack.length) return "";
@@ -2611,14 +2610,15 @@ function renderFitted(seats, bottomSeat, seatStack) {
 function supplyPanel() {
 	// What a ruleset's view says its supply holds (a bag) is rows of the card too.
 	const held = (rulesetView() || {}).supply || [];
-	if (!supplyRows(S.info).length) return supplyCard(S.info, currentCells(), { held });
+	const card = supplyPieceCard;
+	if (!supplyRows(S.info).length) return supplyCard(S.info, currentCells(), { held, card });
 	const acting = actingSeat();
-	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells(), { held });
+	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells(), { held, card });
 	const b = activeBuilder();
 	let offered = b.nextPositions();
 	if (S.tut) offered = new Set([...offered].filter((pos) => tutorialAllows("pos", pos)));
 	const chosen = new Set(b.gestures.filter((st) => st.kind === "pos").map((st) => st.value));
-	return supplyCard(S.info, currentCells(), { offered, chosen, held, choose: (pos) => onCell(pos) });
+	return supplyCard(S.info, currentCells(), { offered, chosen, held, card, choose: (pos) => onCell(pos) });
 }
 
 /** All panes stay on the page, so a message typed in one is kept. */
@@ -3028,7 +3028,7 @@ function drawBoard(host) {
 	let targets = S.moveQueue && interactive ? queueDestinations() : interactive && !tokensFirst ? b.nextPositions() : new Set();
 	// In a tutorial only the square the step points at can be clicked.
 	if (S.tut) targets = new Set([...targets].filter((pos) => (S.moveQueue ? tutorialQueueGoesTo(pos) : tutorialAllows("pos", pos))));
-	renderBoard(
+	const svg = renderBoard(
 		host,
 		S.info,
 		{
@@ -3064,8 +3064,13 @@ function drawBoard(host) {
 			// open board) marking every square is noise: rely on hover.
 			quietTargets: !S.settings.hints || targets.size > S.info.board.positions.length * 0.4,
 		},
-		{ onCell, onHover, onToken }
+		{ onCell, onHover, onToken, hasCard: (pos) => cardOnSquare(pos) !== null }
 	);
+	// After the board is drawn: the focus a redraw puts back opens no card.
+	if (svg && piecesHaveCards() && S.info.board.style !== "areas") {
+		const at = (cell) => cell.getAttribute("data-position");
+		restCards(svg, ".cell", (cell) => squareCard(at(cell)), at);
+	}
 	if (mapOverlay && host.id === "board" && !host.contains(mapOverlay)) host.append(mapOverlay);
 }
 
@@ -3709,6 +3714,56 @@ function viewContext() {
 	return { S, abilitiesBlock, actingSeat, actionCost, activeBuilder, areaName, bookRequirements, chooseAction, closeUnitInfo, code, colorOf, currentCells, displayName, drawBoard, enterBlock, expandToggle, inAnalysis, isLive, isMyImpulse, isRuleset, latestLog, neutralTip, onToken, pendingSelections, pieceLook, rulesetView, seatGlyph, seatInk, seatLabel, seatName, spellMark, statIcon, tokenOk, unitCardFor, unitText, unitTip };
 }
 
+/**
+ * Whether the pieces have cards wherever they are: two or more kinds have a rules text, so a card
+ * tells them apart. With one kind it is on the hand's tiles only.
+ */
+function piecesHaveCards() {
+	return (S.info.pieces || []).filter((p) => p.rules).length > 1;
+}
+
+const pieceDef = (type) => (S.info.pieces || []).find((p) => p.type === type);
+
+/** The card of a piece's rules: its picture, a heading, what else there is to say, and the rules. */
+function pieceCard(def, color, heading, more = []) {
+	return h("div", { class: "piece-tip" }, pieceIcon(def.shape, color, 56, S.info), h("div", {}, heading, h("p", {}, def.rules), more));
+}
+
+/** The card of a row of the supply, or null: what name says, and the rules. */
+function supplyPieceCard(row, name) {
+	const def = piecesHaveCards() && pieceDef(row.piece);
+	return def && def.rules ? () => pieceCard(def, row.color, h("strong", {}, name)) : null;
+}
+
+/** The piece on top of a square, when it has a card on the board. */
+function cardOnSquare(pos) {
+	if (!piecesHaveCards() || S.info.board.style === "areas") return null;
+	const stack = currentCells()[pos] || [];
+	const top = stack[stack.length - 1];
+	const def = top && pieceDef(top.piece);
+	return def && def.rules ? { stack, top, def } : null;
+}
+
+function squareCard(pos) {
+	const at = cardOnSquare(pos);
+	if (!at) return null;
+	const { stack, top, def } = at;
+	const alike = stack.every((pc) => pc.piece === top.piece && pc.color === top.color);
+	const heading = [h("strong", {}, def.label)];
+	if (stack.length > 1) heading.push(h("span", { class: "muted" }, alike ? ` × ${stack.length}` : ` · ${describeStack(S.info, stack)}`));
+	const tint = tintWords(pos);
+	return pieceCard(def, top.color, heading, tint ? [h("p", { class: "muted" }, tint)] : []);
+}
+
+/** "label: text" of the tint on a square, as the inspector and the cards say it. */
+function tintWords(pos) {
+	const tints = (rulesetView() || {}).tints || declaredTints();
+	const tint = tints && tints[pos];
+	const legend = tint && S.info.display && S.info.display.tints ? S.info.display.tints[tint] : null;
+	if (!legend || tint.startsWith("zone") || S.info.board.style === "areas") return null;
+	return legend.text ? `${legend.label}: ${legend.text}` : legend.label;
+}
+
 function handPanel(seat) {
 	const pools = S.info.pools || [];
 	if (!pools.length) return null;
@@ -3761,14 +3816,9 @@ function handPanel(seat) {
 				node = h("span", { class: classes.join(" "), "data-piece": pc.type, "aria-label": tr("move.left", { piece: pc.label, n: count }), title: tip, tabindex: tiles ? "0" : null }, kids);
 			}
 			if (tiles) {
-				hoverCard(node, () =>
-					h(
-						"div",
-						{ class: "piece-tip" },
-						pieceIcon(pc.shape, drawColor, 56),
-						h("div", {}, h("strong", {}, pc.label), h("span", { class: "muted" }, ` · ${count} left`), h("p", {}, pc.rules))
-					)
-				);
+				// A disabled button hears no pointer and no tap: what it is in does.
+				if (piecesHaveCards() && node.disabled) node = h("span", { class: "card-holder" }, node);
+				hoverCard(node, () => pieceCard(pc, drawColor, h("strong", {}, tr("move.left", { piece: pc.label, n: count }))), { onPress: piecesHaveCards() });
 			}
 			group.append(node);
 		}

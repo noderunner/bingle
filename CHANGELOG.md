@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.187.0 - 2026-12-03
+
+### Bingle Core 0.187.0
+- In a game of several kinds of piece with rules, resting the pointer on a piece, focusing it or a long press shows its card, on the board and in the supply too
+
 ## 0.186.0 - 2026-12-03
 
 ### Bingle Core 0.186.0

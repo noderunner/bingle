@@ -390,6 +390,10 @@ button.hand-piece.chosen { background: var(--accent); color: var(--accent-ink); 
 button.hand-piece:disabled:not(.chosen) { opacity: 0.55; cursor: default; }
 
 .pool.tiles { padding: 0.15rem; background: transparent; border: 0; }
+/* A button with a card that cannot be used now: the pointer is its holder's. A press held on a piece selects nothing. */
+.card-holder { display: inline-flex; border-radius: 10px; }
+.card-holder > button { pointer-events: none; }
+.hand-piece.tile, .supply-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .hand-piece.tile { position: relative; padding: 0.2rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
 .hand-piece.tile svg { width: calc(5.6rem * var(--tile-scale, 1)); height: calc(5.6rem * var(--tile-scale, 1)); }
 .tile-count {
