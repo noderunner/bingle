@@ -62,6 +62,8 @@ type MoveEventData struct {
 	// whose Auto-Play Timeout ran out.
 	Auto     bool `json:"auto,omitempty"`
 	AutoPlay bool `json:"auto_play,omitempty"`
+	// Reaction: the move answered a reaction of its seat (not a turn of its own).
+	Reaction bool `json:"reaction,omitempty"`
 	// Locked: the move rolled dice (or drew a hidden token): it cannot be
 	// taken back. Sent in a game for one seat only, the one that has Undo.
 	Locked bool `json:"locked,omitempty"`

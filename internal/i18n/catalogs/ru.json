@@ -1198,6 +1198,7 @@
 	"game.seed": "Зерно {seed}",
 	"game.replay_title": "Начать новую партию с теми же картами. Повторная раздача не сохраняет лучший результат и не даёт значок быстрой победы.",
 	"game.replay": "Сыграть эту раздачу снова",
+	"game.show_again": "Показать ещё раз ходы после вашего",
 	"game.try_again": "Ещё раз",
 	"game.rematch": "Реванш",
 	"game.new_game": "Новая партия",
@@ -1450,6 +1451,8 @@
 	"board.stack": "стопка из {n} (снизу вверх): {pieces}",
 	"board.label": "Доска: {game}",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "ход {n} после вашего, {seat}",
 
 	"cards.set_ancient": "Древние цивилизации",
 	"cards.set_amphibians": "Земноводные",

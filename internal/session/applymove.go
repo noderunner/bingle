@@ -31,6 +31,9 @@ const (
 // step reads what the steps before it filled in.
 type moveInProgress struct {
 	auto, autoPlay bool
+	// reaction: the move answers a reaction of its seat (known from the position before it).
+	reaction bool
+	asks     bool // the game's rules ask reactions at all
 
 	// applySelection
 	family    string
@@ -123,6 +126,8 @@ func (m *Manager) applySelection(ctx context.Context, compiled *catalog.Compiled
 	// Apply takes no context and does no I/O (ADR 0025): the span goes
 	// around the call, never inside the ruleset.
 	family := gameFamily(compiled)
+	mp.asks = state.HasReactions(compiled)
+	mp.reaction = mp.asks && state.AnswersReaction(compiled, bs, player.Seat)
 	_, applySpan := trace.Start(ctx, "engine.Apply")
 	applyStart := time.Now()
 	result, err := m.applyWatched(compiled, bs, player.Seat, mv)
@@ -291,6 +296,9 @@ func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.
 		m.mx.Move(family, metrics.MoveFailed, applyTook)
 		return store.Move{}, err
 	}
+	if mp.asks {
+		m.reactions.set(recorded.ID, mp.reaction)
+	}
 	return recorded, nil
 }
 
@@ -380,6 +388,7 @@ func (m *Manager) publishMove(ctx context.Context, game store.Game, player store
 		ServerTime:      m.now().UTC().Format(time.RFC3339),
 		Auto:            auto,
 		AutoPlay:        autoPlay,
+		Reaction:        mp.reaction,
 		Locked:          shownLocked,
 		Ply:             move.Ply,
 		EndsImpulse:     endsImpulse,
@@ -433,6 +442,7 @@ func (mp *moveInProgress) outcome(player store.Player, move store.Move) MoveOutc
 		State:           string(publicJSON),
 		Auto:            auto,
 		AutoPlay:        autoPlay,
+		Reaction:        mp.reaction,
 		Locked:          shownLocked,
 		Ply:             move.Ply,
 		Plies:           plies,

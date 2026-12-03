@@ -71,6 +71,8 @@ type MoveOutcome struct {
 	// for a person whose Auto-Play Timeout ran out.
 	Auto     bool
 	AutoPlay bool
+	// Reaction says the move answered a reaction of its seat.
+	Reaction bool
 	// Locked says the move rolled dice: nothing can be taken back across it.
 	Locked bool
 

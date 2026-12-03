@@ -1198,6 +1198,7 @@
 	"game.seed": "Seed {seed}",
 	"game.replay_title": "Start a new game with the same cards. A deal played again keeps no best score and earns no quick-win badge.",
 	"game.replay": "Play this deal again",
+	"game.show_again": "Show the moves since yours again",
 	"game.try_again": "Try again",
 	"game.rematch": "Rematch",
 	"game.new_game": "New game",
@@ -1450,6 +1451,8 @@
 	"board.stack": "stack of {n} (bottom to top): {pieces}",
 	"board.label": "{game} board",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "move {n} since yours, {seat}",
 
 	"cards.set_ancient": "Ancient Civilizations",
 	"cards.set_amphibians": "Amphibians",

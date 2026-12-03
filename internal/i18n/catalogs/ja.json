@@ -1198,6 +1198,7 @@
 	"game.seed": "シード {seed}",
 	"game.replay_title": "同じカードで新しい対局を始めます。もう一度遊んだディールはベストスコアを残さず、早上がりバッジも得られません。",
 	"game.replay": "このディールをもう一度",
+	"game.show_again": "あなたの手の後の指し手をもう一度見る",
 	"game.try_again": "もう一度",
 	"game.rematch": "再戦",
 	"game.new_game": "新しい対局",
@@ -1450,6 +1451,8 @@
 	"board.stack": "{n} 個の積み重ね（下から上）：{pieces}",
 	"board.label": "{game}の盤",
 	"board.at": "{at}：{what}",
+	"board.at_since": "{at}。{since}",
+	"board.since": "あなたの手の後の{n}手目、{seat}",
 
 	"cards.set_ancient": "古代文明",
 	"cards.set_amphibians": "両生類",

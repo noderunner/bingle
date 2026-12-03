@@ -1198,6 +1198,7 @@
 	"game.seed": "种子 {seed}",
 	"game.replay_title": "用同样的牌开始新的对局。重玩的发牌不记录最佳成绩，也不能获得快速获胜徽章。",
 	"game.replay": "再玩这副牌",
+	"game.show_again": "再次显示你上一步之后的走法",
 	"game.try_again": "再试一次",
 	"game.rematch": "再来一局",
 	"game.new_game": "新对局",
@@ -1450,6 +1451,8 @@
 	"board.stack": "{n} 个叠放（从下到上）：{pieces}",
 	"board.label": "{game}棋盘",
 	"board.at": "{at}：{what}",
+	"board.at_since": "{at}。{since}",
+	"board.since": "自你上一步起的第 {n} 步，{seat}",
 
 	"cards.set_ancient": "古代文明",
 	"cards.set_amphibians": "两栖动物",

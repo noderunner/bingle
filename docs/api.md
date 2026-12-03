@@ -540,7 +540,7 @@ not count as the player looking at the game (no effect on "your turn" mail). The
 subscribed before it sends `joined`, so a client that waits for `joined` misses no call message. The first message is
 `{"type":"joined","data":{role,seat,color,status,connected[],move_seq}}`, where `move_seq` is the selections played so far, read after subscribing: a client that loaded fewer missed a move event and should load the game again. Afterwards:
 
-* `{"type":"move","data":{seq, seat, color, notation, from, to, captured, captures?, action, piece, count, path, drops, aim, ply, ends_impulse?, impulse_seat, game_ended, winner_seat, drawn_seats?, all_lost?, end_reason, status, board_state, state, auto?, auto_play?, locked?, impulse_deadline?, server_time?}}`: one event per selection, `seq` counting selections; `ply` is its impulse, and `ends_impulse` marks the last selection of a move. `locked` (a draw or a card turned up, which Undo cannot take back) comes in a game for one seat only
+* `{"type":"move","data":{seq, seat, color, notation, from, to, captured, captures?, action, piece, count, path, drops, aim, ply, ends_impulse?, impulse_seat, game_ended, winner_seat, drawn_seats?, all_lost?, end_reason, status, board_state, state, auto?, auto_play?, reaction?, locked?, impulse_deadline?, server_time?}}`: one event per selection, `seq` counting selections; `ply` is its impulse, and `ends_impulse` marks the last selection of a move. `locked` (a draw or a card turned up, which Undo cannot take back) comes in a game for one seat only
 * `{"type":"state","data":{reason, removed?, status, impulse_seat, move_seq, ply, winner_seat, end_reason, seats[], board_state, state, …}}`
   — sent when something other than a move changed the game (`reason` is
   `join`, `leave`, `seat`, `faction`, `start`, `undo`, `resign`, `timeout`, `draw-offer`, `draw-declined`,
@@ -567,6 +567,15 @@ A move event may carry `auto: true`: the server declined a reaction for a person
 or `auto_play: true`: a tactical bot played it for a person whose Auto-Play
 Timeout ran out (see `/autoplay`). The move lists (`GET …/moves`) carry the same
 flags.
+
+A move, in the event and in the lists, carries `reaction: true` when it answered a reaction of
+its seat, the server's declined ones (`auto`) and those a player or a bot chose: the position
+before it waited for that seat's optional reaction. A client that tells a seat's turns from its
+answers (the web page marks the moves since a player's last turn) skips these. It is worked out
+from the position before the move, so a move listed later says what it said live; for a game whose
+rules the server no longer has it is `auto` alone, and it is never sent for a game with no reactions.
+A move of several selections has it when any of them does. It says nothing of the reaction (who
+opened it, which ability) beyond that the seat's own move answered one.
 
 A client that misses events can always re-read `GET /games/{code}` and
 `/state`. Joining over the socket as a `player` with an unknown name takes an

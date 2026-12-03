@@ -1198,6 +1198,7 @@
 	"game.seed": "Graine {seed}",
 	"game.replay_title": "Commencer une nouvelle partie avec les mêmes cartes. Une donne rejouée ne garde aucun meilleur score et ne rapporte pas le badge de victoire rapide.",
 	"game.replay": "Rejouer cette donne",
+	"game.show_again": "Montrer à nouveau les coups depuis le vôtre",
 	"game.try_again": "Réessayer",
 	"game.rematch": "Revanche",
 	"game.new_game": "Nouvelle partie",
@@ -1450,6 +1451,8 @@
 	"board.stack": "pile de {n} (de bas en haut) : {pieces}",
 	"board.label": "Plateau de {game}",
 	"board.at": "{at} : {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "coup {n} depuis le vôtre, {seat}",
 
 	"cards.set_ancient": "Civilisations antiques",
 	"cards.set_amphibians": "Amphibiens",

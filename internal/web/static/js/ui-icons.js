@@ -41,6 +41,8 @@ export const gamesIcon = (size) =>
 		s("circle", { cx: 17.6, cy: 13.4, r: 0.5 })
 	);
 
+export const replayIcon = (size) => icon("replay", size, s("path", { d: "M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4" }));
+
 export const joinIcon = (size) => icon("plus", size, s("path", { d: "M12 5v14M5 12h14" }));
 
 export const micIcon = (size) => icon("mic", size, s("rect", { x: 9, y: 3, width: 6, height: 11, rx: 3 }), s("path", { d: "M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" }));

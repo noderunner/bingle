@@ -324,6 +324,24 @@ func PendingReaction(game *catalog.CompiledGame, st *BoardState) *Reaction {
 	return r.PendingReaction(game, st)
 }
 
+// HasReactions reports whether the game's rules ask seats optional reactions at all.
+func HasReactions(game *catalog.CompiledGame) bool {
+	rs, ok := RulesetOf(game)
+	if !ok {
+		return false
+	}
+	_, ok = rs.(Reactor)
+	return ok
+}
+
+// AnswersReaction reports whether a move by seat made in st answers a reaction: st waits for
+// that seat's optional reaction. It is all a client may learn of the window, which the seat's
+// own move shows already.
+func AnswersReaction(game *catalog.CompiledGame, st *BoardState, seat int) bool {
+	r := PendingReaction(game, st)
+	return r != nil && r.Seat == seat
+}
+
 // ReactionAbilities lists the reaction abilities of seat's faction in st,
 // flagged with whether it holds them yet (none for a game without reactions).
 func ReactionAbilities(game *catalog.CompiledGame, st *BoardState, seat int) []ReactionAbility {

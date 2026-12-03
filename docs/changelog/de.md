@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.185.0 - 2026-12-03
+
+### Bingle Core 0.185.0
+- An einem Tisch ab drei Personen sind die Züge der anderen seit deinem letzten Zug auf dem Brett nummeriert, und eine Schaltfläche zeigt sie noch einmal
+
 ## 0.184.0 - 2026-12-03
 
 ### Bingle Core 0.184.0

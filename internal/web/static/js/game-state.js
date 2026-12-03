@@ -33,6 +33,7 @@ export function startState() {
 		takenState: null, // the position of the last of them
 		viewCache: new Map(),
 		hold: null, // {state, zones, ms, timer}: a finished trick still drawn where it was played
+		again: null, // {from, list, k, state, queue, timer}: the moves since the viewer's last turn, shown again over the live position
 		legal: [],
 		builder: new MoveBuilder([]),
 		moveQueue: null, // {units: Map("area|piece" -> count)}: the units of a Move, from any areas, on their way to one destination

@@ -51,6 +51,7 @@ type Manager struct {
 	brand     string           // what this instance calls itself; empty for the default
 	now       func() time.Time // clock; tests may replace it via SetClock
 	resultsMu sync.Mutex       // one writer of rated results at a time
+	reactions reactionMemory   // which stored rows answered a reaction, once worked out
 	// badgesMu: one check of the badges earned during play at a time, which
 	// badgesDue wakes (see RunBadges).
 	badgesMu  sync.Mutex
