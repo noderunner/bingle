@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.187.0 - 2026-12-03
+
+### Bingle Core 0.187.0
+- In einem Spiel mit mehreren Figurenarten mit Regeln zeigt ein Ruhen des Zeigers, der Tastaturfokus oder langes Drücken die Karte einer Figur, auch auf dem Brett und im Vorrat
+
 ## 0.186.0 - 2026-12-03
 
 ### Bingle Core 0.186.0

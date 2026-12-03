@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.187.0 - 2026-12-03
+
+### Bingle Core 0.187.0
+- En un juego con varios tipos de pieza con reglas, dejar el puntero sobre una pieza, enfocarla o mantenerla pulsada muestra su ficha, también en el tablero y en la reserva
+
 ## 0.186.0 - 2026-12-03
 
 ### Bingle Core 0.186.0
