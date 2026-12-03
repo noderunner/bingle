@@ -1198,6 +1198,7 @@
 	"game.seed": "Seed {seed}",
 	"game.replay_title": "Eine neue Partie mit denselben Karten starten. Eine noch einmal gespielte Verteilung speichert keine Bestleistung und bringt kein Schnellsieg-Abzeichen.",
 	"game.replay": "Diese Verteilung noch einmal spielen",
+	"game.show_again": "Die Züge seit deinem noch einmal zeigen",
 	"game.try_again": "Noch einmal versuchen",
 	"game.rematch": "Revanche",
 	"game.new_game": "Neue Partie",
@@ -1450,6 +1451,8 @@
 	"board.stack": "Stapel aus {n} (von unten nach oben): {pieces}",
 	"board.label": "Brett von {game}",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "Zug {n} seit deinem, {seat}",
 
 	"cards.set_ancient": "Antike Hochkulturen",
 	"cards.set_amphibians": "Amphibien",

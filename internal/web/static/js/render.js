@@ -271,10 +271,45 @@ function describeStack(info, stack) {
 }
 
 /**
+ * The moves since the viewer's last turn, on one square (docs/ui.md): one numbered disc each, at the
+ * square's top left, its edge in the paint of the seat that played it. `moves` is an entry of
+ * view.since, [{n, seat, label, color}]; after three, a mark says there are more, and the square's
+ * words (sinceText) have them all. A page module that draws its own board calls this for each entry.
+ */
+export function sinceBadges(x, y, size, moves, info) {
+	const r = size * 0.15;
+	const out = [];
+	moves.slice(0, 3).forEach((m, i) => {
+		const g = s("g", { class: "since-badge", "data-n": m.n, "data-seat": m.seat, transform: `translate(${x + r + 2 + i * (2 * r + 3)} ${y + r + 2})` });
+		g.append(s("circle", { class: `since-disc edge-${paintWord(m.color, info)}`, r }), s("text", { class: "since-text" }, String(m.n)));
+		out.push(g);
+	});
+	if (moves.length > 3) out.push(s("text", { class: "since-more", x: x + 2 + 3 * (2 * r + 3), y: y + r + 2 }, "…"));
+	return out;
+}
+
+/** What a screen reader and a tooltip hear of those moves: "move 2 since yours, Stag". */
+export function sinceText(moves) {
+	return new Intl.ListFormat(lang, { type: "conjunction" }).format(moves.map((m) => tr("board.since", { n: m.n, seat: m.label })));
+}
+
+function sinceBy(view) {
+	const by = new Map();
+	for (const e of view.since || []) by.set(e.position, e.moves);
+	return by;
+}
+
+/** A square's words with those of the moves since the viewer's last. */
+function withSince(words, moves) {
+	return moves ? tr("board.at_since", { at: words, since: sinceText(moves) }) : words;
+}
+
+/**
  * view: {
  *   cells:      {positionId: [{piece, color}, ...]}  (bottom first)
  *   flipped:    boolean
  *   lastMove:   [positionId, ...]    squares to tint as "last move"
+ *   since:      [{position, moves: [{n, seat, label, color}]}]   the moves since the viewer's last, numbered, on their squares
  *   hint:       [positionId, ...]    squares to ring (a bot's hint, a tutorial's highlight)
  *   arrows:     [[from, to], ...]    arrows to draw over the board (a tutorial)
  *   illegal:    boolean              the arrows and rings are what must not be done
@@ -538,6 +573,7 @@ function drawBoard(host, info, view, handlers = {}) {
 	}
 	const plain = showSquares && !!b.plain;
 	const marked = new Set((b.marked || []).flatMap((region) => (b.regions || {})[region] || []));
+	const since = sinceBy(view);
 
 	for (const p of b.positions) {
 		const pt = L.place(p);
@@ -551,9 +587,9 @@ function drawBoard(host, info, view, handlers = {}) {
 			"data-height": stack.length,
 			role: clickable ? "button" : null,
 			tabindex: clickable ? 0 : null,
-			"aria-label": tr("board.at", { at: p.id, what: describeStack(info, stack) }),
+			"aria-label": withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id)),
 		});
-		g.append(s("title", {}, tr("board.at", { at: p.id, what: describeStack(info, stack) })));
+		g.append(s("title", {}, withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
 
 		const half = CELL / 2;
 		if (showSquares) {
@@ -677,6 +713,8 @@ function drawBoard(host, info, view, handlers = {}) {
 				)
 			);
 		});
+
+		if (since.has(p.id)) g.append(...sinceBadges(pt.x - half, pt.y - half, CELL, since.get(p.id), info));
 
 		if (pathCounts.has(p.id)) {
 			const bx = pt.x - half * 0.55;
@@ -1036,6 +1074,7 @@ function renderHexBoard(host, info, view, handlers) {
 	const tints = view.tints || {};
 	const badges = view.badges || {};
 	const legend = view.legend || {};
+	const since = sinceBy(view);
 
 	for (const p of shown) {
 		const pt = place(p);
@@ -1049,9 +1088,9 @@ function renderHexBoard(host, info, view, handlers) {
 			"data-height": stack.length,
 			role: clickable ? "button" : null,
 			tabindex: clickable ? 0 : null,
-			"aria-label": tr("board.at", { at: p.id, what: describeStack(info, stack) }),
+			"aria-label": withSince(tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id)),
 		});
-		g.append(s("title", {}, free ? describeStack(info, stack) : tr("board.at", { at: p.id, what: describeStack(info, stack) })));
+		g.append(s("title", {}, withSince(free ? describeStack(info, stack) : tr("board.at", { at: p.id, what: describeStack(info, stack) }), since.get(p.id))));
 
 		const shade = ["light", "mid", "dark"][(((p.x - p.y / 2) % 3) + 3) % 3 | 0];
 		const tint = tints[p.id];
@@ -1142,6 +1181,7 @@ function renderHexBoard(host, info, view, handlers) {
 			}
 		}
 
+		if (since.has(p.id)) g.append(...sinceBadges(pt.x - HEX_R * 0.85, pt.y - HEX_R * 0.85, CELL, since.get(p.id), info));
 		g.append(s("polygon", { class: "cell-hit", points: hexPoints(pt.x, pt.y, HEX_R), fill: "transparent" }));
 		if (clickable && handlers.onCell) {
 			g.addEventListener("click", (ev) => handlers.onCell(p.id, ev));

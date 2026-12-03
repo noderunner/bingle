@@ -1198,6 +1198,7 @@
 	"game.seed": "Semente {seed}",
 	"game.replay_title": "Começar uma nova partida com as mesmas cartas. Uma distribuição jogada de novo não guarda melhor pontuação nem ganha a insígnia de vitória rápida.",
 	"game.replay": "Jogar esta distribuição de novo",
+	"game.show_again": "Mostrar de novo as jogadas desde a sua",
 	"game.try_again": "Tentar de novo",
 	"game.rematch": "Revanche",
 	"game.new_game": "Nova partida",
@@ -1450,6 +1451,8 @@
 	"board.stack": "pilha de {n} (de baixo para cima): {pieces}",
 	"board.label": "Tabuleiro de {game}",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "jogada {n} desde a sua, {seat}",
 
 	"cards.set_ancient": "Civilizações antigas",
 	"cards.set_amphibians": "Anfíbios",

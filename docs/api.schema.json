@@ -3926,6 +3926,10 @@
           "description": "Ply is the impulse the move is a selection of (ADR 0114).",
           "type": "integer"
         },
+        "reaction": {
+          "description": "Reaction: the move answered a reaction of its seat, one the game asked or one the server declined for them; a client that marks \"since your last turn\" skips it. A move of several selections has it when any of them does.",
+          "type": "boolean"
+        },
         "seat": {
           "type": "integer"
         },
@@ -4057,6 +4061,10 @@
         "ply": {
           "description": "Ply is the impulse this selection is part of (ADR 0114), and EndsImpulse says it ended it: the game's ply is then Ply, else Ply-1.",
           "type": "integer"
+        },
+        "reaction": {
+          "description": "Reaction: the move answered a reaction of its seat (not a turn of its own).",
+          "type": "boolean"
         },
         "seat": {
           "type": "integer"
@@ -5957,9 +5965,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.45.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.46.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.45.0",
+  "x-api-version": "1.46.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

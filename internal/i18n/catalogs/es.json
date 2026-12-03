@@ -1198,6 +1198,7 @@
 	"game.seed": "Semilla {seed}",
 	"game.replay_title": "Empieza una partida nueva con las mismas cartas. Un reparto repetido no guarda mejor puntuación ni gana la insignia de victoria rápida.",
 	"game.replay": "Jugar otra vez este reparto",
+	"game.show_again": "Mostrar de nuevo las jugadas desde la tuya",
 	"game.try_again": "Intentar de nuevo",
 	"game.rematch": "Revancha",
 	"game.new_game": "Nueva partida",
@@ -1450,6 +1451,8 @@
 	"board.stack": "pila de {n} (de abajo arriba): {pieces}",
 	"board.label": "Tablero de {game}",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "jugada {n} desde la tuya, {seat}",
 
 	"cards.set_ancient": "Civilizaciones antiguas",
 	"cards.set_amphibians": "Anfibios",

@@ -20,7 +20,7 @@ import { hoverCard, hideHoverCard } from "./tooltip.js";
 import { createOptionsWindow } from "./options.js";
 import { cameTogether, cardTable, choiceGrid, choiceIcon, hideCardZoom, redrawCenter } from "./cards.js";
 import { solitaireTable } from "./solitaire.js";
-import { rulesIcon } from "./ui-icons.js";
+import { rulesIcon, replayIcon } from "./ui-icons.js";
 import { statIcon as plainStatIcon } from "./stat-icons.js";
 import { themesFor, themeById } from "./themes.js";
 import { useCardSet } from "./card-sets.js";
@@ -125,6 +125,72 @@ function endHold() {
 	S.hold = null;
 	const center = drawn && document.querySelector("#card-table .ct-center");
 	if (center) S.ctPrev = redrawCenter(center, cardContext(rulesetView()));
+}
+
+// Show again (docs/ui.md): the position at the end of the viewer's last full turn, then the one
+// after each move the others played since, at the pace the player chose (*Normal* at *At once*)
+// and with no cap, since the player asked for it. It is drawn over the live position and changes
+// nothing of the game: S.moves, S.state and the clocks stay as they are, and nothing is offered
+// to play. A click or a key, a move shown, a load or the history ends it.
+async function startAgain() {
+	if (S.again) return endAgain();
+	const { from, list } = sinceMoves();
+	if (!list.length) return;
+	endHold();
+	const run = { from, list, k: 0, state: null, queue: null, timer: null, positions: new Map() };
+	S.again = run;
+	const read = (at) => {
+		if (!run.positions.has(at)) run.positions.set(at, api.state(code, at, S.me.name).then((r) => r.state));
+		return run.positions.get(at);
+	};
+	run.read = read;
+	try {
+		run.state = await read(from);
+	} catch (_) {
+		if (S.again === run) S.again = null;
+		return;
+	}
+	if (S.again !== run) return;
+	const gaps = () => PACES[S.settings.movePace] || PACES.normal;
+	run.queue = makeQueue({ clock: paceClock, show: (group, { current }) => showAgain(run, group[0], current), gaps, cap: () => Infinity });
+	if (window.bingleTest) window.bingleTest.again = run;
+	// The first frame is the start, shown at once; each move comes an impulse's gap after the one before.
+	run.queue.push({ ply: from, k: 0, at: from });
+	list.forEach((m, i) => run.queue.push({ ply: m.index + 1, k: i + 1, at: m.index + 1 }));
+}
+
+async function showAgain(run, item, current) {
+	try {
+		const state = await run.read(item.at);
+		if (!current() || S.again !== run) return;
+		run.state = state;
+		run.k = item.k;
+	} catch (_) {
+		return; // a position that cannot be read is skipped
+	}
+	const next = run.list[item.k];
+	if (next) run.read(next.index + 1).catch(() => {});
+	// The page is drawn anew: the button keeps the focus it had.
+	const focused = document.activeElement && document.activeElement.id === "show-again";
+	render();
+	if (focused) document.getElementById("show-again")?.focus();
+	// After the last frame the board goes back to the game, an impulse's gap later.
+	if (item.k === run.list.length) run.timer = paceClock.after(gapsOf()[0], () => endAgain());
+}
+
+function gapsOf() {
+	return PACES[S.settings.movePace] || PACES.normal;
+}
+
+/** `draw` is false for a caller that draws next anyway. */
+function endAgain(draw = true) {
+	const run = S.again;
+	if (!run) return false;
+	S.again = null;
+	if (run.queue) run.queue.clear();
+	if (run.timer !== null) paceClock.cancel(run.timer);
+	if (draw) render();
+	return true;
 }
 
 let ws = null;
@@ -286,6 +352,7 @@ function defaultFlipped() {
 }
 
 async function loadPosition() {
+	endAgain(false);
 	const [st, mv] = await Promise.all([api.state(code, null, S.me.name), api.moves(code)]);
 	S.state = st.state;
 	S.moves = mv;
@@ -631,7 +698,7 @@ function actingSeat() {
 		const sim = S.analysis.sim;
 		return sim && !sim.game_ended && sim.impulse_seat ? sim.impulse_seat : 0;
 	}
-	return isLive() && isMyImpulse() && !S.busy ? S.me.seat : 0;
+	return isLive() && isMyImpulse() && !S.busy && !S.again ? S.me.seat : 0;
 }
 
 function seatLabel(seat) {
@@ -705,6 +772,7 @@ function currentCells() {
 		const v = S.viewCache.get(S.viewSeq);
 		return v ? v.cells : {};
 	}
+	if (S.again && S.again.state) return S.again.state.cells || {};
 	if (S.preview) return S.preview.cells;
 	if (S.moveQueue && S.state) return withoutQueued(S.state.cells);
 	return S.state ? movedSoFar(S.state.cells) : {};
@@ -754,6 +822,7 @@ function currentState() {
 	const shown = tutorialShown();
 	if (shown) return shown;
 	if (inAnalysis() && S.analysis.sim) return S.analysis.sim.state;
+	if (S.again && S.again.state && isLive()) return S.again.state;
 	if (!isLive()) return S.viewCache.get(S.viewSeq) || { cells: {}, reserves: {}, ply: 0 };
 	return S.state || { cells: {}, reserves: {}, ply: 0 };
 }
@@ -763,10 +832,7 @@ function lastMoveRecord() {
 	return seq > 0 ? S.moves[seq - 1] || null : null;
 }
 
-function lastMoveSquares() {
-	if (inAnalysis()) return [];
-	const m = lastMoveRecord();
-	if (!m) return [];
+function squaresOf(m) {
 	// A move of several selections marks the squares of each of them.
 	const out = [];
 	for (const x of m.selections || [m]) {
@@ -776,6 +842,62 @@ function lastMoveSquares() {
 		if (x.aim) out.push(x.aim);
 	}
 	return [...new Set(out)];
+}
+
+function lastMoveSquares() {
+	if (inAnalysis()) return [];
+	const m = lastMoveRecord();
+	return m ? squaresOf(m) : [];
+}
+
+// What the others played since the viewer's last full turn (docs/ui.md). A turn of the
+// viewer's own is a move they chose that did not answer a reaction: a move made for them
+// (auto, auto_play) is not one, and neither is an answer to a reaction (`reaction`, which the
+// server works out from the position before the move).
+function ownFullTurn(m) {
+	return isMine(m.seat) && !m.auto && !m.auto_play && !m.reaction;
+}
+
+/** Whether this page marks moves since the viewer's own: a seated player at a table of three or more, in the live game. */
+function sinceOn() {
+	return !!S.info && !!S.game && S.me.seat !== 0 && S.mine.length === 1 && S.info.seats.length >= 3 && isLive() && !inAnalysis() && !S.tut;
+}
+
+/**
+ * The other seats' moves after the viewer's last full turn, numbered in the order played, and the
+ * move count that turn leaves the game at (`from`). None when the viewer has not been at the table.
+ */
+function sinceMoves() {
+	if (!sinceOn()) return { from: 0, list: [] };
+	let from = 0;
+	for (let i = S.moves.length - 1; i >= 0; i--) {
+		if (ownFullTurn(S.moves[i])) {
+			from = i + 1;
+			break;
+		}
+	}
+	const list = [];
+	for (let i = from; i < S.moves.length; i++) {
+		const m = S.moves[i];
+		if (!isMine(m.seat)) list.push({ n: list.length + 1, index: i, seat: m.seat, squares: squaresOf(m) });
+	}
+	return { from, list };
+}
+
+/** The squares to tint and the numbered entries to draw: the moves since the viewer's last, as many as show again has reached. */
+function sinceMarks() {
+	if (S.settings.lastMove === false) return null;
+	const { list } = sinceMoves();
+	const shown = S.again ? list.slice(0, S.again.k) : list;
+	if (!list.length) return null;
+	const at = new Map();
+	for (const m of shown) {
+		for (const pos of m.squares) {
+			if (!at.has(pos)) at.set(pos, []);
+			at.get(pos).push({ n: m.n, seat: m.seat, label: seatLabel(m.seat), color: colorOf(m.seat) });
+		}
+	}
+	return { squares: [...at.keys()], since: [...at].map(([position, moves]) => ({ position, moves })) };
 }
 
 function lastMoveAgeText() {
@@ -1723,6 +1845,7 @@ async function viewMove(seq) {
 	// The history lists every move: those waiting to be shown are shown first.
 	if (seq !== null) await catchUp();
 	endHold();
+	endAgain(false);
 	const total = S.moves.length;
 	if (seq === null || seq >= total) {
 		S.viewSeq = null;
@@ -1755,6 +1878,7 @@ async function viewMove(seq) {
 async function analyzeHere() {
 	await catchUp();
 	endHold();
+	endAgain(false);
 	return startAnalysis();
 }
 
@@ -1832,7 +1956,7 @@ function addSelection(sel) {
 	const last = S.moves[S.moves.length - 1];
 	if (last && last.ply === sel.ply) {
 		const sels = [...(last.selections || [last]), sel];
-		S.moves[S.moves.length - 1] = { ...sel, seq: last.seq, notation: sels.map((x) => x.notation).join("; "), selections: sels, created_at: last.created_at };
+		S.moves[S.moves.length - 1] = { ...sel, reaction: !!last.reaction || !!sel.reaction, seq: last.seq, notation: sels.map((x) => x.notation).join("; "), selections: sels, created_at: last.created_at };
 		return;
 	}
 	S.moves.push({ ...sel, seq: sel.ply });
@@ -1870,6 +1994,7 @@ async function receiveMove(d) {
 
 async function showMove(group, { last, current }) {
 	if (group[0].seq !== S.rows + 1) return; // a load has shown it already
+	endAgain(false);
 	for (const d of group) {
 		addSelection({
 			seat: d.seat,
@@ -1886,6 +2011,7 @@ async function showMove(group, { last, current }) {
 			notation: d.notation,
 			auto: !!d.auto,
 			auto_play: !!d.auto_play,
+			reaction: !!d.reaction,
 			locked: !!d.locked,
 			ply: d.ply,
 			created_at: new Date().toISOString(),
@@ -2029,14 +2155,20 @@ document.addEventListener("visibilitychange", () => {
 // selection on the next. They end a finished trick's hold too; a click on a card that can
 // be played also plays it, since the position is the game's.
 function showTheRest(ev) {
+	const again = !!S.again;
 	const holding = !pace.waiting();
-	if (holding && !trickHeld()) return;
+	if (!again && holding && !trickHeld()) return;
 	const card = ev.target && ev.target.closest && ev.target.closest("#card-table .pc-btn.playable");
 	if (ev.type === "keydown") {
 		const t = ev.target;
 		if (ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
 	} else if (!(ev.target && ev.target.closest && ev.target.closest("#board, .card-table"))) {
 		return;
+	}
+	if (again) {
+		ev.preventDefault();
+		ev.stopPropagation();
+		return endAgain();
 	}
 	if (holding && card) {
 		// Enter and Space come as a click too.
@@ -2215,8 +2347,16 @@ function impulseHeading() {
 	const glyph = seatGlyph(seat);
 	// A player's name is theirs, in every language.
 	const own = seatName(seat) ? "no" : null;
-	if (!glyph) return h("h3", { id: "impulse-title", class: "impulse-seat", translate: own }, keyOf(seat), impulseTitle());
-	return h("h3", { id: "impulse-title", class: "impulse-seat", style: `color: ${seatInk(seat)}`, translate: own }, glyph, impulseTitle());
+	const again = againButton();
+	if (!glyph) return h("h3", { id: "impulse-title", class: "impulse-seat", translate: own }, keyOf(seat), impulseTitle(), again);
+	return h("h3", { id: "impulse-title", class: "impulse-seat", style: `color: ${seatInk(seat)}`, translate: own }, glyph, impulseTitle(), again);
+}
+
+/** One icon, no words: shows the moves since the viewer's last once more. Only when there are some. */
+function againButton() {
+	if (!sinceMoves().list.length) return null;
+	const words = tr("game.show_again");
+	return h("button", { type: "button", id: "show-again", class: "ghost icon-only again-btn", "aria-label": words, title: words, "aria-pressed": String(!!S.again), translate: "no", onclick: startAgain }, replayIcon(16));
 }
 
 function cellWord() {
@@ -2880,6 +3020,7 @@ function drawBoard(host) {
 	const acting = actingSeat();
 	const interactive = acting !== 0;
 	const b = activeBuilder();
+	const marks = sinceMarks();
 	// On an area map its game draws, units are picked by clicking their tokens: areas
 	// are not targets until a choice is under way. Without the game's script there are
 	// no tokens, and areas are targets at once.
@@ -2893,7 +3034,8 @@ function drawBoard(host) {
 		{
 			cells: currentCells(),
 			flipped: S.flipped,
-			lastMove: S.preview || !S.settings.lastMove ? [] : lastMoveSquares(),
+			lastMove: S.preview || !S.settings.lastMove ? [] : marks ? marks.squares : lastMoveSquares(),
+			since: S.preview || !S.settings.lastMove || !marks ? null : marks.since,
 			hint: S.tut ? tutorialStep().highlight || [] : hintSquares(),
 			arrows: S.tut && (tutorialStep().arrow || []).length === 2 ? [tutorialStep().arrow] : null,
 			illegal: !!S.tut && !!tutorialStep().illegal,
@@ -2916,7 +3058,8 @@ function drawBoard(host) {
 			enhanced: enhancedUnits(),
 			inspect: S.unitInfo,
 			navigable: true,
-			animate: S.settings.animate && S.info.board.style !== "areas",
+			// The first frame of show again is where the game was: pieces do not slide back to it.
+			animate: S.settings.animate && S.info.board.style !== "areas" && !(S.again && S.again.k === 0),
 			// When most of the board is clickable (placing anywhere on an
 			// open board) marking every square is noise: rely on hover.
 			quietTargets: !S.settings.hints || targets.size > S.info.board.positions.length * 0.4,

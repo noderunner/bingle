@@ -927,6 +927,25 @@ between the socket and what is drawn). **Move Pace** (`#opt-move-pace`, `bingle.
   the same impulse goes on. A player's own last card holds it too, while their move is pending. A
   click or a key, as above, ends it early; a click on a card that can be played also plays it.
   Nothing is held at *At once*, nor where nothing waits or nothing is queued (above).
+- **The moves since the player's last turn:** for a seated player at a table of three or more seats,
+  in the live game, the board marks every other seat's move after the player's last full turn (a
+  move they chose that answered no reaction: a move made for them, `auto` or `auto_play`, or one
+  the server says answered a reaction, `reaction`, does not count), in the order played, as *Highlight last
+  move* does for the last one: the squares are tinted and each carries a numbered disc whose edge is
+  the seat's paint (`.since-badge[data-n][data-seat]`, from `sinceBadges` in `render.js`), and its
+  `aria-label` and tooltip say "move N since yours, <seat label>". A move with no square (a pass, a
+  card) takes its number and shows nowhere. With none, the last move is marked as before; spectators,
+  tables of two, the history and analysis are as before; the setting turns the marks off. A page
+  module that draws its own board gets `view.since` (`[{position, moves: [{n, seat, label, color}]}]`)
+  next to `view.lastMove`, which keeps its meaning, and calls `sinceBadges` itself.
+- **Show again** (`#show-again`, an icon with an `aria-label`, in the impulse card's heading when
+  there are such moves): draws the position at the end of the player's last turn, then the one after
+  each of those moves (`GET …/state?at_ply=`, own view, one read ahead), through a queue of its own at
+  the pace the player chose (*Normal* at *At once*) and without the catch-up cap. It is drawn over the
+  live position: `S.moves`, `S.state` and the clocks are untouched, nothing is offered to play and
+  nothing is sent. The badges appear with their moves; the first frame has no piece animation. It
+  ends an impulse's gap after the last frame, or at a click or a key, a move shown, a load, the
+  history or *Analyze*. A card table with no squares redraws its cards.
 - A test sets `window.bingleTest = {handClock: true}` before the page runs to move the queue's
   clock itself (`window.bingleTest.clock.advance(ms)`); every test browser starts at *At once*
   (`paceOffScript`).

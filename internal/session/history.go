@@ -39,6 +39,9 @@ type MoveRecord struct {
 	// Auto-Play Timeout ran out.
 	Auto     bool
 	AutoPlay bool
+	// Reaction: the move answered a reaction of its seat, worked out from the position
+	// before it; the declined ones are, and are all that is known of a retired game.
+	Reaction bool
 	// Locked: the move rolled dice (or drew a hidden token) — it, and
 	// everything before it, can no longer be taken back. Set in a game for
 	// one seat only, the one that takes moves back.
@@ -77,6 +80,10 @@ func (m *Manager) ListMoves(ctx context.Context, roomCode string, sinceSeq int) 
 		alone = state.AnySelectionMayEnd(compiled)
 	}
 	records := make([]MoveRecord, 0, len(moves))
+	compiled, _ := m.compiledFor(game)
+	asks := compiled != nil && state.HasReactions(compiled)
+	before := ""
+	beforeKnown := false // `before` is the position before the row
 	for _, mv := range moves {
 		rec := MoveRecord{
 			Seq:       mv.Seq,
@@ -92,7 +99,24 @@ func (m *Manager) ListMoves(ctx context.Context, roomCode string, sinceSeq int) 
 			AutoPlay:  mv.AutoPlay,
 			Locked:    mv.Locked && alone,
 			Ply:       mv.Ply,
+			Reaction:  mv.Auto,
 		}
+		if asks && !mv.Auto {
+			// Worked out from the position before the row, once for each row there is.
+			if answered, known := m.reactions.get(mv.ID); known {
+				rec.Reaction = answered
+			} else {
+				if !beforeKnown {
+					before = m.positionBefore(ctx, compiled, game, mv)
+				}
+				bs := state.NewBoardState()
+				if before != "" && bs.UnmarshalJSON([]byte(before)) == nil {
+					rec.Reaction = state.AnswersReaction(compiled, bs, mv.Seat)
+					m.reactions.set(mv.ID, rec.Reaction)
+				}
+			}
+		}
+		before, beforeKnown = mv.ResultingState, true
 		if mv.MoveJSON != "" {
 			var sm state.Selection
 			if err := json.Unmarshal([]byte(mv.MoveJSON), &sm); err == nil {
@@ -357,4 +381,15 @@ func CheckSimulatedMoves(n int) error {
 		return ErrTooManyMoves
 	}
 	return nil
+}
+
+// positionBefore is the position a stored row was played from: the one stored on the row before it,
+// or the game's start. "" when it cannot be read.
+func (m *Manager) positionBefore(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, mv store.Move) string {
+	if mv.Seq > 1 {
+		before, _ := m.store.GetStateAtSeq(ctx, game.ID, mv.Seq-1)
+		return before
+	}
+	before, _ := startDoc(compiled, game)
+	return before
 }

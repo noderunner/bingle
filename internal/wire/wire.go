@@ -46,6 +46,10 @@ type Move struct {
 	// hidden token, so nothing can be taken back across it.
 	Auto     bool `json:"auto,omitempty"`
 	AutoPlay bool `json:"auto_play,omitempty"`
+	// Reaction: the move answered a reaction of its seat, one the game asked or one the server
+	// declined for them; a client that marks "since your last turn" skips it. A move of several
+	// selections has it when any of them does.
+	Reaction bool `json:"reaction,omitempty"`
 	Locked   bool `json:"locked,omitempty"`
 	// Ply is the impulse the move is a selection of (ADR 0114).
 	Ply int `json:"ply,omitempty"`
@@ -70,6 +74,7 @@ func MovesByImpulse(recs []session.MoveRecord, sincePly int) []Move {
 			prev := out[n-1]
 			mv.Notation = prev.Notation + "; " + sel.Notation
 			mv.Captures = append(slices.Clone(prev.Captures), sel.Captures...)
+			mv.Reaction = prev.Reaction || sel.Reaction
 			mv.Selections = append(prev.Selections, sel)
 			out[n-1] = mv
 			continue
@@ -90,7 +95,7 @@ func MoveFromOutcome(o session.MoveOutcome) Move {
 	return Move{
 		Seq: o.Ply, Seat: o.Seat, Color: o.Color, From: o.From, To: o.To, Captured: o.Captured, Captures: o.Captures,
 		Action: o.Action, Piece: o.Piece, Count: o.Count, Path: o.Path, Drops: o.Drops, Aim: o.Aim, Notation: o.Notation,
-		Auto: o.Auto, AutoPlay: o.AutoPlay, Locked: o.Locked, Ply: o.Ply,
+		Auto: o.Auto, AutoPlay: o.AutoPlay, Reaction: o.Reaction, Locked: o.Locked, Ply: o.Ply,
 	}
 }
 
@@ -111,7 +116,7 @@ func MoveFromRecord(rec session.MoveRecord) Move {
 	return Move{
 		Seq: rec.Seq, Seat: rec.Seat, Color: rec.Color, From: rec.From, To: rec.To, Captured: rec.Captured, Captures: rec.Captures,
 		Action: rec.Action, Piece: rec.Piece, Count: rec.Count, Path: rec.Path, Drops: rec.Drops, Aim: rec.Aim, Notation: rec.Notation,
-		CreatedAt: rec.CreatedAt, Auto: rec.Auto, AutoPlay: rec.AutoPlay, Locked: rec.Locked, Ply: rec.Ply,
+		CreatedAt: rec.CreatedAt, Auto: rec.Auto, AutoPlay: rec.AutoPlay, Reaction: rec.Reaction, Locked: rec.Locked, Ply: rec.Ply,
 	}
 }
 

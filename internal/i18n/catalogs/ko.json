@@ -1198,6 +1198,7 @@
 	"game.seed": "시드 {seed}",
 	"game.replay_title": "같은 카드로 새 게임을 시작합니다. 다시 한 딜은 최고 기록을 남기지 않고 빠른 승리 배지도 얻지 못합니다.",
 	"game.replay": "이 딜 다시 하기",
+	"game.show_again": "내 수 이후의 수를 다시 보기",
 	"game.try_again": "다시 하기",
 	"game.rematch": "재대결",
 	"game.new_game": "새 게임",
@@ -1450,6 +1451,8 @@
 	"board.stack": "{n}개 쌓임 (아래에서 위로): {pieces}",
 	"board.label": "{game} 보드",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "내 수 이후 {n}번째 수, {seat}",
 
 	"cards.set_ancient": "고대 문명",
 	"cards.set_amphibians": "양서류",

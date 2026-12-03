@@ -517,6 +517,24 @@ dialog ul { padding-inline-start: 1.2rem; }
 .grid-point { fill: var(--board-line); pointer-events: none; }
 .cell.clickable:hover .grid-point { fill: var(--target); r: 9; }
 .last-move { fill: var(--last-move); pointer-events: none; }
+/* The moves since the viewer's last (js/render.js sinceBadges): a numbered disc whose edge is the seat's paint. */
+.since-badge, .since-more { pointer-events: none; }
+.since-disc { fill: rgba(0, 0, 0, 0.78); stroke: #fff; stroke-width: 3.5; }
+.since-disc.edge-white { stroke: var(--piece-white-fill); }
+.since-disc.edge-black { stroke: var(--piece-black-fill); }
+.since-disc.edge-red { stroke: var(--piece-red-fill); }
+.since-disc.edge-yellow { stroke: var(--piece-yellow-fill); }
+.since-disc.edge-orange { stroke: var(--piece-orange-fill); }
+.since-disc.edge-green { stroke: var(--piece-green-fill); }
+.since-disc.edge-blue { stroke: var(--piece-blue-fill); }
+.since-disc.edge-purple { stroke: var(--piece-purple-fill); }
+.since-disc.edge-teal { stroke: var(--piece-teal-fill); }
+.since-disc.edge-sand { stroke: var(--piece-sand-fill); }
+.since-disc.edge-brown { stroke: var(--piece-brown-fill); }
+.since-disc.edge-grey { stroke: var(--piece-grey-fill); }
+.since-text { fill: #fff; font: 800 15px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.since-more { fill: var(--text); font: 800 18px system-ui, sans-serif; dominant-baseline: central; }
+.again-btn { margin-inline-start: auto; }
 .hint-ring { fill: none; stroke: var(--focus); stroke-width: 4; stroke-dasharray: 8 5; pointer-events: none; }
 .selected-ring { fill: var(--selected); pointer-events: none; }
 .target-dot { fill: var(--target); pointer-events: none; }

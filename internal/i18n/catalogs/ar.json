@@ -1198,6 +1198,7 @@
 	"game.seed": "البذرة {seed}",
 	"game.replay_title": "ابدأ مباراة جديدة بالأوراق نفسها. التوزيع المُعاد لا يحفظ أفضل نتيجة ولا يمنح شارة الفوز السريع.",
 	"game.replay": "العب هذا التوزيع مجددًا",
+	"game.show_again": "عرض الحركات منذ حركتك مرة أخرى",
 	"game.try_again": "حاول مجددًا",
 	"game.rematch": "مباراة ثأرية",
 	"game.new_game": "مباراة جديدة",
@@ -1450,6 +1451,8 @@
 	"board.stack": "كومة من {n} (من الأسفل إلى الأعلى): {pieces}",
 	"board.label": "لوحة {game}",
 	"board.at": "{at}: {what}",
+	"board.at_since": "{at}. {since}",
+	"board.since": "الحركة {n} بعد حركتك، {seat}",
 
 	"cards.set_ancient": "حضارات قديمة",
 	"cards.set_amphibians": "برمائيات",
