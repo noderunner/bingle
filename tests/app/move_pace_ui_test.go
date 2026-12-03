@@ -110,6 +110,14 @@ func TestWebMovePace_TheQueue(t *testing.T) {
 		pace = "off";
 		push(50, 50); push(51, 51); await q.settled(); r.off = shown.join(" ");
 
+		// A selection that finished a trick has an impulse's gap after it.
+		shown.length = 0;
+		await at(5000);
+		pace = "normal";
+		q.push({ seq: 55, ply: 55, holds: true }); push(56, 55);
+		r.held799 = await at(799);
+		r.held800 = await at(1);
+
 		// A selection inside an impulse joined to its end is shown with it.
 		shown.length = 0;
 		await at(5000);
@@ -134,6 +142,8 @@ func TestWebMovePace_TheQueue(t *testing.T) {
 		"flush":   "30. 31 32.",
 		"clear":   "40.|0",
 		"off":     "50. 51.",
+		"held799": "55.",
+		"held800": "55. 56.",
 		"joined":  "60. 61+62.",
 	}
 	for k, v := range want {

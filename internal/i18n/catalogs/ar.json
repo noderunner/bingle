@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: ظهر ورقة، وثمانية أنواع، وأربعة جوكرات",
 	"cards.face_down": "ورقة مقلوبة",
+	"cards.took_trick": "{seat} أخذ اللمّة",
 	"cards.terms_board": "لوحة الشروط",
 	"cards.crossed_by": "{box}: شطبها {seat}",
 	"cards.crossed": "{box}: مشطوبة",

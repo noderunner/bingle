@@ -18,7 +18,7 @@ import { LAYOUTS, isMobileLayout, isLandscape, layoutChoice, setLayoutChoice, mo
 import { lobbyCard, seatCodeInput } from "./lobby.js";
 import { hoverCard, hideHoverCard } from "./tooltip.js";
 import { createOptionsWindow } from "./options.js";
-import { cardTable, choiceGrid, choiceIcon, hideCardZoom } from "./cards.js";
+import { cameTogether, cardTable, choiceGrid, choiceIcon, hideCardZoom, redrawCenter } from "./cards.js";
 import { solitaireTable } from "./solitaire.js";
 import { rulesIcon } from "./ui-icons.js";
 import { statIcon as plainStatIcon } from "./stat-icons.js";
@@ -100,6 +100,31 @@ function ownView() {
 /** Resolves once every move still waiting is shown. */
 function catchUp() {
 	return pace.flush();
+}
+
+// A finished trick stays where it was played (ADR 0182) until the next move is shown, or
+// for the gap between two impulses when nothing waits. What a load shows holds nothing:
+// the hold is of one position.
+function holdTrick(before, last) {
+	endHold();
+	const gaps = paceGaps();
+	const zones = gaps ? cameTogether(viewOf(before), viewOf(S.state)) : [];
+	if (zones.length) S.hold = { state: S.state, zones, ms: last ? gaps[0] : null, timer: null };
+}
+
+function trickHeld() {
+	return S.hold && S.hold.state === S.state && isLive() && !inAnalysis() ? S.hold : null;
+}
+
+/** The player's hand stays as it is: they may be choosing a card. */
+function endHold() {
+	const hold = S.hold;
+	if (!hold) return;
+	const drawn = trickHeld();
+	if (hold.timer !== null) paceClock.cancel(hold.timer);
+	S.hold = null;
+	const center = drawn && document.querySelector("#card-table .ct-center");
+	if (center) S.ctPrev = redrawCenter(center, cardContext(rulesetView()));
 }
 
 let ws = null;
@@ -280,11 +305,13 @@ async function loadPosition() {
 	// is shown now if it follows on; anything else is dropped (an undo's).
 	S.taken = S.rows;
 	S.takenPly = S.game.ply;
+	S.takenState = S.state;
 	const after = pace.drop((item) => item.seq > S.rows);
 	if (after.length && after[0].seq === S.rows + 1) {
 		const l = after[after.length - 1];
 		S.taken = l.seq;
 		S.takenPly = l.ends_impulse ? l.ply : l.ply - 1;
+		S.takenState = l.state;
 		pace.flush();
 	} else {
 		pace.clear();
@@ -445,7 +472,9 @@ async function playSelections(notations) {
 			const ply = S.game.ply;
 			const view = await api.selections(code, pendingNotation(groups), ply);
 			if (!view.complete) {
+				const before = S.state;
 				holdPending(groups, ply, view);
+				holdTrick(before, true);
 				return;
 			}
 			await api.move(code, S.me.name, pendingNotation(groups), ply);
@@ -781,9 +810,12 @@ function playingAlone() {
 	return !!S.info && S.info.seats.length === 1;
 }
 
-function rulesetView() {
-	const st = currentState();
+function viewOf(st) {
 	return (st && st.ext && st.ext.view) || null;
+}
+
+function rulesetView() {
+	return viewOf(currentState());
 }
 
 function seatView(seat) {
@@ -1690,6 +1722,7 @@ function toggleAutoplay() {
 async function viewMove(seq) {
 	// The history lists every move: those waiting to be shown are shown first.
 	if (seq !== null) await catchUp();
+	endHold();
 	const total = S.moves.length;
 	if (seq === null || seq >= total) {
 		S.viewSeq = null;
@@ -1721,6 +1754,7 @@ async function viewMove(seq) {
 /** Analysis starts from the position the game is at: what waits is shown first. */
 async function analyzeHere() {
 	await catchUp();
+	endHold();
 	return startAnalysis();
 }
 
@@ -1826,7 +1860,8 @@ async function receiveMove(d) {
 	// The broadcast position is the public one: a player's own secrets come from their
 	// own view of the position after the move, read as it arrives. A selection inside an
 	// impulse is read live when shown (`at_ply` counts impulses).
-	const item = { ...d };
+	const item = { ...d, holds: cameTogether(viewOf(S.takenState), viewOf(d.state)).length > 0 };
+	S.takenState = d.state;
 	if (ownView() && d.ends_impulse) item.own = api.state(code, d.ply, S.me.name).catch(() => null);
 	// The player's own move is shown at once, with whatever waits ahead of it.
 	const own = isMine(d.seat) && !d.auto && !d.auto_play;
@@ -1857,6 +1892,7 @@ async function showMove(group, { last, current }) {
 		});
 	}
 	const d = group[group.length - 1];
+	const before = S.state;
 	S.state = d.state;
 	// In a game against oneself the seat that acts changes with the turn.
 	S.game.impulse_seat = d.impulse_seat;
@@ -1883,6 +1919,7 @@ async function showMove(group, { last, current }) {
 	S.game.end_detail = d.end_detail;
 	if (S.game.real_time && S.game.real_time.first_move) await refreshGame(); // the other player's deadline starts
 	S.viewCache.clear();
+	holdTrick(before, last);
 	// What the server waits for now is asked once the last move waiting is shown; until
 	// then nothing is offered on a position that is not the game's.
 	if (last) {
@@ -1982,23 +2019,34 @@ document.addEventListener("visibilitychange", updateTitle);
 
 // A hidden page shows what waits (the browser slows its timers): the turn's notice is not held up.
 document.addEventListener("visibilitychange", () => {
-	if (document.hidden) catchUp();
+	if (!document.hidden) return;
+	catchUp();
+	endHold();
 });
 
 // While moves wait, a click on the board or the cards, or a key outside a text field,
 // only shows them all: a square chosen on a position about to change could mean another
-// selection on the next.
+// selection on the next. They end a finished trick's hold too; a click on a card that can
+// be played also plays it, since the position is the game's.
 function showTheRest(ev) {
-	if (!pace.waiting()) return;
+	const holding = !pace.waiting();
+	if (holding && !trickHeld()) return;
+	const card = ev.target && ev.target.closest && ev.target.closest("#card-table .pc-btn.playable");
 	if (ev.type === "keydown") {
 		const t = ev.target;
 		if (ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
 	} else if (!(ev.target && ev.target.closest && ev.target.closest("#board, .card-table"))) {
 		return;
 	}
+	if (holding && card) {
+		// Enter and Space come as a click too.
+		if (ev.type === "click") return endHold();
+		if (ev.key === "Enter" || ev.key === " ") return;
+	}
 	ev.preventDefault();
 	ev.stopPropagation();
-	catchUp();
+	if (holding) endHold();
+	else catchUp();
 }
 document.addEventListener("click", showTheRest, true);
 document.addEventListener("keydown", showTheRest, true);
@@ -3444,6 +3492,12 @@ function cardPanels() {
 }
 
 function drawCardTable(ctx) {
+	const hold = trickHeld();
+	if (hold && hold.ms !== null && hold.timer === null) {
+		hold.timer = paceClock.after(hold.ms, () => {
+			if (S.hold === hold) endHold();
+		});
+	}
 	return ctx.view.solitaire ? solitaireTable(ctx) : cardTable(ctx);
 }
 
@@ -3479,6 +3533,7 @@ function cardContext(v) {
 		redraw: () => render(),
 		playsList: () => (actingSeat() ? activeBuilder().moves.map((m) => m.notation) : []),
 		prev: S.ctPrev,
+		held: trickHeld() ? S.hold.zones : null,
 		seatIconByLabel: seatPictureByLabel,
 	};
 }
@@ -4233,7 +4288,9 @@ function refreshOptions() {
 		paceSel.addEventListener("change", () => {
 			S.settings.movePace = paceSel.value;
 			store.set("bingle.movePace", paceSel.value);
-			if (!paceGaps()) catchUp();
+			if (paceGaps()) return;
+			catchUp();
+			endHold();
 		});
 		el.append(h("label", { class: "field" }, h("span", { class: "small" }, tr("options.move_pace")), paceSel));
 		if (hasHexStyles(S.info)) {

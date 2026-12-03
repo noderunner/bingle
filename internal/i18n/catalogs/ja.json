@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}：{place}",
 	"cards.preview": "{set}：カードの裏面、8 つのスートと 4 枚のジョーカー",
 	"cards.face_down": "裏向きのカード",
+	"cards.took_trick": "{seat}がトリックを取りました",
 	"cards.terms_board": "条件の表",
 	"cards.crossed_by": "{box}：{seat}が消しました",
 	"cards.crossed": "{box}：消されています",

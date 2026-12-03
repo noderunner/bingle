@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: die Rückseite einer Karte, acht Farben und vier Joker",
 	"cards.face_down": "Eine verdeckte Karte",
+	"cards.took_trick": "{seat} hat den Stich gemacht",
 	"cards.terms_board": "Die Tafel der Bedingungen",
 	"cards.crossed_by": "{box}: durchgestrichen von {seat}",
 	"cards.crossed": "{box}: durchgestrichen",

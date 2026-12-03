@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit} : {place}",
 	"cards.preview": "{set} : le dos d’une carte, huit couleurs et quatre jokers",
 	"cards.face_down": "Une carte face cachée",
+	"cards.took_trick": "{seat} a remporté le pli",
 	"cards.terms_board": "Le tableau des conditions",
 	"cards.crossed_by": "{box} : barrée par {seat}",
 	"cards.crossed": "{box} : barrée",

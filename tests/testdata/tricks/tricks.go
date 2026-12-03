@@ -663,7 +663,7 @@ func (e *eng) buildView(viewer int) *View {
 		}
 	}
 	if len(d.LastTrick) > 0 {
-		z := cards.ZoneView{ID: "last", Count: len(d.LastTrick)}
+		z := cards.ZoneView{ID: "last", Count: len(d.LastTrick), From: "trick", TakenBy: d.LastWinner}
 		for _, p := range d.LastTrick {
 			z.Cards = append(z.Cards, cards.Card{ID: p.Card, Up: true})
 			z.Captions = append(z.Captions, e.label(p.Seat))

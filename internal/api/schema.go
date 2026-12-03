@@ -9,6 +9,7 @@ import (
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/clientbuilds"
+	"github.com/noderunner/bingle/internal/engine/cards"
 	"github.com/noderunner/bingle/internal/engine/dsl/schemagen"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/session"
@@ -313,6 +314,8 @@ func Schema(root string) ([]byte, error) {
 	// A game's state is its own (the state is left open), but a seat's
 	// details in its view are the platform's, which a client reads (ADR 0172).
 	ref(reflect.TypeFor[state.SeatDetail]())
+	// So are the zones of a card table (ADR 0182).
+	ref(reflect.TypeFor[cards.ZoneView]())
 	defs, err := m.Defs()
 	if err != nil {
 		return nil, err

@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: the back of a card, eight suits and four jokers",
 	"cards.face_down": "A face-down card",
+	"cards.took_trick": "{seat} took the trick",
 	"cards.terms_board": "The board of terms",
 	"cards.crossed_by": "{box}: crossed off by {seat}",
 	"cards.crossed": "{box}: crossed off",

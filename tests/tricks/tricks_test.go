@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/noderunner/bingle/internal/engine/cards"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/tests/testdata/tricks"
@@ -127,4 +128,65 @@ func TestTricks_TheDeckCanWearASet(t *testing.T) {
 	if !games(t)[tricks.ID].Cards.Standard() {
 		t.Error("the deck cannot wear a set of cards")
 	}
+}
+
+// The last finished trick says which zone it was played in and who took it (ADR 0182).
+func TestTricks_AFinishedTrickSaysWhereItWasPlayedAndWhoTookIt(t *testing.T) {
+	g := games(t)[tricks.ID]
+	rs := g.Rules.(state.Ruleset)
+	st, err := rs.Start(g, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finished := 0
+	for seat := rs.ImpulseSeat(g, st); seat != 0; seat = rs.ImpulseSeat(g, st) {
+		before := rs.(state.HiddenInfo).Redact(g, st, 0)
+		res, err := rs.Apply(g, st, seat, rs.Legal(g, st, seat)[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		st = res.NewState
+		last, n := lastZone(t, rs.(state.HiddenInfo).Redact(g, st, 0))
+		_, had := lastZone(t, before)
+		if n == had {
+			continue
+		}
+		finished++
+		// Whoever took the trick leads the next.
+		next := rs.ImpulseSeat(g, st)
+		if last.From != "trick" || last.Count != 4 || next != 0 && last.TakenBy != next {
+			t.Errorf("trick %d: %+v, and seat %d leads", finished, last, next)
+		}
+	}
+	if finished != 8 {
+		t.Errorf("%d tricks finished, want 8", finished)
+	}
+}
+
+// lastZone is the view's zone of the last finished trick, and how many are taken.
+func lastZone(t *testing.T, st *state.BoardState) (cards.ZoneView, int) {
+	t.Helper()
+	raw, err := json.Marshal(st.Ext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ext struct {
+		Tricks []int `json:"tricks"`
+		View   struct {
+			Table []cards.ZoneView `json:"table"`
+		} `json:"view"`
+	}
+	if err := json.Unmarshal(raw, &ext); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, k := range ext.Tricks {
+		n += k
+	}
+	for _, z := range ext.View.Table {
+		if z.ID == "last" {
+			return z, n
+		}
+	}
+	return cards.ZoneView{}, n
 }

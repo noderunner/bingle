@@ -30,7 +30,9 @@ export function startState() {
 		rows: 0, // the selections in S.moves, which move events count
 		taken: 0, // the move events taken, shown or waiting to be (game-pace.js)
 		takenPly: 0, // the ply the last of them leaves the game at
+		takenState: null, // the position of the last of them
 		viewCache: new Map(),
+		hold: null, // {state, zones, ms, timer}: a finished trick still drawn where it was played
 		legal: [],
 		builder: new MoveBuilder([]),
 		moveQueue: null, // {units: Map("area|piece" -> count)}: the units of a Move, from any areas, on their way to one destination

@@ -307,7 +307,8 @@ func (t *Table) Redact(cc *catalog.CompiledCards, viewer int) *Table {
 	return out
 }
 
-// ZoneView is one zone as a client draws it.
+// ZoneView is one zone as a client draws it: an entry of a position's
+// ext.view.table, in a game with cards.
 type ZoneView struct {
 	ID    string `json:"id"`
 	Owner int    `json:"owner,omitempty"`
@@ -318,6 +319,14 @@ type ZoneView struct {
 	Cards []Card `json:"cards,omitempty"`
 	// Captions label the cards (who played each one), when the game sets them.
 	Captions []string `json:"captions,omitempty"`
+	// From is the id of the zone these cards were last in, together: the
+	// finished trick's is the trick's. When the cards of such a zone are not
+	// the ones it had in the position shown before, a client may show them in
+	// From's place for a moment (ADR 0182).
+	From string `json:"from,omitempty"`
+	// TakenBy is the seat that took the cards (0: none). The card it won them
+	// with is the one captioned with that seat's label.
+	TakenBy int `json:"taken_by,omitempty"`
 }
 
 // View describes the table for viewer: one entry per zone that exists, in a

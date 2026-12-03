@@ -502,7 +502,10 @@ it knows (see [dsl.md](dsl.md), *Go rulesets*). Beside a seat it may carry `coun
 (`SeatDetail` in [api.schema.json](api.schema.json), [ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)):
 `{id, label, kind, …}`, the value under the member named after the kind. The one kind so far is
 `seat` (`{"id": "target", "label": "Target", "kind": "seat", "seat": 2}`), shown by that seat's
-label. A client leaves out a detail of a kind it does not know. `GET /api/game-defs/{id}` adds `engine`, `display`
+label. A client leaves out a detail of a kind it does not know. In a game with cards the view's
+`table` lists the zones (`ZoneView`); one with `from` holds cards that were last together in that
+zone, and `taken_by` is the seat that took them: a finished trick
+([ADR 0182](decisions/0182-a-finished-trick-says-where-it-was-played.md)). `GET /api/game-defs/{id}` adds `engine`, `display`
 (tint/badge legend), `count_labels` and `params`; a board's positions carry the `name`
 and `tags` of those that have them (the areas of a map), and nothing about how they are
 drawn: an area's outline is the client's (the web page's `web.yaml`); `guide` lists the

@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}：{place}",
 	"cards.preview": "{set}：一张牌的背面、八种花色和四张王牌",
 	"cards.face_down": "一张背面朝上的牌",
+	"cards.took_trick": "{seat} 赢得此墩",
 	"cards.terms_board": "条件表",
 	"cards.crossed_by": "{box}：被{seat}划掉",
 	"cards.crossed": "{box}：已划掉",

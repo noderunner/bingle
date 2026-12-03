@@ -769,6 +769,11 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
   names another seat, which every client shows by that seat's label. A client
   leaves out a kind it does not know, so a new kind is a change to no game but
   the one that sends it;
+* in a game with cards, the view's `table` lists the zones (`cards.ZoneView`). A
+  trick-taking game sends the last finished trick as a zone with the cards and
+  their `captions` (the labels of the seats that played them), `from` (the zone
+  the trick was played in) and `taken_by` (the seat that took it), so that a
+  client can show it where it was played (ADR 0182);
 * reports what a selection did in `MoveResult.Facts`, `{Name, Seat}` where
   the seat is the one the fact is about (0 for the game), naming only the
   game's `facts`: a test plays every game to check it, and the server drops

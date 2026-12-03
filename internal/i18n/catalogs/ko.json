@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: 카드 뒷면, 무늬 여덟 개와 조커 네 장",
 	"cards.face_down": "뒤집힌 카드",
+	"cards.took_trick": "{seat} 트릭 획득",
 	"cards.terms_board": "조건 표",
 	"cards.crossed_by": "{box}: {seat}이(가) 지움",
 	"cards.crossed": "{box}: 지워짐",
