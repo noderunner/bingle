@@ -14,6 +14,23 @@ import (
 // Text writes r for a person to read: the numbers, and under them what is out
 // of line.
 func (r *Report) Text(w io.Writer) error {
+	if err := r.Numbers(w); err != nil {
+		return err
+	}
+	var b strings.Builder
+	b.WriteString("\nOut of line\n")
+	for _, f := range r.Findings {
+		fmt.Fprintf(&b, "  - %s\n", f.Text)
+	}
+	if len(r.Findings) == 0 {
+		b.WriteString("  nothing\n")
+	}
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+// Numbers writes r's numbers for a person to read, without its findings.
+func (r *Report) Numbers(w io.Writer) error {
 	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	// A write that fails shows in the flush.
 	p := func(format string, args ...any) { _, _ = fmt.Fprintf(tw, format+"\n", args...) }
@@ -26,7 +43,11 @@ func (r *Report) Text(w io.Writer) error {
 	}
 
 	p("%s (%s %s), seed %d", r.Title, r.Game, r.Version, r.Seed)
-	p("bingle %s, %s, %s, %s, %s", r.Engine, r.Host.Go, r.Host.CPU, plural(r.Host.CPUs, "CPU"), plural(r.Host.Workers, "worker"))
+	on := []string{"bingle " + r.Engine, r.Host.Go, r.Host.CPU, plural(r.Host.CPUs, "CPU"), plural(r.Host.Workers, "worker")}
+	p("%s, %.0f seconds", strings.Join(slices.DeleteFunc(on, func(s string) bool { return s == "" }), ", "), r.Seconds)
+	if h := r.Host; h.Searches > 0 {
+		p("Something else was searching at %d of the bots' %d searches", h.Beside, h.Searches)
+	}
 	hooks := "none"
 	if len(r.Hooks) > 0 {
 		hooks = strings.Join(r.Hooks, ", ")
@@ -65,7 +86,11 @@ func (r *Report) Text(w io.Writer) error {
 	p("\nOne call of the rules")
 	row("call", "calls", "µs", "allocations")
 	for _, c := range r.Calls {
-		row(c.Name, c.Calls, fmt.Sprintf("%.1f", c.Micros), fmt.Sprintf("%.0f", c.Allocs))
+		allocs := "-"
+		if c.Allocs != nil {
+			allocs = fmt.Sprintf("%.0f", *c.Allocs)
+		}
+		row(c.Name, c.Calls, fmt.Sprintf("%.1f", c.Micros), allocs)
 	}
 
 	p("\nPositions")
@@ -79,7 +104,7 @@ func (r *Report) Text(w io.Writer) error {
 	for _, d := range r.Tactical {
 		f := d.Filter
 		if f == nil {
-			row(d.Position+1, ms(d.Millis), d.Decided)
+			row(d.Position+1, ms(d.Millis), d.Decided, "-", "-", "-", "-", "-")
 			continue
 		}
 		row(d.Position+1, ms(d.Millis), d.Decided, f.Wins, f.Safe, f.Unsafe, f.Unlooked, f.Applied)
@@ -89,7 +114,7 @@ func (r *Report) Text(w io.Writer) error {
 	row("position", "ms", "filter ms", "decided", "candidates", "playouts", "a candidate", "visits", "once", "never", "win rate", "best line", "plies", "cut off")
 	for _, d := range r.MCTS {
 		if d.Playouts == 0 {
-			row(d.Position+1, ms(d.Millis), ms(d.FilterMillis), d.Decided)
+			row(d.Position+1, ms(d.Millis), ms(d.FilterMillis), d.Decided, "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
 			continue
 		}
 		filter, once, never, line, plies, cut := "-", "-", "-", "-", "-", "-"
@@ -164,15 +189,6 @@ func (r *Report) Text(w io.Writer) error {
 	for _, c := range r.Repeats {
 		row(c.Bot, fmt.Sprintf("%d of %d", c.Same, c.Positions))
 	}
-
-	p("\nOut of line")
-	for _, f := range r.Findings {
-		p("  - %s", f.Text)
-	}
-	if len(r.Findings) == 0 {
-		p("  nothing")
-	}
-	p("\nMade in %.0f seconds", r.Seconds)
 	return tw.Flush()
 }
 

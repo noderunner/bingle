@@ -547,6 +547,11 @@
 	"analysis.close_guide": "ガイドを閉じる",
 	"analysis.signin": "ボット同士の対局はログインしたプレイヤー向けです。{signin}すると実行できます。下のレポートは誰でも見られます。",
 	"analysis.batches": "バッチ",
+	"analysis.bot_report": "ボットレポート",
+	"analysis.stop": "停止",
+	"analysis.make_again": "作り直す",
+	"analysis.out_of_date": "古い内容",
+	"analysis.nothing_out_of_line": "問題は見つかりませんでした",
 	"analysis.reading": "読み込み中…",
 
 	"badge.with_bots": "コンピューター相手の対局で獲得",

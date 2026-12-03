@@ -18,7 +18,7 @@ import (
 var measuredTables = []string{
 	"games", "players", "moves",
 	"reaction_prefs", "chat_messages", "global_chat", "autoplay_prefs",
-	"batches", "batch_games",
+	"batches", "batch_games", "bot_reports",
 	"notify_contacts", "notify_prefs", "notify_suppress", "notify_sent",
 	"game_versions", "principals", "guest_keys",
 	"accounts", "credentials", "account_groups", "sessions", "account_tokens", "auth_events",

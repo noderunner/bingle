@@ -611,6 +611,19 @@ picks a cult per seat, has the option `hp` (the High Priests) and reports per cu
 
 MCP: `start_batch`, `get_batch`, `list_batches`, `cancel_batch` (starting and cancelling need `run_batch` there too, as the routes do; the reads need none). Pages: `/batches`, `/batches/{id}`.
 
+### Bot reports (`/api/bot-reports`)
+
+What each bot's search does in a game, and what of it is out of line ([ADR 0183](decisions/0183-a-bot-report-says-what-the-searches-did.md)),
+made in the background, one at a time, on one CPU and in the batches' turn ([ADR 0184](decisions/0184-a-bot-report-is-made-on-the-server.md)).
+The newest report of each game is kept.
+
+| Route | |
+|---|---|
+| `GET /api/bot-reports` | `{bot_reports}`, one entry a game: `game_def_id`, `status` (`queued running done failed`), `error` and `limit` (`"time"`) of one that failed, `can_stop`, and `kept` `{game_version, engine, out_of_date, finished_at}` when there is a report to read, also while another is made |
+| `GET /api/bot-reports/{game}` | `{bot_report, report, text}`: that entry, the kept report (`BotReport` in the schema) and its numbers as text, in English, without its `findings` |
+| `POST /api/bot-reports/{game}` | make one: `202` with the entry. One queued or running is answered with as it is. `404` for a game not listed or made with options, `400` for a withdrawn one, `429 {error, limit, max}` with no room: `queue` (8 on the server), `queued_per_player` (1) or `reports_per_day` (10). Needs `run_batch` |
+| `DELETE /api/bot-reports/{game}` | stop the one queued or running: `204`, and `403` for anybody but whoever asked or an administrator's own session. Needs `run_batch` |
+
 ### A bot's search options
 
 A player of a batch, and each bot of `POST /api/matches` (`bot_a_settings` and `bot_b_settings`, objects of the same

@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Close the guide",
 	"analysis.signin": "Setting bots against each other is for signed-in players. {signin} to run one; the reports below are for everybody.",
 	"analysis.batches": "Batches",
+	"analysis.bot_report": "Bot Report",
+	"analysis.stop": "Stop",
+	"analysis.make_again": "Make Again",
+	"analysis.out_of_date": "Out of date",
+	"analysis.nothing_out_of_line": "Nothing out of line",
 	"analysis.reading": "Reading…",
 
 	"badge.with_bots": "Earned in a game with computer opponents",

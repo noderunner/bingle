@@ -300,7 +300,12 @@ selects one).
   *Report* (`[data-open-batch]`) opens the batch's card on `.analysis-seat-card`,
   *Win Rate by Seat* (the win rate of each seat with a 95% Wilson interval and a
   marker at an even share), and `.analysis-endings`, *Result Summary*; it follows
-  the batch while it runs, and *Report* again closes it. While the tab is shown, a book in the top bar
+  the batch while it runs, and *Report* again closes it. *Bot Report* (`#analysis-bot-report`) opens the chosen game's
+  bot report (ADR 0184), or asks for it when there is none. The reports are rows above the batches
+  (`#analysis-bot-reports li[data-bot-report]`, hidden when there are none) with their status or *Out of date*,
+  *Stop* (`[data-stop-report]`) for whoever asked, and *Report* (`[data-open-report]`), which opens the findings
+  (`.bot-report-findings`), the numbers (`.bot-report-text`, English and left to right in every language) and *Make
+  Again* (`[data-make-report]`). While the tab is shown, a book in the top bar
   (`#open-bot-guide`) opens **the guide to the bots**, *Game Analysis with Bots*, in
   a window like the rules window (`#bot-guide-dialog`, `#analysis-guide`): `GET
   /api/bot-guide`, Markdown rendered by `js/markdown.js` with its drawings from

@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/botreport/runner"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
@@ -16,12 +17,15 @@ import (
 // section's known v1 simplification).
 func statusForError(err error) int {
 	var allowance *batch.AllowanceError
+	var noRoom *runner.LimitError
 	switch {
-	case errors.As(err, &allowance):
-		// A queue with no room, or a player's allowance spent (ADR 0161).
+	case errors.As(err, &allowance), errors.As(err, &noRoom):
+		// A queue with no room, or a player's allowance spent (ADR 0161, 0184).
 		return http.StatusTooManyRequests
-	case errors.Is(err, batch.ErrNotAdmin):
+	case errors.Is(err, batch.ErrNotAdmin), errors.Is(err, runner.ErrNotYours):
 		return http.StatusForbidden
+	case errors.Is(err, runner.ErrNoGame), errors.Is(err, runner.ErrNoReport):
+		return http.StatusNotFound
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrBatchNotFound), errors.Is(err, session.ErrGameDefNotFound), errors.Is(err, session.ErrAssetNotFound), errors.Is(err, session.ErrNotifyOff),
 		errors.Is(err, presence.ErrNoSuchPerson), errors.Is(err, session.ErrTutorialNotFound),
 		errors.Is(err, session.ErrNoAccount), errors.Is(err, session.ErrNoRequest), errors.Is(err, session.ErrNoInvite), errors.Is(err, session.ErrNotRatedGame):
@@ -82,12 +86,14 @@ func checkName(name string) error {
 }
 
 // errorResponse is the JSON shape of every error response: {"error": "<message>"},
-// and for a batch that ran into a limit also which one (ADR 0161).
+// and for a batch or a bot report that ran into a limit also which one (ADR
+// 0161, ADR 0184).
 type errorResponse struct {
 	Error string `json:"error"`
 	// Limit names the limit a batch ran into (a field of a batch's limits, or
-	// name, queue, queued_per_player, stored_per_player or games_per_day) and
-	// Max is its value.
+	// name, queue, queued_per_player, stored_per_player or games_per_day), or a
+	// bot report (queue, queued_per_player or reports_per_day), and Max is its
+	// value.
 	Limit string `json:"limit,omitempty"`
 	Max   int    `json:"max,omitempty"`
 }
@@ -98,7 +104,10 @@ func writeError(w http.ResponseWriter, err error) {
 	body := errorResponse{Error: err.Error()}
 	var over *batch.LimitError
 	var allowance *batch.AllowanceError
+	var noRoom *runner.LimitError
 	switch {
+	case errors.As(err, &noRoom):
+		body.Limit, body.Max = noRoom.Limit, noRoom.Max
 	case errors.As(err, &over):
 		body.Limit, body.Max = over.Limit, over.Max
 	case errors.As(err, &allowance):

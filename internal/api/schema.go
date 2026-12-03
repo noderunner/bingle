@@ -7,6 +7,8 @@ import (
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/botreport"
+	"github.com/noderunner/bingle/internal/botreport/runner"
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/engine/cards"
@@ -78,6 +80,12 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api/batches/{id}/games/{n}/events", response: reflect.TypeFor[batchEventsResponse]()},
 	{route: "POST /api/batches/{id}/cancel", response: reflect.TypeFor[batch.Info]()},
 	{route: "DELETE /api/batches/{id}"},
+
+	// Bot reports (ADR 0184). Stopping one answers 204 with no body.
+	{route: "GET /api/bot-reports", response: reflect.TypeFor[botReportListResponse]()},
+	{route: "GET /api/bot-reports/{game}", response: reflect.TypeFor[botReportResponse]()},
+	{route: "POST /api/bot-reports/{game}", response: reflect.TypeFor[runner.Info]()},
+	{route: "DELETE /api/bot-reports/{game}"},
 
 	// Voice chat (docs/voice.md): the network helpers of every call, and a
 	// game's call. Its messages arrive on /ws/{code}?only=voice.
@@ -283,6 +291,27 @@ func Schema(root string) ([]byte, error) {
 			reflect.TypeFor[batch.Histogram]():    "BatchHistogram",
 			reflect.TypeFor[batch.SeatReport]():   "BatchSeatReport",
 			reflect.TypeFor[batch.BotReport]():    "BatchBotReport",
+
+			reflect.TypeFor[runner.Info]():                 "BotReportInfo",
+			reflect.TypeFor[runner.Kept]():                 "BotReportKept",
+			reflect.TypeFor[botreport.Report]():            "BotReport",
+			reflect.TypeFor[botreport.Host]():              "BotReportHost",
+			reflect.TypeFor[botreport.RandomGames]():       "BotReportRandomGames",
+			reflect.TypeFor[botreport.Range]():             "BotReportRange",
+			reflect.TypeFor[botreport.Phase]():             "BotReportPhase",
+			reflect.TypeFor[botreport.Call]():              "BotReportCall",
+			reflect.TypeFor[botreport.Position]():          "BotReportPosition",
+			reflect.TypeFor[botreport.TacticalDecision]():  "BotReportTactical",
+			reflect.TypeFor[bots.FilterStats]():            "BotReportFilter",
+			reflect.TypeFor[botreport.MCTSDecision]():      "BotReportMCTS",
+			reflect.TypeFor[botreport.MinimaxDecision]():   "BotReportMinimax",
+			reflect.TypeFor[botreport.Steadiness]():        "BotReportSteadiness",
+			reflect.TypeFor[botreport.SteadyRun]():         "BotReportSteadyRun",
+			reflect.TypeFor[botreport.Heuristic]():         "BotReportHeuristic",
+			reflect.TypeFor[botreport.Hidden]():            "BotReportHidden",
+			reflect.TypeFor[botreport.Repetition]():        "BotReportRepetition",
+			reflect.TypeFor[botreport.ReproducibleCheck](): "BotReportReproducible",
+			reflect.TypeFor[botreport.Finding]():           "BotReportFinding",
 		},
 	})
 

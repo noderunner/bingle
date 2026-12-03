@@ -209,6 +209,11 @@ export const api = {
 	batchEvents: (id, n) => call(`/api/batches/${enc(id)}/games/${n}/events`),
 	cancelBatch: (id) => call(`/api/batches/${enc(id)}/cancel`, { method: "POST" }),
 	deleteBatch: (id) => call(`/api/batches/${enc(id)}`, { method: "DELETE" }),
+	// Bot reports (ADR 0184), one a game.
+	botReports: () => call("/api/bot-reports"),
+	botReport: (game) => call(`/api/bot-reports/${enc(game)}`),
+	startBotReport: (game) => call(`/api/bot-reports/${enc(game)}`, { method: "POST" }),
+	stopBotReport: (game) => call(`/api/bot-reports/${enc(game)}`, { method: "DELETE" }),
 	botGuide: () => fetch("/api/bot-guide").then((r) => (r.ok ? r.text() : Promise.reject(new Error("The guide could not be read.")))),
 	gameDefs: () => call("/api/game-defs"),
 	// A game's info with this page's look for it laid over (ADR 0124). The look

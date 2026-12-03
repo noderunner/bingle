@@ -14,6 +14,7 @@ import (
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/botreport/runner"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/envs"
 	"github.com/noderunner/bingle/internal/journal"
@@ -55,6 +56,7 @@ func NewRouter(mgr *session.Manager, opts ...Option) chi.Router {
 	h.mountPlay(r)
 	h.mountEnvs(r)
 	h.mountBatches(r)
+	h.mountBotReports(r)
 
 	return r
 }
@@ -278,6 +280,15 @@ func (h *handlers) mountBatches(r chi.Router) {
 	}
 }
 
+func (h *handlers) mountBotReports(r chi.Router) {
+	if h.botReports != nil {
+		r.Get("/bot-reports", h.handleBotReportList)
+		r.Get("/bot-reports/{game}", h.handleBotReportGet)
+		r.Post("/bot-reports/{game}", h.handleBotReportStart)
+		r.Delete("/bot-reports/{game}", h.handleBotReportStop)
+	}
+}
+
 // NewWSHandler returns the http.HandlerFunc for GET /ws/{code}, per
 // docs/history/plan.md section 6.9. It is mounted directly by internal/app (a
 // sibling of the "/api" mount, not nested under it), rather than via
@@ -305,6 +316,8 @@ type handlers struct {
 	envs         *envs.Manager
 	// batches runs bot practice batches (nil when not mounted).
 	batches *batch.Manager
+	// botReports makes the games' bot reports (nil when not mounted).
+	botReports *runner.Manager
 	// publicURL is the base URL clients on other networks reach the server by
 	// (invite links); empty when not configured.
 	publicURL string

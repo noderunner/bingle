@@ -32,6 +32,20 @@ type Options struct {
 	Iterations, Nodes int
 	// Progress, when set, is told what is being measured.
 	Progress func(stage string)
+	// Shared, when set, says the report shares the machine with other work, as
+	// on a server. It is then made on the caller's goroutine alone (one worker),
+	// and leaves out what would be said of the whole process: allocations, the
+	// processor and the Go it was built with.
+	Shared *Shared
+}
+
+// Shared is how a report gets on with a server's other work.
+type Shared struct {
+	// GiveWay is called before each search and each ply, never while something
+	// is timed. An error ends the report.
+	GiveWay func(context.Context) error
+	// Beside is how many other searches are running.
+	Beside func() int
 }
 
 const (
@@ -63,7 +77,7 @@ const (
 // Make makes the report of game.
 func Make(ctx context.Context, game *catalog.CompiledGame, o Options) (*Report, error) {
 	began := time.Now()
-	if o.Workers < 1 {
+	if o.Workers < 1 || o.Shared != nil {
 		o.Workers = 1
 	}
 	if o.Nodes < 1 {
@@ -74,6 +88,9 @@ func Make(ctx context.Context, game *catalog.CompiledGame, o Options) (*Report, 
 		Seed: o.Seed, Settings: game.Definition.Bots, Findings: []Finding{},
 		Host: Host{CPU: cpuName(), Go: runtime.Version() + " " + runtime.GOOS + "/" + runtime.GOARCH, CPUs: runtime.GOMAXPROCS(0), Workers: o.Workers},
 	}}
+	if o.Shared != nil {
+		m.r.Host.CPU, m.r.Host.Go = "", ""
+	}
 	m.hooks()
 	for _, stage := range []struct {
 		name string
@@ -92,8 +109,13 @@ func Make(ctx context.Context, game *catalog.CompiledGame, o Options) (*Report, 
 		if err := stage.run(ctx); err != nil {
 			return nil, err
 		}
+		// A search whose context ends answers with its best so far, and no error.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	m.r.Findings = findings(m.r)
+	m.r.finite()
 	m.r.Seconds = time.Since(began).Seconds()
 	return m.r, nil
 }
@@ -111,6 +133,17 @@ type maker struct {
 	// bots are run on (r.Positions has the same order).
 	phases [][]sample
 	at     []sample
+}
+
+// giveWay lets a server's other work go first, and is an error once ctx ends.
+func (m *maker) giveWay(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s := m.o.Shared; s != nil && s.GiveWay != nil {
+		return s.GiveWay(ctx)
+	}
+	return nil
 }
 
 // sample is a position of a random game.
@@ -189,10 +222,7 @@ func (m *maker) random(ctx context.Context) error {
 	}
 	var lengths []int
 	for g := range randomGames {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		states, seats, end, err := m.randomGame(g)
+		states, seats, end, err := m.randomGame(ctx, g)
 		if err != nil {
 			return err
 		}
@@ -245,7 +275,7 @@ type ending struct {
 
 // randomGame plays random game g and returns the position and the seat before
 // every ply.
-func (m *maker) randomGame(g int) (states []*state.BoardState, seats []int, end ending, err error) {
+func (m *maker) randomGame(ctx context.Context, g int) (states []*state.BoardState, seats []int, end ending, err error) {
 	st, err := state.InitialStateSeeded(m.game, uint64(m.seed(seedStart, g)))
 	if err != nil {
 		return nil, nil, ending{}, err
@@ -253,6 +283,9 @@ func (m *maker) randomGame(g int) (states []*state.BoardState, seats []int, end 
 	rng := rand.New(rand.NewSource(m.seed(seedRandom, g)))
 	seat := state.StartSeat(m.game, st)
 	for len(states) < randomCap {
+		if err := m.giveWay(ctx); err != nil {
+			return nil, nil, ending{}, err
+		}
 		legal := state.LegalSelections(m.game, st, seat)
 		if len(legal) == 0 {
 			return states, seats, ending{st: st, reason: "no legal moves"}, nil
@@ -391,25 +424,27 @@ func (m *maker) calls(ctx context.Context) error {
 		{"Weigh", m.r.has("Weigher"), func(s sample) { m.rules.(state.Weigher).Weigh(m.game, s.st, s.seat, s.guided) }},
 		{"Heuristic", m.r.has("Heuristic"), func(s sample) { state.HeuristicValue(m.game, s.st, s.seat) }},
 	} {
-		if err := ctx.Err(); err != nil {
+		if err := m.giveWay(ctx); err != nil {
 			return err
 		}
 		if !c.ok {
 			continue
 		}
 		var before, after runtime.MemStats
-		runtime.ReadMemStats(&before)
+		if m.o.Shared == nil {
+			runtime.ReadMemStats(&before)
+		}
 		start := time.Now()
 		for i := range callCount {
 			c.call(all[i%len(all)])
 		}
-		took := time.Since(start)
-		runtime.ReadMemStats(&after)
-		m.r.Calls = append(m.r.Calls, Call{
-			Name: c.name, Calls: callCount,
-			Micros: float64(took.Nanoseconds()) / 1000 / callCount,
-			Allocs: float64(after.Mallocs-before.Mallocs) / callCount,
-		})
+		call := Call{Name: c.name, Calls: callCount, Micros: float64(time.Since(start).Nanoseconds()) / 1000 / callCount}
+		if m.o.Shared == nil {
+			runtime.ReadMemStats(&after)
+			allocs := float64(after.Mallocs-before.Mallocs) / callCount
+			call.Allocs = &allocs
+		}
+		m.r.Calls = append(m.r.Calls, call)
 	}
 	return nil
 }
@@ -422,7 +457,7 @@ func (m *maker) hidden(ctx context.Context) error {
 	h := &Hidden{}
 	m.r.Hidden = h
 	for i, s := range slices.Concat(m.phases...) {
-		if err := ctx.Err(); err != nil {
+		if err := m.giveWay(ctx); err != nil {
 			return err
 		}
 		h.Positions++
@@ -485,8 +520,20 @@ func (m *maker) decisions(ctx context.Context) error {
 	})
 }
 
-// each runs do for 0 to n-1 on the report's workers.
+// each runs do for 0 to n-1 on the report's workers: on the caller's own
+// goroutine when there is one.
 func (m *maker) each(ctx context.Context, n int, do func(i int) error) error {
+	if m.o.Workers == 1 {
+		for i := range n {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := do(i); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	var (
 		wg    sync.WaitGroup
 		mu    sync.Mutex
@@ -524,6 +571,18 @@ func (m *maker) each(ctx context.Context, n int, do func(i int) error) error {
 // search runs bot at position p, and says what it did.
 func (m *maker) search(ctx context.Context, p int, bot bots.Bot) (bots.Evaluation, bots.SearchStats, error) {
 	var stats bots.SearchStats
+	if err := m.giveWay(ctx); err != nil {
+		return bots.Evaluation{}, stats, err
+	}
+	if sh := m.o.Shared; sh != nil && sh.Beside != nil {
+		before := sh.Beside()
+		defer func() {
+			m.r.Host.Searches++
+			if before+sh.Beside() > 0 {
+				m.r.Host.Beside++
+			}
+		}()
+	}
 	ctx = bots.WithStats(ctx, &stats)
 	s := m.at[p]
 	if e, ok := bot.(bots.Evaluator); ok {
@@ -767,9 +826,12 @@ func (m *maker) selfPlay(ctx context.Context, rep *Repetition, n int) error {
 	seat := state.StartSeat(m.game, st)
 	began := time.Now()
 	for rep.Plies < selfPlies && (m.o.Iterations > 0 || time.Since(began) < selfTime) {
-		if err := ctx.Err(); err != nil {
+		// Waiting for others is not the game's time.
+		asked := time.Now()
+		if err := m.giveWay(ctx); err != nil {
 			return err
 		}
+		began = began.Add(time.Since(asked))
 		legal := state.LegalSelections(m.game, st, seat)
 		if len(legal) == 0 {
 			break

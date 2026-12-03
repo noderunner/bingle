@@ -161,8 +161,9 @@ What the report tells you:
 ## A bot report
 
 A batch says which bot wins. A **bot report** says what each bot's search is doing in a game, without
-playing a match: it is the look before a batch, to say what is worth one. It is a script in bingle's
-source, and takes about two minutes of one CPU:
+playing a match: it is the look before a batch, to say what is worth one. The *Analysis* tab makes one for
+the game chosen there. It takes a few minutes, and waits for a batch that is playing. A script in bingle's source
+makes one too:
 
 ```
 go run scripts/botreport/main.go meridians
@@ -190,7 +191,8 @@ quarters of the way through, runs each bot on them, and ends with what is **out 
   sees**: these are bugs.
 
 The numbers above those sentences are by position, with a count beside every time: compare the counts,
-since the times, and how many playouts a second holds, depend on the machine. The random games say how
+since the times, and how many playouts a second holds, depend on the machine. What is out of line says where it does too,
+and a report made on a server says at how many of its searches something else was searching. The random games say how
 long a game is and how it ends, and the calls what one step of the rules costs, which sets everything
 else. A game from a pack is searched inside its own rules, so its report is shorter and says what is
 missing.

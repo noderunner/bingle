@@ -7,6 +7,7 @@ package botreport
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/noderunner/bingle/internal/bots"
@@ -51,14 +52,19 @@ type Report struct {
 	Seconds float64 `json:"seconds"`
 }
 
-// Host is what a report ran on.
+// Host is what a report ran on. A server does not say its processor and its
+// Go (Options.Shared).
 type Host struct {
-	CPU string `json:"cpu"`
-	Go  string `json:"go"`
+	CPU string `json:"cpu,omitempty"`
+	Go  string `json:"go,omitempty"`
 	// CPUs is how many the program could use, and Workers how many searches ran
 	// at once.
 	CPUs    int `json:"cpus"`
 	Workers int `json:"workers"`
+	// Searches is how many of the bots' searches a server counted, and Beside
+	// at how many of them something else was searching there.
+	Searches int `json:"searches,omitempty"`
+	Beside   int `json:"beside,omitempty"`
 }
 
 // RandomGames is how games of random guided selections ran.
@@ -106,12 +112,13 @@ type Phase struct {
 	NotWorth int `json:"not_worth"`
 }
 
-// Call is what one call of the rules costs.
+// Call is what one call of the rules costs. Allocs is left out on a server,
+// whose other work allocates too.
 type Call struct {
-	Name   string  `json:"name"`
-	Calls  int     `json:"calls"`
-	Micros float64 `json:"micros"`
-	Allocs float64 `json:"allocs"`
+	Name   string   `json:"name"`
+	Calls  int      `json:"calls"`
+	Micros float64  `json:"micros"`
+	Allocs *float64 `json:"allocs,omitempty"`
 }
 
 // Position is a position the bots were run on.
@@ -280,14 +287,36 @@ type ReproducibleCheck struct {
 	Same      int    `json:"same"`
 }
 
-// Finding is something out of line, in a sentence.
+// Finding is something out of line, in a sentence. Timed says it hangs on a
+// time, or on what a search bounded by time reached, and so on the machine.
 type Finding struct {
-	Code string `json:"code"`
-	Text string `json:"text"`
+	Code  string `json:"code"`
+	Text  string `json:"text"`
+	Timed bool   `json:"timed,omitempty"`
 }
 
 // phaseNames are the points of a game at which its positions are taken.
 var phaseNames = []string{"opening", "1/4", "1/2", "3/4"}
+
+// finite writes a number that JSON has no form for as 0: the findings have
+// said by then what is wrong with it.
+func (r *Report) finite() {
+	fix := func(v *float64) {
+		if math.IsNaN(*v) || math.IsInf(*v, 0) {
+			*v = 0
+		}
+	}
+	for i := range r.MCTS {
+		fix(&r.MCTS[i].Win)
+	}
+	for i := range r.Minimax {
+		fix(&r.Minimax[i].Win)
+	}
+	if r.Heuristic != nil {
+		fix(&r.Heuristic.Min)
+		fix(&r.Heuristic.Max)
+	}
+}
 
 func (r *Report) has(hook string) bool {
 	for _, h := range r.Hooks {

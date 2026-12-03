@@ -547,6 +547,11 @@
 	"analysis.close_guide": "关闭指南",
 	"analysis.signin": "让机器人互相对弈仅限已登录的玩家。{signin}即可运行；下面的报告人人可看。",
 	"analysis.batches": "批次",
+	"analysis.bot_report": "机器人报告",
+	"analysis.stop": "停止",
+	"analysis.make_again": "重新生成",
+	"analysis.out_of_date": "已过时",
+	"analysis.nothing_out_of_line": "没有异常",
 	"analysis.reading": "正在读取…",
 
 	"badge.with_bots": "在有电脑对手的对局中获得",
