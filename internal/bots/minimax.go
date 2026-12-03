@@ -118,7 +118,9 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 	if len(legal) == 0 {
 		return Evaluation{}, ErrNoMoves
 	}
+	stats := startStats(ctx)
 	if len(legal) == 1 {
+		stats.done(OnlyMove)
 		return Evaluation{Move: legal[0], WinRate: 0.5, Alternatives: []Candidate{{Move: legal[0], WinRate: 0.5}}}, nil
 	}
 	b.mu.Lock()
@@ -127,6 +129,7 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 
 	if !state.WorthSearching(game, st) {
 		mv := legal[rng.Intn(len(legal))]
+		stats.done(NotWorth)
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
 	}
 	// Search the world the seat can know (dice and hidden choices re-drawn).
@@ -138,6 +141,7 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 			Level: b.ID(), Budget: searchSafety, Nodes: o.NodeBudget, Depth: o.MaxDepth, Seed: rng.Uint64(),
 		})
 		if ok || err != nil {
+			stats.done(SearchedInRules)
 			return ev, err
 		}
 	}
@@ -165,6 +169,7 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 	order := append([]state.Selection(nil), legal...)
 	rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 
+	stats.minimax(s, &o)
 	var best []rootScore
 	depth := 0
 	for d := 1; d <= o.MaxDepth; d++ {
@@ -173,12 +178,15 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 			// A pass cut short counts when its first move, the best of the
 			// pass before, was searched to the end: the moves it searched are
 			// then scored deeper, and the rest are no better than they were.
-			if !o.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0]) {
+			kept := !o.Unordered && d > 1 && len(cur) > 0 && sameSelection(cur[0].mv, order[0])
+			if kept {
 				best = cutPass(cur, best)
 				depth = d
 			}
+			stats.pass(d, s.nodes, false, kept, nil)
 			break
 		}
+		stats.pass(d, s.nodes, true, true, cur)
 		best, depth = cur, d
 		if !o.Unordered {
 			best = sortRoot(best)
@@ -190,11 +198,14 @@ func (b *minimaxBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, s
 		}
 		// A forced win needs no deeper search.
 		if len(best) > 0 && topOf(best).score >= minimaxHalf {
+			stats.forced()
 			break
 		}
 	}
+	stats.done(Searched)
 	if len(best) == 0 {
-		mv := order[0]
+		// No root move applies: Determinize gave a position they are not legal in.
+		mv := legal[rng.Intn(len(legal))]
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
 	}
 	// An ordered search keeps best sorted, the move to play first; the

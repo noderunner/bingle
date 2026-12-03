@@ -163,6 +163,8 @@ Served by the same binary as static assets plus lightweight JS (no SPA build pip
   chat are `internal/session/presence`, in memory, reached through
   `Manager.Presence()`.
 * **Bots** (`internal/bots`) work for any game through the generic engine API.
+  `internal/botreport` says what each one's search does in a game, for
+  `scripts/botreport` (ADR 0183).
 * **Envs** (`internal/envs`): in-memory single-agent episodes for training
   (ADR 0019), with model-ready planes and fixed action IDs (ADR 0023).
 * **Puzzles** (`internal/puzzles`): an exhaustive "win in N" solver and the
