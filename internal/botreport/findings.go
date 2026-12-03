@@ -31,11 +31,19 @@ const (
 	manyBack = 0.1
 )
 
+// timed are the findings that hang on a time, on what MCTS's second reached,
+// or on a game that a time limit stops.
+var timed = []string{"few-playouts", "unsteady", "slow-tactical", "pieces-back"}
+
 // findings are what is out of line in r, each in a sentence.
 func findings(r *Report) []Finding {
 	out := []Finding{}
 	say := func(code, format string, args ...any) {
-		out = append(out, Finding{Code: code, Text: fmt.Sprintf(format, args...)})
+		f := Finding{Code: code, Text: fmt.Sprintf(format, args...), Timed: slices.Contains(timed, code)}
+		if f.Timed {
+			f.Text += "; this depends on the machine"
+		}
+		out = append(out, f)
 	}
 	mctsFindings(r, say)
 	minimaxFindings(r, say)

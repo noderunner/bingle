@@ -14,6 +14,7 @@ import (
 	"github.com/noderunner/bingle/internal/api"
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/batch"
+	"github.com/noderunner/bingle/internal/botreport/runner"
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/config"
@@ -198,6 +199,7 @@ func (a *App) setUpServices(cfg config.Config, st *store.Store, cat *catalog.Cat
 		},
 		Queue: cfg.Batch.Queue, QueuedPerPlayer: cfg.Batch.QueuedPerPlayer, StoredPerPlayer: cfg.Batch.StoredPerPlayer, GamesPerDay: cfg.Batch.GamesPerDay,
 	}))
+	a.botReports = runner.New(st, cat, a.batches.Hold)
 }
 
 // setUpPresentation keeps what the pages and the API docs are served from.

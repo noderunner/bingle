@@ -17,6 +17,7 @@ import (
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/batch"
 	"github.com/noderunner/bingle/internal/botladder"
+	"github.com/noderunner/bingle/internal/botreport/runner"
 	"github.com/noderunner/bingle/internal/clientbuilds"
 	"github.com/noderunner/bingle/internal/config"
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -53,6 +54,7 @@ type App struct {
 	manager    *session.Manager
 	envs       *envs.Manager
 	batches    *batch.Manager
+	botReports *runner.Manager
 	router     chi.Router
 	publicURL  string
 	rtc        api.RTCConfig
@@ -504,10 +506,14 @@ func (a *App) Manager() *session.Manager {
 	return a.manager
 }
 
+// BotReports returns the manager of the bot reports (ADR 0184).
+func (a *App) BotReports() *runner.Manager { return a.botReports }
+
 // Close releases resources held by the App. The session manager stops
 // first, while what its work uses is still there.
 func (a *App) Close() error {
 	a.manager.Close()
+	a.botReports.Close()
 	if a.translator != nil {
 		a.translator.Close()
 	}
@@ -535,7 +541,7 @@ func (a *App) newRouter() chi.Router {
 	r.Use(a.metrics.Middleware)
 	r.Use(logging.Recover(a.log))
 	r.Get("/healthz", a.handleHealthz)
-	apiOpts := []api.Option{api.WithClientBuilds(a.clientBuilds), api.WithEnvs(a.envs), api.WithBatches(a.batches), api.WithPublicURL(a.publicURL), api.WithRTC(a.rtc), api.WithChangelog(a.changelog, a.changelogs), api.WithDocs(a.apiDocs), api.WithSchema(a.apiSchema), api.WithTransport(a.transport)}
+	apiOpts := []api.Option{api.WithClientBuilds(a.clientBuilds), api.WithEnvs(a.envs), api.WithBatches(a.batches), api.WithBotReports(a.botReports), api.WithPublicURL(a.publicURL), api.WithRTC(a.rtc), api.WithChangelog(a.changelog, a.changelogs), api.WithDocs(a.apiDocs), api.WithSchema(a.apiSchema), api.WithTransport(a.transport)}
 	if a.clientErrors {
 		// The one observability route on the public listener: a browser has
 		// to be able to reach it. It is write-only, validated against closed

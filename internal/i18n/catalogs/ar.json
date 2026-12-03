@@ -547,6 +547,11 @@
 	"analysis.close_guide": "أغلق الدليل",
 	"analysis.signin": "مواجهة الروبوتات بعضها ببعض للاعبين المسجّلين. {signin} لتشغّل دفعة؛ والتقارير أدناه للجميع.",
 	"analysis.batches": "الدفعات",
+	"analysis.bot_report": "تقرير الروبوتات",
+	"analysis.stop": "إيقاف",
+	"analysis.make_again": "إعداده من جديد",
+	"analysis.out_of_date": "قديم",
+	"analysis.nothing_out_of_line": "لا شيء غير معتاد",
 	"analysis.reading": "جارٍ القراءة…",
 
 	"badge.with_bots": "كُسبت في مباراة ضد خصوم حاسوبيين",

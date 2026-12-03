@@ -6,11 +6,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"math"
 	"math/rand"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/noderunner/bingle/internal/botreport"
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -255,5 +258,97 @@ func TestAReportFindsFaultyHooks(t *testing.T) {
 		if !slices.Contains(found, want) {
 			t.Errorf("the report does not say %s: %v", want, found)
 		}
+	}
+}
+
+// blind is Meridians with a heuristic that is no number at all.
+type blind struct{ faulty }
+
+func (blind) Heuristic(*catalog.CompiledGame, *state.BoardState, int) float64 { return math.NaN() }
+
+// A number JSON has no form for does not lose the report that says so.
+func TestAReportOfNumbersWithNoJSON(t *testing.T) {
+	m := meridians.Module()
+	m.Rules = blind{faulty{meridians.New()}}
+	r := small(t, game(t, m, "meridians-5"), 1, 1)
+	if !slices.Contains(codes(r), "heuristic-range") {
+		t.Errorf("the report does not say the heuristic's range: %v", codes(r))
+	}
+	if _, err := json.Marshal(r); err != nil {
+		t.Error(err)
+	}
+}
+
+// A report that shares its machine gives way often, is made on its caller's
+// goroutine, says how many of its searches had company, and leaves out what is
+// the whole process's.
+func TestASharedReport(t *testing.T) {
+	g := game(t, testdata.Draughts(), draughts.ID)
+	gave, beside := 0, 0
+	o := botreport.Options{Seed: 3, Iterations: 12, Nodes: 300, Workers: 4}
+	o.Shared = &botreport.Shared{
+		GiveWay: func(context.Context) error { gave++; return nil },
+		Beside:  func() int { beside++; return beside % 4 / 3 }, // after every other search
+	}
+	r, err := botreport.Make(context.Background(), g, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plies := 0
+	for _, x := range r.Repetition {
+		plies += x.Plies
+	}
+	if h := r.Host; h.Workers != 1 || h.CPU != "" || h.Go != "" || 2*h.Searches != beside || h.Beside != h.Searches/2 {
+		t.Errorf("%+v, asked %d times", h, beside)
+	}
+	if gave < r.Host.Searches+plies+r.Random.Shortest*r.Random.Games {
+		t.Errorf("it gave way %d times in %d searches", gave, r.Host.Searches)
+	}
+	for _, c := range r.Calls {
+		if c.Allocs != nil {
+			t.Errorf("%s has allocations", c.Name)
+		}
+	}
+	// Otherwise it is the report it would be alone.
+	if a, b := timeless(t, r), timeless(t, small(t, g, 3, 1)); a != b {
+		t.Errorf("sharing changes the report:\n%s\n%s", a, b)
+	}
+
+	// Losing its turn ends it, and a panic is its caller's.
+	lost := errors.New("lost")
+	o.Shared.GiveWay = func(context.Context) error { return lost }
+	if _, err := botreport.Make(context.Background(), g, o); !errors.Is(err, lost) {
+		t.Errorf("it lost its turn and answered %v", err)
+	}
+	searching := false
+	o.Progress = func(stage string) { searching = strings.Contains(stage, "each position") }
+	o.Shared.GiveWay = func(context.Context) error {
+		if searching {
+			panic("at the first search")
+		}
+		return nil
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("the panic was not the caller's")
+		}
+	}()
+	_, _ = botreport.Make(context.Background(), g, o)
+}
+
+// A report stopped in the middle of a search is no report, though the search
+// answers with its best so far.
+func TestAStoppedReportIsNone(t *testing.T) {
+	g := game(t, meridians.Module(), "meridians-5")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	o := botreport.Options{Seed: 1, Iterations: 1 << 30, Nodes: 300}
+	o.Progress = func(stage string) {
+		if strings.Contains(stage, "each position") {
+			time.AfterFunc(50*time.Millisecond, cancel)
+		}
+	}
+	if r, err := botreport.Make(ctx, g, o); r != nil || !errors.Is(err, context.Canceled) {
+		t.Errorf("%v, %v", r, err)
 	}
 }

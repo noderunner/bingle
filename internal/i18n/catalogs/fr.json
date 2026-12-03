@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Fermer le guide",
 	"analysis.signin": "Opposer des bots est réservé aux joueurs connectés. {signin} pour en lancer une ; les rapports ci-dessous sont pour tout le monde.",
 	"analysis.batches": "Séries",
+	"analysis.bot_report": "Rapport sur les bots",
+	"analysis.stop": "Arrêter",
+	"analysis.make_again": "Refaire",
+	"analysis.out_of_date": "Périmé",
+	"analysis.nothing_out_of_line": "Rien d’anormal",
 	"analysis.reading": "Lecture…",
 
 	"badge.with_bots": "Obtenu dans une partie contre l’ordinateur",

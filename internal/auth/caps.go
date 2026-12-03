@@ -431,6 +431,8 @@ var routes = func() []route {
 		r("POST", `/api/batches`, CapRunBatch, ""),
 		r("POST", `/api/batches/[^/]+/cancel`, CapRunBatch, ""),
 		r("DELETE", `/api/batches/[^/]+`, CapRunBatch, ""),
+		r("POST", `/api/bot-reports/[^/]+`, CapRunBatch, ""),
+		r("DELETE", `/api/bot-reports/[^/]+`, CapRunBatch, ""),
 		r("POST", `/api/games/[^/]+/[^/]+`, CapPlay, ""),
 		r("PUT", `/api/games/[^/]+/[^/]+`, CapPlay, ""),
 		r("POST", `/api/(envs|matches)(/.*)?`, CapPlay, ""),

@@ -1380,11 +1380,20 @@ button.deal-seed { font: inherit; font-variant-numeric: tabular-nums; padding: 0
 
 /* The Analysis tab of the home page (js/analysis.js): the form and the batches
    side by side on a wide screen, then the report, then the guide. */
-.analysis-top { display: grid; gap: 1rem; align-items: start; }
+.analysis-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .analysis-top > .card { margin-bottom: 0; }
 .analysis-seat { gap: 0.5rem; align-items: center; }
 .analysis-seat .swatch { flex: none; }
 #analysis-batches li.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#analysis-bot-reports { margin-block-end: 0.5rem; }
+#analysis-bot-reports[hidden], #analysis-bot-reports .error-text:empty { display: none; }
+#analysis-bot-reports { grid-template-columns: minmax(0, 1fr); }
+#analysis-bot-reports > li { display: flex; }
+#analysis-bot-reports .batch-report { min-width: 0; }
+#analysis-bot-reports .title { flex: 1 0 10rem; }
+.bot-report-findings { margin-block: 0.2rem 0.6rem; }
+.batch-list .bot-report-findings li { display: list-item; border: 0; padding: 0; background: none; }
+.bot-report-text { overflow-x: auto; max-width: 100%; margin: 0 0 0.6rem; font-family: ui-monospace, monospace; font-size: 0.75rem; }
 .analysis-guide { max-width: 60rem; }
 .analysis-guide .md-img, .analysis-guide figure img { width: 100%; height: auto; }
 .analysis-reasons { list-style: none; padding: 0; margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }

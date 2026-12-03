@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Cerrar la guía",
 	"analysis.signin": "Enfrentar bots entre sí es para jugadores con sesión iniciada. {signin} para ejecutar uno; los informes de abajo son para todos.",
 	"analysis.batches": "Lotes",
+	"analysis.bot_report": "Informe de bots",
+	"analysis.stop": "Detener",
+	"analysis.make_again": "Hacer de nuevo",
+	"analysis.out_of_date": "Desactualizado",
+	"analysis.nothing_out_of_line": "Nada fuera de lo normal",
 	"analysis.reading": "Leyendo…",
 
 	"badge.with_bots": "Conseguida en una partida con rivales controlados por el ordenador",

@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Anleitung schließen",
 	"analysis.signin": "Bots gegeneinander antreten zu lassen ist für angemeldete Spieler. {signin}, um eine Reihe zu starten; die Berichte unten sind für alle.",
 	"analysis.batches": "Reihen",
+	"analysis.bot_report": "Bot-Bericht",
+	"analysis.stop": "Anhalten",
+	"analysis.make_again": "Neu erstellen",
+	"analysis.out_of_date": "Veraltet",
+	"analysis.nothing_out_of_line": "Nichts auffällig",
 	"analysis.reading": "Wird gelesen…",
 
 	"badge.with_bots": "Verdient in einer Partie gegen Computergegner",

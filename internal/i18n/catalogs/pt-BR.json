@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Fechar o guia",
 	"analysis.signin": "Colocar bots uns contra os outros é para jogadores conectados. {signin} para executar um; os relatórios abaixo são para todos.",
 	"analysis.batches": "Lotes",
+	"analysis.bot_report": "Relatório de bots",
+	"analysis.stop": "Parar",
+	"analysis.make_again": "Fazer de novo",
+	"analysis.out_of_date": "Desatualizado",
+	"analysis.nothing_out_of_line": "Nada fora do normal",
 	"analysis.reading": "Lendo…",
 
 	"badge.with_bots": "Conquistada numa partida contra o computador",

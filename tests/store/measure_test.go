@@ -175,7 +175,7 @@ func TestSnapshot_ReadsBackSanelyOnARealDatabase(t *testing.T) {
 	if rows := gaugeValue(t, got, `bingle_db_table_rows{table="moves"}`); rows != 0 {
 		t.Errorf("moves holds %v rows, want 0", rows)
 	}
-	for _, table := range []string{"games", "players", "moves", "batches", "notify_contacts", "game_versions"} {
+	for _, table := range []string{"games", "players", "moves", "batches", "bot_reports", "notify_contacts", "game_versions"} {
 		if !strings.Contains(got, `bingle_db_table_rows{table="`+table+`"}`) {
 			t.Errorf("no row count for %s", table)
 		}

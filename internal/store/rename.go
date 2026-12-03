@@ -13,7 +13,7 @@ type GameRename struct {
 }
 
 // RenameGames moves everything stored under the former id of each game to its
-// id now, in one transaction: the games, their batches, tournaments, setup
+// id now, in one transaction: the games, their batches, bot reports, tournaments, setup
 // profiles, scores, ratings and rating history, badges and the versions seen.
 // It finds nothing to do once it has run. It returns how many rows moved.
 func (s *Store) RenameGames(ctx context.Context, renames []GameRename) (int64, error) {
@@ -47,6 +47,10 @@ func (s *Store) RenameGames(ctx context.Context, renames []GameRename) (int64, e
 				r.To, len(r.From)+1, r.From, r.From+"~*"); err != nil {
 				return 0, fmt.Errorf("renaming %q in %s: %w", r.From, table, err)
 			}
+		}
+		// A game has one bot report, so one already there makes way.
+		if err := run(`UPDATE OR REPLACE bot_reports SET game_def_id = ? WHERE game_def_id = ?`, r.To, r.From); err != nil {
+			return 0, fmt.Errorf("renaming %q in bot_reports: %w", r.From, err)
 		}
 		for _, stmt := range []string{
 			`UPDATE games SET tutorial = ? || substr(tutorial, ?) WHERE tutorial GLOB ?`,

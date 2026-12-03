@@ -547,6 +547,11 @@
 	"analysis.close_guide": "Закрыть руководство",
 	"analysis.signin": "Сталкивать ботов друг с другом могут только вошедшие игроки. {signin}, чтобы запустить серию; отчёты ниже доступны всем.",
 	"analysis.batches": "Серии",
+	"analysis.bot_report": "Отчёт о ботах",
+	"analysis.stop": "Остановить",
+	"analysis.make_again": "Составить заново",
+	"analysis.out_of_date": "Устарел",
+	"analysis.nothing_out_of_line": "Отклонений нет",
 	"analysis.reading": "Читаем…",
 
 	"badge.with_bots": "Получен в партии с компьютерными соперниками",

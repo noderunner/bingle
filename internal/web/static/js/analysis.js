@@ -4,7 +4,8 @@
 //
 // A batch plays hundreds of games in memory, with no rooms and no database rows
 // per move, and reports what happened: how often each seat won, how long the
-// games ran and how they ended.
+// games ran and how they ended. A bot report plays no match: it says what each bot's
+// search does in one game (ADR 0184).
 
 import { h, clear, store } from "./util.js";
 import { api, gameTitle, whoAmI } from "./api.js";
@@ -13,6 +14,7 @@ import { renderMarkdown } from "./markdown.js";
 import { t, tParts } from "./i18n.js";
 import { seatKey } from "./paint.js";
 import { botLadder } from "./botladder.js";
+import { formatTime } from "./times.js";
 
 const SETUP_KEY = "bingle.analysis";
 const STATUS_TEXT = { queued: "batch.queued", running: "batch.running", done: "batch.done", cancelled: "batch.cancelled", failed: "batch.failed", interrupted: "batch.interrupted" };
@@ -25,6 +27,8 @@ let defs = [];
 let botList = [];
 let timer = null;
 const expanded = new Set(); // the batches whose card shows its report
+const openReports = new Set(); // the games whose bot report is open
+let mayRun = false;
 
 function setup() {
 	const s = store.get(SETUP_KEY, {}) || {};
@@ -76,6 +80,7 @@ function form(host, maxGames) {
 	const seats = h("div", { id: "analysis-seats-field" });
 	const err = h("div", { class: "error-text", id: "analysis-error", role: "alert" });
 	const start = h("button", { type: "button", id: "analysis-start", class: "primary" }, t("analysis.run"));
+	const look = h("button", { type: "button", id: "analysis-bot-report" }, t("analysis.bot_report"));
 
 	const paintSeats = async () => {
 		clear(seats);
@@ -119,6 +124,29 @@ function form(host, maxGames) {
 		}
 	});
 
+	// The game's report is opened when there is one, and made when there is not.
+	look.addEventListener("click", async () => {
+		err.textContent = "";
+		const game = gameSel.value;
+		look.disabled = true;
+		try {
+			const { bot_reports: list } = await api.botReports();
+			const has = list.find((r) => r.game_def_id === game);
+			if (has && has.kept) openReports.add(game);
+			else await api.startBotReport(game);
+			await refreshReports(true);
+			const row = reportRowOf(game);
+			if (has && has.kept && row) {
+				row.scrollIntoView({ block: "nearest" });
+				row.querySelector("[data-open-report]").focus();
+			}
+		} catch (e) {
+			err.textContent = e.message;
+		} finally {
+			look.disabled = false;
+		}
+	});
+
 	host.append(
 		h(
 			"div",
@@ -129,7 +157,7 @@ function form(host, maxGames) {
 			h("div", { class: "field" }, h("label", { for: "analysis-games" }, t("analysis.how_many")), count),
 			h("div", { class: "field" }, h("label", { class: "check" }, rotate, h("span", {}, t("analysis.rotate")))),
 			err,
-			h("div", { class: "row" }, start),
+			h("div", { class: "row" }, start, look),
 		)
 	);
 }
@@ -233,6 +261,112 @@ async function fillReport(id, host) {
 	}
 }
 
+// ---- the bot reports --------------------------------------------------------
+
+const reportRowOf = (game) => [...document.querySelectorAll("#analysis-bot-reports > li")].find((li) => li.dataset.botReport === game);
+
+function reportName(id) {
+	const def = defs.find((d) => d.id === id);
+	return def ? gameTitle(def) : gameName(id);
+}
+
+function reportStatus(r) {
+	if (LIMIT_TEXT[r.limit]) return t(LIMIT_TEXT[r.limit]);
+	if (r.status === "done" && r.kept.out_of_date) return t("analysis.out_of_date");
+	return t(STATUS_TEXT[r.status]);
+}
+
+function reportRow(r) {
+	const game = r.game_def_id;
+	const live = r.status === "running" || r.status === "queued";
+	const on = Boolean(r.kept) && openReports.has(game);
+	const err = h("span", { class: "error-text", role: "alert" }, r.limit ? "" : r.error || "");
+	const body = h("div", { class: "batch-report", hidden: !on });
+	const row = h(
+		"li",
+		{ "data-bot-report": game },
+		h("div", { class: "title grow" }, `${reportName(game)} · ${t("analysis.bot_report")}`),
+		r.kept ? h("span", { class: "small muted" }, formatTime(r.kept.finished_at)) : null,
+		h("span", { class: `batch-status ${r.status}${r.kept && r.kept.out_of_date ? " limit" : ""}` }, reportStatus(r)),
+		err
+	);
+	const act = (words, attr, call) => {
+		const b = h("button", { type: "button", class: "ghost", [attr]: game }, words);
+		b.addEventListener("click", async () => {
+			b.disabled = true;
+			err.textContent = "";
+			try {
+				await call(game);
+				await refreshReports(true);
+			} catch (e) {
+				err.textContent = e.message;
+				b.disabled = false;
+			}
+		});
+		return b;
+	};
+	if (r.can_stop) row.append(act(t("analysis.stop"), "data-stop-report", api.stopBotReport));
+	const again = !live && mayRun && defs.some((d) => d.id === game && !d.withdrawn);
+	// A report that failed with none kept has nothing to open and be made again from.
+	if (again && !r.kept) row.append(act(t("analysis.make_again"), "data-make-report", api.startBotReport));
+	if (!r.kept) return row;
+	const open = h("button", { type: "button", class: "ghost", "data-open-report": game, "aria-expanded": on ? "true" : "false" }, t("analysis.report"));
+	const fill = () => fillBotReport(game, body, again ? act(t("analysis.make_again"), "data-make-report", api.startBotReport) : null);
+	open.addEventListener("click", () => {
+		const show = !openReports.has(game);
+		if (show) openReports.add(game);
+		else openReports.delete(game);
+		open.setAttribute("aria-expanded", show ? "true" : "false");
+		body.hidden = !show;
+		if (show) fill();
+	});
+	if (on) fill();
+	row.append(open, body);
+	return row;
+}
+
+// What a report says is the server's, in English whatever the page's language.
+async function fillBotReport(game, host, again) {
+	host.replaceChildren(h("p", { class: "muted" }, t("analysis.reading_report")));
+	try {
+		const { report, text } = await api.botReport(game);
+		const found = (report && report.findings) || [];
+		host.replaceChildren(
+			found.length
+				? h("ul", { class: "bot-report-findings", lang: "en", dir: "ltr" }, found.map((f) => h("li", { "data-finding": f.code }, f.text)))
+				: h("p", { class: "bot-report-findings" }, t("analysis.nothing_out_of_line")),
+			h("pre", { class: "bot-report-text", lang: "en", dir: "ltr", tabindex: 0, role: "region", "aria-label": t("analysis.bot_report") }, text || ""),
+			...(again ? [again] : [])
+		);
+	} catch (e) {
+		host.replaceChildren(h("p", { class: "error-text" }, e.message));
+	}
+}
+
+// The rows are drawn again only when they have changed, so that a report being
+// read stays where it was while another is made.
+let reportsShown = "";
+let reportTimer = null;
+
+async function refreshReports(always) {
+	const list = document.getElementById("analysis-bot-reports");
+	if (!list) return;
+	clearTimeout(reportTimer);
+	try {
+		const { bot_reports: reports } = await api.botReports();
+		const now = JSON.stringify(reports);
+		if (always || now !== reportsShown) {
+			reportsShown = now;
+			list.replaceChildren(...reports.map(reportRow));
+			list.hidden = !reports.length;
+		}
+		if (reports.some((r) => r.status === "running" || r.status === "queued")) reportTimer = setTimeout(refreshReports, 3000);
+	} catch (_) {
+		// The server is away, and the batches' list says so.
+		reportTimer = setTimeout(refreshReports, 10000);
+	}
+}
+
 async function refresh() {
 	const list = document.getElementById("analysis-batches");
 	if (!list) return;
@@ -302,7 +436,8 @@ export async function mountAnalysis(host) {
 	// baseline every other bot is measured against. Running one is an
 	// account's (run_batch); reading the reports and the guide is anybody's.
 	const me = await whoAmI();
-	if ((me.caps || []).includes("run_batch")) {
+	mayRun = (me.caps || []).includes("run_batch");
+	if (mayRun) {
 		const limits = (await api.batches().catch(() => ({}))).limits || {};
 		form(top, limits.games || 5000);
 	} else {
@@ -320,8 +455,9 @@ export async function mountAnalysis(host) {
 			"div",
 			{ class: "card analysis-batches-card" },
 			h("h2", {}, t("analysis.batches")),
+			h("ul", { class: "my-games batch-list", id: "analysis-bot-reports", hidden: true, "aria-label": t("analysis.bot_report") }),
 			h("ul", { class: "my-games batch-list", id: "analysis-batches" }, h("li", { class: "muted" }, t("analysis.reading")))
 		)
 	);
-	await refresh();
+	await Promise.all([refresh(), refreshReports()]);
 }

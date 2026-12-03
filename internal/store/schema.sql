@@ -135,6 +135,18 @@ CREATE TABLE IF NOT EXISTS batch_games (
     PRIMARY KEY (batch_id, idx)
 );
 
+-- The newest finished bot report of each game (see internal/botreport/runner,
+-- ADR 0184): the versions it was made with, the report as JSON, and its numbers
+-- as text.
+CREATE TABLE IF NOT EXISTS bot_reports (
+    game_def_id  TEXT PRIMARY KEY,
+    game_version TEXT NOT NULL,
+    engine       TEXT NOT NULL,
+    finished_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    report       TEXT NOT NULL,
+    text         TEXT NOT NULL
+);
+
 -- Email notifications (see session/notify.go and docs/history/email-notifications-plan.md).
 -- A secret that proves a seat belongs to the browser that took it (only a hash
 -- is kept), keyed by the player's name in the game.

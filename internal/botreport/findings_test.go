@@ -2,6 +2,7 @@ package botreport
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/bots"
@@ -61,6 +62,11 @@ func TestWhatIsOutOfLineIsSaid(t *testing.T) {
 		c.fault(r)
 		if got := said(r); !slices.Equal(got, []string{c.code}) {
 			t.Errorf("%s: the report says %v", c.code, got)
+			continue
+		}
+		f := findings(r)[0]
+		if f.Timed != slices.Contains(timed, c.code) || f.Timed != strings.HasSuffix(f.Text, "depends on the machine") {
+			t.Errorf("%s: %+v", c.code, f)
 		}
 	}
 	// What is not a fault: an opening's ties, a forced end, a depth it was told.
