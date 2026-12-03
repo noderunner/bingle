@@ -233,6 +233,23 @@ func (s *Store) ListMoves(ctx context.Context, gameID int64, sinceSeq int) ([]Mo
 	return moves, nil
 }
 
+// FirstMoveAfter is the seat and resulting state of the first moves row of gameID
+// with seq > sinceSeq, which is all ListMoves(sinceSeq)[0] is asked for: one row
+// is read, not every later one. ErrNotFound if there is none.
+func (s *Store) FirstMoveAfter(ctx context.Context, gameID int64, sinceSeq int) (seat int, resultingState string, err error) {
+	err = s.queryRow(ctx, "FirstMoveAfter",
+		`SELECT seat, resulting_state FROM moves WHERE game_id = ? AND seq > ? ORDER BY seq LIMIT 1`,
+		gameID, sinceSeq,
+	).Scan(&seat, &resultingState)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, "", ErrNotFound
+	}
+	if err != nil {
+		return 0, "", fmt.Errorf("reading the first move after seq %d for game_id=%d: %w", sinceSeq, gameID, err)
+	}
+	return seat, resultingState, nil
+}
+
 func scanMoveByID(ctx context.Context, q rowQuerier, name string, id int64) (Move, error) {
 	var m Move
 	var captured, captures sql.NullString
