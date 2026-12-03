@@ -514,7 +514,7 @@ func buildGameInfo(cg *catalog.CompiledGame) GameInfo {
 	info.Options = def.Options
 	info.DefaultClockMinutes = def.DefaultClockMinutes
 
-	start := state.InitialState(cg)
+	start := state.SampleStart(cg)
 	info.Start = StartDTO{Cells: map[string][]PieceOnBoardDTO{}, Reserves: start.Reserves()}
 	for _, id := range start.Occupied() {
 		for _, o := range start.Stack(id) {
@@ -717,7 +717,7 @@ func notationHelp(cg *catalog.CompiledGame) []string {
 	if has[catalog.ActionSwap] {
 		out = append(out, "Swap sides (pie rule): 'swap'.")
 	}
-	if start := state.InitialState(cg); true {
+	if start := state.SampleStart(cg); true {
 		if moves := state.LegalSelections(cg, start, state.StartSeat(cg, start)); len(moves) > 0 {
 			out = append(out, "Example of a legal first move: '"+state.FormatMove(cg, moves[0])+"'.")
 		}
