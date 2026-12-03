@@ -239,6 +239,9 @@ type classified struct {
 	wins   []state.Selection
 	safe   []state.Selection
 	unsafe []state.Selection
+	// unlooked is how many of safe were kept without looking at the replies,
+	// and applied how many selections and replies were applied (SearchStats).
+	unlooked, applied int
 }
 
 // replyBudget bounds the opponent-reply checks of one classify call, in
@@ -280,6 +283,7 @@ func classify(ctx context.Context, game *catalog.CompiledGame, st *state.BoardSt
 		}
 		// Does the opponent have an immediate winning reply?
 		if budget <= 0 {
+			out.unlooked++
 			out.safe = append(out.safe, mv)
 			continue
 		}
@@ -299,6 +303,7 @@ func classify(ctx context.Context, game *catalog.CompiledGame, st *state.BoardSt
 			out.safe = append(out.safe, mv)
 		}
 	}
+	out.applied = len(legal) + (replyBudget-budget)/cost
 	return out, nil
 }
 
@@ -347,6 +352,7 @@ func (b *tacticalBot) Choose(ctx context.Context, game *catalog.CompiledGame, st
 	if len(legal) == 0 {
 		return state.Selection{}, ErrNoMoves
 	}
+	stats := startStats(ctx)
 	if _, ok := state.SearcherOf(game); ok {
 		b.mu.Lock()
 		seed := b.rng.Uint64()
@@ -356,16 +362,20 @@ func (b *tacticalBot) Choose(ctx context.Context, game *catalog.CompiledGame, st
 			return state.Selection{}, err
 		}
 		if ok {
+			stats.done(SearchedInRules)
 			return ev.Move, nil
 		}
 	}
 	b.mu.Lock()
 	st = state.Determinize(game, st, seat, b.rng)
 	b.mu.Unlock()
+	start := time.Now()
 	c, err := classify(ctx, game, st, seat, legal)
 	if err != nil {
 		return state.Selection{}, err
 	}
+	stats.filter(&c, start)
+	stats.done(Searched)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	switch {
@@ -511,7 +521,9 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	if len(legal) == 0 {
 		return Evaluation{}, ErrNoMoves
 	}
+	stats := startStats(ctx)
 	if len(legal) == 1 {
+		stats.done(OnlyMove)
 		return Evaluation{Move: legal[0], WinRate: 0.5, Alternatives: []Candidate{{Move: legal[0], WinRate: 0.5}}}, nil
 	}
 
@@ -520,6 +532,7 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	b.mu.Unlock()
 	if !state.WorthSearching(game, st) {
 		mv := legal[rng.Intn(len(legal))]
+		stats.done(NotWorth)
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
 	}
 	// Search a sample of the world the seat can actually know: dice and the
@@ -533,16 +546,20 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 			Plies: o.MaxPlayoutPlies, Exploration: o.Exploration, Seed: rng.Uint64(),
 		})
 		if ok || err != nil {
+			stats.done(SearchedInRules)
 			return ev, err
 		}
 	}
 
+	start := time.Now()
 	c, err := classify(ctx, game, st, seat, legal)
 	if err != nil {
 		return Evaluation{}, err
 	}
+	stats.filter(&c, start)
 	if len(c.wins) > 0 {
 		mv := c.wins[rng.Intn(len(c.wins))]
+		stats.done(WinFound)
 		return Evaluation{Move: mv, WinRate: 1, Alternatives: []Candidate{{Move: mv, WinRate: 1}}}, nil
 	}
 	candidates := c.safe
@@ -550,6 +567,7 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 		candidates = legal
 	}
 	if len(candidates) == 1 {
+		stats.done(OnlyMove)
 		return Evaluation{Move: candidates[0], WinRate: 0.5, Alternatives: []Candidate{{Move: candidates[0], WinRate: 0.5}}}, nil
 	}
 
@@ -558,6 +576,8 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	w.order(game, root, rng)
 	deadline := time.Now().Add(o.Budget)
 
+	// Every playout's plies and those cut off, for a record (SearchStats).
+	plies, cutOff := 0, 0
 	for it := 0; ; it++ {
 		if o.MaxIterations > 0 && it >= o.MaxIterations {
 			break
@@ -565,7 +585,9 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 		if it%4 == 0 && (time.Now().After(deadline) || ctx.Err() != nil) {
 			break
 		}
-		iterate(game, root, rng, w, &o)
+		n, cut := iterate(game, root, rng, w, &o)
+		plies += n
+		cutOff += cut
 	}
 
 	// One atomic add per search; see nodes.go.
@@ -575,6 +597,11 @@ func (b *mctsBot) Evaluate(ctx context.Context, game *catalog.CompiledGame, st *
 	// alternatives.
 	children := append([]*mctsNode(nil), root.children...)
 	sort.SliceStable(children, func(i, j int) bool { return children[i].visits > children[j].visits })
+	if stats != nil {
+		_, byHeuristic := state.HeuristicValue(game, st, seat)
+		stats.mcts(root, children, len(candidates), plies, cutOff, byHeuristic, &o)
+		stats.done(Searched)
+	}
 	if len(children) == 0 {
 		mv := candidates[rng.Intn(len(candidates))]
 		return Evaluation{Move: mv, WinRate: 0.5, Alternatives: []Candidate{{Move: mv, WinRate: 0.5}}}, nil
@@ -658,7 +685,9 @@ func drawWeighted(ws []float64, rng *rand.Rand) int {
 	return len(ws) - 1
 }
 
-func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) {
+// iterate runs one playout, and returns how many plies it played and 1 if it was
+// cut off.
+func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) (plies, cut int) {
 	node := root
 
 	// Descent.
@@ -683,7 +712,7 @@ func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weigh
 
 		res, err := state.Apply(game, node.st, node.seat, mv)
 		if err != nil {
-			return
+			return 0, 0
 		}
 		child := &mctsNode{
 			st:       res.NewState,
@@ -707,7 +736,7 @@ func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weigh
 	}
 
 	// Simulation.
-	winner, decided, hv, hvSeat, haveHV := playout(game, node, rng, w, o)
+	p := playout(game, node, rng, w, o)
 
 	// Backpropagation: score from the perspective of each node's mover.
 	for n := node; n != nil; n = n.parent {
@@ -716,24 +745,25 @@ func iterate(game *catalog.CompiledGame, root *mctsNode, rng *rand.Rand, w weigh
 			continue
 		}
 		switch {
-		case !decided && haveHV:
+		case !p.decided && p.haveHV:
 			// An unfinished playout of a long game: the game's own
 			// valuation of the final position stands in for the result.
 			// Held to [-1, 1], so that no game's heuristic makes a playout
 			// worth more than a win or less than a loss.
-			v := max(-1, min(1, hv))
-			if n.mover != hvSeat {
+			v := max(-1, min(1, p.hv))
+			if n.mover != p.hvSeat {
 				v = -v
 			}
 			n.score += 0.5 + 0.5*v
-		case !decided:
+		case !p.decided:
 			n.score += 0.5
-		case winner == n.mover:
+		case p.winner == n.mover:
 			n.score += 1
-		case winner < 0:
+		case p.winner < 0:
 			n.score += 0.5
 		}
 	}
+	return p.plies, p.cut
 }
 
 func selectChild(n *mctsNode, o *MCTSOptions) *mctsNode {
@@ -753,15 +783,28 @@ func selectChild(n *mctsNode, o *MCTSOptions) *mctsNode {
 	return best
 }
 
+// played is how a playout ended.
+type played struct {
+	// winner is the winning seat, or -1 for a draw; decided is false when the
+	// playout stopped before the end.
+	winner  int
+	decided bool
+	// hv is the heuristic's value of where it stopped for hvSeat, if haveHV.
+	hv     float64
+	hvSeat int
+	haveHV bool
+	// plies is how many it played, and cut is 1 when it stopped at the cap.
+	plies, cut int
+}
+
 // playout plays random moves from node to the end of the game (or the ply
-// cap), drawn by weight where the game weighs them. winner is the winning
-// seat, or -1 for a draw; decided is false when the cap was hit.
-func playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) (winner int, decided bool, hv float64, hvSeat int, haveHV bool) {
+// cap), drawn by weight where the game weighs them.
+func playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weighers, o *MCTSOptions) played {
 	if node.terminal {
 		if node.winner != nil {
-			return *node.winner, true, 0, 0, false
+			return played{winner: *node.winner, decided: true}
 		}
-		return -1, true, 0, 0, false
+		return played{winner: -1, decided: true}
 	}
 	st, seat := node.st, node.seat
 	for ply := 0; ply < o.MaxPlayoutPlies; ply++ {
@@ -770,22 +813,23 @@ func playout(game *catalog.CompiledGame, node *mctsNode, rng *rand.Rand, w weigh
 		// moves are plain silly.
 		moves := state.GuidedMoves(game, st, seat, state.LegalSelections(game, st, seat))
 		if len(moves) == 0 {
-			return -1, true, 0, 0, false
+			return played{winner: -1, decided: true, plies: ply}
 		}
 		res, err := state.Apply(game, st, seat, w.pick(game, st, seat, moves, rng))
 		if err != nil {
-			return -1, false, 0, 0, false
+			return played{winner: -1, plies: ply}
 		}
 		if res.GameEnded {
 			if res.WinnerSeat != nil {
-				return *res.WinnerSeat, true, 0, 0, false
+				return played{winner: *res.WinnerSeat, decided: true, plies: ply + 1}
 			}
-			return -1, true, 0, 0, false
+			return played{winner: -1, decided: true, plies: ply + 1}
 		}
 		st, seat = res.NewState, res.NextImpulseSeat
 	}
+	out := played{winner: -1, plies: o.MaxPlayoutPlies, cut: 1}
 	if v, ok := state.HeuristicValue(game, st, seat); ok {
-		return -1, false, v, seat, true
+		out.hv, out.hvSeat, out.haveHV = v, seat, true
 	}
-	return -1, false, 0, 0, false
+	return out
 }

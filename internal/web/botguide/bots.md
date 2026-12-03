@@ -158,6 +158,43 @@ What the report tells you:
   ply ceiling, which usually means a rule is missing an ending.
 * **Moves per game** sets the pace of a real game and the cost of every future batch.
 
+## A bot report
+
+A batch says which bot wins. A **bot report** says what each bot's search is doing in a game, without
+playing a match: it is the look before a batch, to say what is worth one. It is a script in bingle's
+source, and takes about two minutes of one CPU:
+
+```
+go run scripts/botreport/main.go meridians
+```
+
+It plays twenty games of random moves, takes positions at the opening and a quarter, a half and three
+quarters of the way through, runs each bot on them, and ends with what is **out of line**:
+
+* **MCTS has N playouts for each candidate move.** Under about ten, it chooses on noise. Shorter
+  playouts, a narrower list of moves (a guide) or weights on them are what help.
+* **More playouts do not settle MCTS.** The same position is searched with several seeds. A bot whose
+  seeds disagree, and agree much more at four times the playouts, is only short of playouts. One whose
+  seeds agree no more is learning little from them, or the moves are alike.
+* **Playouts are cut off.** They stop before the end of the game, and are worth what the heuristic
+  says, or nothing where there is none. That may be what the game's settings ask for.
+* **Random games reach the cap.** A game that random moves do not end gives playouts little to say.
+* **Minimax completes N plies**, or **scores moves alike**: it does not see far enough, or what it
+  counts says nothing there.
+* **Tactical takes N ms a move**, or its **reply budget ran out**: the one-ply look that MCTS takes
+  first is slow (and not in MCTS's second), or did not look at every reply.
+* **The heuristic** leaves [-1, 1], or puts the eventual winner ahead no more often than chance
+  would.
+* **Pieces come back**: the bot moves them to and fro.
+* **A seed does not repeat**, a **win rate leaves [0, 1]**, or **Determinize changes what the seat
+  sees**: these are bugs.
+
+The numbers above those sentences are by position, with a count beside every time: compare the counts,
+since the times, and how many playouts a second holds, depend on the machine. The random games say how
+long a game is and how it ends, and the calls what one step of the rules costs, which sets everything
+else. A game from a pack is searched inside its own rules, so its report is shorter and says what is
+missing.
+
 ## For game designers
 
 A batch is the cheapest playtest you will ever run. What to look at, in order:
