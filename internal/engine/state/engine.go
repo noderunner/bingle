@@ -31,6 +31,25 @@ func InitialState(game *catalog.CompiledGame) *BoardState {
 	return declaredStart(game, seed)
 }
 
+// sampleSeed seeds the start a game's definition shows (ADR 0164): a game of
+// chance is set up anew for each table, but what the API says of the game is
+// the same at every request and every start of the server.
+const sampleSeed = 21
+
+// SampleStart is the start the definition of game shows, as InitialState is a
+// table's: the game's chance seeded by one fixed seed, so that it never
+// changes.
+func SampleStart(game *catalog.CompiledGame) *BoardState {
+	if rs, ok := RulesetOf(game); ok {
+		st, err := rs.Start(game, sampleSeed)
+		if err != nil {
+			return NewBoardState()
+		}
+		return st
+	}
+	return declaredStart(game, sampleSeed)
+}
+
 // declaredStart is a declared game's starting position, its cards dealt
 // with seed (ADR 0119).
 func declaredStart(game *catalog.CompiledGame, seed uint64) *BoardState {

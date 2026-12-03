@@ -30,3 +30,8 @@ own field, checked by the same loader.
 - Every public game that had a sample in its web file has it in its definition. `TestNoDefinitionCarriesItsLook` no
   longer lists `preview`, and a new test holds the API's game info to sending it for each.
 - A client draws a sample from the API alone, or its own.
+- A game's definition answers the same at every request and every start of the server (#524). The `start` it
+  sends, and the example of a first move in `notation_help`, are those of a position seeded by one fixed seed
+  (`state.SampleStart`), so a game set up anew for each table (Chess960, The Final Harvest, a deal of cards) no longer
+  sends a new one with each request. How a table is set up is unchanged. `tests/app` holds every built-in game's
+  definition to it.
