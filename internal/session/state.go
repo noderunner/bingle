@@ -439,15 +439,15 @@ func (m *Manager) impulseSeatAt(ctx context.Context, compiled *catalog.CompiledG
 		first := firstSeatOf(compiled, game)
 		return &first
 	}
-	moves, err := m.store.ListMoves(ctx, game.ID, seq-1)
-	if err != nil || len(moves) == 0 {
+	moverSeat, doc, err := m.store.FirstMoveAfter(ctx, game.ID, seq-1)
+	if err != nil {
 		return nil
 	}
 	bs := state.NewBoardState()
-	if err := bs.UnmarshalJSON([]byte(moves[0].ResultingState)); err != nil {
+	if err := bs.UnmarshalJSON([]byte(doc)); err != nil {
 		return nil
 	}
-	next, err := state.ImpulseAfter(compiled, bs, moves[0].Seat)
+	next, err := state.ImpulseAfter(compiled, bs, moverSeat)
 	if err != nil {
 		return nil
 	}
