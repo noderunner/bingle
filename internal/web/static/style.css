@@ -1648,6 +1648,7 @@ body.m-mode .options-window { top: 0; left: 0; right: 0; bottom: 0; width: auto;
 .pc-slot { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
 .pc-caption { font: 600 11px system-ui, sans-serif; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 .pc-caption.icon { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; }
+.pc-slot.took .pcard { outline: 2px solid #d99a00; outline-offset: 1px; }
 .pc-star { color: #d99a00; font-size: 14px; line-height: 1; }
 .layout-fan .pc-slot + .pc-slot { margin-left: calc(var(--cw) * -0.58); }
 .layout-fan .pc-btn:hover, .layout-fan .pc-slot:hover { z-index: 3; }

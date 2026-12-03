@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.183.0 - 2026-12-03
+
+### Bingle Core 0.183.0
+- Uma vaza terminada fica na mesa, com quem a ganhou marcado, até o próximo lance ou por um momento
+
 ## 0.182.0 - 2026-12-01
 
 ### Bingle Core 0.182.0

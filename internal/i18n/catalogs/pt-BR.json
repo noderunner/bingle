@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: o verso de uma carta, oito naipes e quatro curingas",
 	"cards.face_down": "Uma carta virada para baixo",
+	"cards.took_trick": "{seat} ganhou a vaza",
 	"cards.terms_board": "O quadro de condições",
 	"cards.crossed_by": "{box}: riscada por {seat}",
 	"cards.crossed": "{box}: riscada",

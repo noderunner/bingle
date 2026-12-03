@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: рубашка карты, восемь мастей и четыре джокера",
 	"cards.face_down": "Карта рубашкой вверх",
+	"cards.took_trick": "Взятку забирает {seat}",
 	"cards.terms_board": "Таблица условий",
 	"cards.crossed_by": "{box}: вычеркнуто ({seat})",
 	"cards.crossed": "{box}: вычеркнуто",

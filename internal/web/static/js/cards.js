@@ -297,13 +297,46 @@ function zoneDef(info, id) {
 	return ((info.cards && info.cards.zones) || []).find((z) => z.id === id) || {};
 }
 
-/** The player's picture when the page can draw one (ctx.seatIconByLabel), else the words. */
-function captionNode(ctx, text) {
-	const star = /\s★$/.test(text);
+/**
+ * The player a caption names, and whether they took the cards: the zone says so
+ * (taken_by), or the caption ends in a star.
+ */
+function captionOf(ctx, zv, text) {
 	const name = text.replace(/\s★$/, "");
+	const taker = zv.taken_by ? ctx.seats.find((s) => s.seat === zv.taken_by) : null;
+	return { name, took: name !== text || (!!taker && taker.label === name) };
+}
+
+/** The player's picture when the page can draw one (ctx.seatIconByLabel), else the words. */
+function captionNode(ctx, { name, took }) {
+	const star = took ? h("span", { class: "pc-star", role: "img", title: tr("cards.took_trick", { seat: name }), "aria-label": tr("cards.took_trick", { seat: name }) }, "★") : null;
 	const icon = ctx.seatIconByLabel ? ctx.seatIconByLabel(name, 26) : null;
-	if (!icon) return h("span", { class: "pc-caption" }, text);
-	return h("span", { class: "pc-caption icon", title: text }, icon, star ? h("span", { class: "pc-star", "aria-label": "won the trick" }, "★") : null);
+	if (!icon) return h("span", { class: "pc-caption" }, name, star ? " " : null, star);
+	return h("span", { class: "pc-caption icon", title: name }, icon, star);
+}
+
+/** A zone's own key: a seat's zone carries its owner. */
+function zoneKey(zv) {
+	return zv.owner ? `${zv.id}:${zv.owner}` : zv.id;
+}
+
+/**
+ * The keys of the zones of the view now whose cards came together from another zone
+ * (`from`) since the view before: a trick just finished.
+ */
+export function cameTogether(before, now) {
+	const ids = (zv) => ((zv && zv.cards) || []).map((c) => c.id).join();
+	const was = new Map(((before && before.table) || []).map((zv) => [zoneKey(zv), zv]));
+	return ((now && now.table) || []).filter((zv) => zv.from && ids(zv) && ids(zv) !== ids(was.get(zoneKey(zv)))).map(zoneKey);
+}
+
+/** The view's zones, with the cards of those in ctx.held still in the zone they came from. */
+function tableZones(ctx) {
+	const zones = (ctx.view && ctx.view.table) || [];
+	const held = zones.filter((z) => ctx.held && ctx.held.includes(zoneKey(z)));
+	if (!held.length) return zones;
+	const back = new Map(held.map((z) => [z.from, { ...z, id: z.from, owner: 0, from: "" }]));
+	return [...zones.filter((z) => !held.includes(z) && (z.owner || !back.has(z.id))), ...back.values()];
 }
 
 /**
@@ -317,7 +350,7 @@ function drawZone(info, zv, ctx, next) {
 	const own = def.visibility === "owner" && zv.owner && zv.owner === ctx.me;
 	const order = own && !def.pile ? orderKey(ctx, zv) : "";
 	const cards = own && !def.pile ? inHandOrder(order, zv.cards || []) : zv.cards || [];
-	const key = zv.owner ? `${zv.id}:${zv.owner}` : zv.id;
+	const key = zoneKey(zv);
 	const el = h("div", { class: `zone layout-${layout}`, "data-zone": zv.id, "data-owner": zv.owner || null, "data-count": zv.count });
 	if (own) {
 		el.classList.add("zoomable");
@@ -341,7 +374,11 @@ function drawZone(info, zv, ctx, next) {
 			node = btn;
 		}
 		const wrap = h("span", { class: "pc-slot", style: `--i: ${i}` }, node);
-		if (zv.captions && zv.captions[i]) wrap.append(captionNode(ctx, zv.captions[i]));
+		if (zv.captions && zv.captions[i]) {
+			const caption = captionOf(ctx, zv, zv.captions[i]);
+			if (caption.took) wrap.classList.add("took");
+			wrap.append(captionNode(ctx, caption));
+		}
 		return wrap;
 	};
 	if (layout === "stack") {
@@ -369,31 +406,45 @@ function drawZone(info, zv, ctx, next) {
 	return el;
 }
 
+function inOrder(info, list) {
+	const defs = (info.cards && info.cards.zones) || [];
+	return [...list].sort((a, b) => defs.findIndex((d) => d.id === a.id) - defs.findIndex((d) => d.id === b.id));
+}
+
+/** The shared zones. One that cards go on from (a trick) has its place while it is empty. */
+function tableCenter(ctx, next) {
+	const { info } = ctx;
+	const zones = tableZones(ctx);
+	const from = new Set(["trick", ...zones.map((z) => z.from)]);
+	const mid = h("div", { class: "ct-center" });
+	for (const z of inOrder(info, zones.filter((z) => !z.owner))) {
+		const def = zoneDef(info, z.id);
+		if (!z.count && !from.has(z.id)) continue;
+		mid.append(h("div", { class: `ct-zone zone-${z.id}` }, h("div", { class: "ct-zone-label small muted" }, def.label || z.id), drawZone(info, z, ctx, next)));
+	}
+	return mid;
+}
+
+/** Draws the shared zones of a table on the page again, leaving the player's own alone. → its state */
+export function redrawCenter(center, ctx) {
+	const next = new Map([...(ctx.prev || [])].filter(([key]) => key.includes(":")));
+	center.replaceWith(tableCenter(ctx, next));
+	return next;
+}
+
 /**
  *   ctx.info, ctx.view ({table: [...]}), ctx.seats [{seat,label,color}], ctx.me,
  *   ctx.impulseSeat, ctx.playable, ctx.onCard, ctx.prev (Map),
+ *   ctx.held (keys of zones drawn where their cards came from: cameTogether),
  *   ctx.seatIconByLabel(label, px) (the picture of the player a caption names),
  *   ctx.top (a node drawn beside the shared zones: the board of terms)
  * → {node, state}
  */
 export function cardTable(ctx) {
-	const { info, view } = ctx;
-	const zones = (view && view.table) || [];
+	const { info } = ctx;
 	const next = new Map();
-	const mine = zones.filter((z) => z.owner && z.owner === ctx.me);
-	const shared = zones.filter((z) => !z.owner);
-	const order = (list) => {
-		const defs = (info.cards && info.cards.zones) || [];
-		return [...list].sort((a, b) => defs.findIndex((d) => d.id === a.id) - defs.findIndex((d) => d.id === b.id));
-	};
-	const mid = h("div", { class: "ct-center" });
-	for (const z of order(shared)) {
-		const def = zoneDef(info, z.id);
-		if (z.id === "last" && !z.count) continue;
-		if (z.id === "deck" && !z.count) continue;
-		if (z.id !== "deck" && z.id !== "last" && z.count === 0 && z.id !== "trick") continue;
-		mid.append(h("div", { class: `ct-zone zone-${z.id}` }, h("div", { class: "ct-zone-label small muted" }, def.label || z.id), drawZone(info, z, ctx, next)));
-	}
+	const mine = tableZones(ctx).filter((z) => z.owner && z.owner === ctx.me);
+	const mid = tableCenter(ctx, next);
 	const node = h("div", { class: "card-table", id: "card-table", "aria-label": "Cards" });
 	const top = h("div", { class: "ct-top" });
 	if (ctx.top) top.append(ctx.top);
@@ -404,7 +455,7 @@ export function cardTable(ctx) {
 	if (me) {
 		const box = h("div", { class: "ct-seat me" + (ctx.impulseSeat === me.seat ? " on-impulse" : ""), "data-seat": me.seat });
 		const parts = h("div", { class: "ct-zones" });
-		for (const z of order(mine)) {
+		for (const z of inOrder(info, mine)) {
 			const def = zoneDef(info, z.id);
 			if (z.count === 0 && z.id !== "hand") continue;
 			const part = h("div", { class: `ct-zone zone-${z.id}` });

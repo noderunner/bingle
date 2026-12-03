@@ -487,7 +487,7 @@ A game with one seat has no Submit, its Resign button says **Give up**, and the 
 ## Card tables and hands
 
 A game with a `cards` section draws a **card table** (`js/cards.js`, `#card-table`): what the
-players share in the middle (the trick, the piles, the last trick), the board of terms beside it
+players share in the middle (the trick, the piles, the last trick with who took it marked), the board of terms beside it
 where the game has one, and the viewer's own zones below. The other players' hands are not drawn;
 the list of players says how many cards each one holds.
 
@@ -919,6 +919,14 @@ between the socket and what is drawn). **Move Pace** (`#opt-move-pace`, `bingle.
 - **A seat's own secrets:** in a game with secrets the position after each impulse is read in the
   player's own view (`GET …/state?at_ply=`) as the move arrives; a selection inside another seat's
   impulse is shown with that impulse's end.
+- **A finished trick** ([ADR 0182](decisions/0182-a-finished-trick-says-where-it-was-played.md)): when
+  the position shown has a zone with `from` whose cards are not those it had in the position shown
+  before, its cards are drawn in that zone, the card of the seat in `taken_by` marked, and the zone
+  itself (*Last trick*) is hidden. This ends when the next move is shown, or after the gap between
+  two impulses when none waits; a selection that finished a trick has that gap after it even when
+  the same impulse goes on. A player's own last card holds it too, while their move is pending. A
+  click or a key, as above, ends it early; a click on a card that can be played also plays it.
+  Nothing is held at *At once*, nor where nothing waits or nothing is queued (above).
 - A test sets `window.bingleTest = {handClock: true}` before the page runs to move the queue's
   clock itself (`window.bingleTest.clock.advance(ms)`); every test browser starts at *At once*
   (`paceOffScript`).

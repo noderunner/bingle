@@ -1089,6 +1089,20 @@
       },
       "type": "object"
     },
+    "Card": {
+      "description": "Card is one card of a game in progress.",
+      "properties": {
+        "id": {
+          "description": "ID is the card's instance id; empty for a card the viewer cannot see.",
+          "type": "string"
+        },
+        "up": {
+          "description": "Up is whether the card lies face up (visible to everyone, unless its zone shows it to all or to none).",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "CardBackDef": {
       "description": "CardBackDef is the back of a card. What a client paints it in is the client's (ADR 0154: the web page's web.yaml).",
       "properties": {
@@ -5898,13 +5912,54 @@
         "scope"
       ],
       "type": "object"
+    },
+    "ZoneView": {
+      "description": "ZoneView is one zone as a client draws it: an entry of a position's ext.view.table, in a game with cards.",
+      "properties": {
+        "captions": {
+          "description": "Captions label the cards (who played each one), when the game sets them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cards": {
+          "description": "Cards are the cards in order (bottom first), a redacted card having no id. A zone of which the viewer can see nothing, drawn as a stack or only counted, sends no cards.",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "type": "array"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "from": {
+          "description": "From is the id of the zone these cards were last in, together: the finished trick's is the trick's. When the cards of such a zone are not the ones it had in the position shown before, a client may show them in From's place for a moment (ADR 0182).",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "integer"
+        },
+        "taken_by": {
+          "description": "TakenBy is the seat that took the cards (0: none). The card it won them with is the one captioned with that seat's label.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "count"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.44.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.45.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.44.0",
+  "x-api-version": "1.45.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

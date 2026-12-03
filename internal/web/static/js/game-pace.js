@@ -65,7 +65,8 @@ export function handClock() {
  *              what can be read of it)
  *
  * Items carry `ply`. One is due one gap after the one before it was shown: the impulse gap
- * when it starts another ply, the selection gap when it goes on with the ply shown.
+ * when it starts another ply or the one before it `holds` (it finished a trick), the
+ * selection gap when it goes on with the ply shown.
  */
 export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 	const items = [];
@@ -86,7 +87,8 @@ export function makeQueue({ clock, show, gaps, cap, join = () => false }) {
 
 	function showGroup(group) {
 		lastAt = clock.now();
-		lastPly = group[group.length - 1].ply;
+		const end = group[group.length - 1];
+		lastPly = end.holds ? null : end.ply;
 		const last = items.length === 0;
 		const e = epoch;
 		const current = () => e === epoch;

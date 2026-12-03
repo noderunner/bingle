@@ -1542,6 +1542,7 @@
 	"cards.suit_of": "{suit}: {place}",
 	"cards.preview": "{set}: el dorso de una carta, ocho palos y cuatro comodines",
 	"cards.face_down": "Una carta boca abajo",
+	"cards.took_trick": "{seat} ganó la baza",
 	"cards.terms_board": "El tablero de condiciones",
 	"cards.crossed_by": "{box}: tachada por {seat}",
 	"cards.crossed": "{box}: tachada",
