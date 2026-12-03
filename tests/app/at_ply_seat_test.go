@@ -94,9 +94,14 @@ func TestStateAtPly_ImpulseSeatAfterTakeBacks(t *testing.T) {
 			t.Fatalf("move: %d %v", code, out)
 		}
 	}
-	// A move that turned a card up cannot be taken back, so try games until one can.
-	for attempt := 0; attempt < 40; attempt++ {
-		room := newTakRoom(t, baseURL, "solitaire", "Ana")
+	// A move that turned a card up cannot be taken back, so try deals until one
+	// can. The deals are named, so the same ones are tried in every run.
+	for attempt := 1; attempt <= 40; attempt++ {
+		var created createGameResponse
+		if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "solitaire", "player_name": "Ana", "seed": strconv.Itoa(attempt)}, &created); code != 200 {
+			t.Fatalf("create solitaire: %d", code)
+		}
+		room := created.RoomCode
 		move(room)
 		var out map[string]any
 		if code := doJSON(t, "POST", baseURL+"/api/games/"+room+"/undo", map[string]any{"player_name": "Ana"}, &out); code != 200 {
