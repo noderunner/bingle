@@ -387,7 +387,11 @@ async function loadPosition() {
 }
 
 async function refreshGame() {
-	S.game = await api.game(code);
+	// The game as the server sends it has no ply: the one shown stays until the
+	// position is loaded, or every move would count as part of an open turn.
+	const g = await api.game(code);
+	if (S.game) g.ply = S.game.ply;
+	S.game = g;
 	// Another faction was given to an open seat in the lobby: the game is another
 	// definition now, with other names and colors.
 	if (S.info && S.game.game_def_id !== S.info.id) {
