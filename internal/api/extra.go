@@ -274,7 +274,8 @@ func stateResponseFromSnapshot(s session.StateSnapshot) getGameStateResponse {
 // drawRequest is POST /games/{code}/draw's body.
 type drawRequest struct {
 	PlayerName string `json:"player_name"`
-	// Action is "offer", "cancel", "accept" or "decline".
+	// Action is "offer", "cancel", "accept" or "decline". A game of more than two
+	// seats refuses "offer" and "accept".
 	Action string `json:"action"`
 }
 

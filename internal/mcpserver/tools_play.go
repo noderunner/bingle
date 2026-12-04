@@ -237,7 +237,7 @@ func handleVoteKick(mgr *session.Manager) server.ToolHandlerFunc {
 func addDraw(s *server.MCPServer, mgr *session.Manager) {
 	s.AddTool(
 		mcp.NewTool("draw",
-			mcp.WithDescription("Offer, withdraw, accept or decline a draw with a human opponent. Accepting ends the game as a draw; any move withdraws an outstanding offer. Bots never answer offers."),
+			mcp.WithDescription("Offer, withdraw, accept or decline a draw with a human opponent, in a game of two seats. Accepting ends the game as a draw; any move withdraws an outstanding offer. Bots never answer offers."),
 			mcp.WithString("room_code", mcp.Required(), mcp.Description("The room code of the game.")),
 			mcp.WithString("player_name", mcp.Required(), mcp.Description("Your player name.")),
 			mcp.WithString("action", mcp.Required(), mcp.Description("One of: offer, cancel, accept, decline.")),
