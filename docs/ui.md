@@ -1121,7 +1121,12 @@ since it draws a pack's game as a declared one) is drawn in the seat's strip as 
 "2/4" with `show_max`), and named by the color. A seat's `details` in the same view are drawn after its
 counters by their kind ([ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)): one of kind `seat` as
 its label, the other seat's key and that seat's label ("Target: ● South", `.detail[data-detail][data-kind]`,
-said to a screen reader as "Target: South"). A detail of a kind the page does not know is left out.
+said to a screen reader as "Target: South"). A detail of kind `pieces` or `rows` takes more room than the
+line has, and is drawn under it, folded with the seat's cards (`.seat-more .detail-block`): each kind of piece as
+its piece in its color and how many (`.detail-piece[data-piece][data-color]`, "4/6"; none left is drawn faint),
+said as "Units: Cultist 4 of 6"; each row as its words, after a mark when it has one (`li.done` ✓, `li.todo` ○,
+said as "Done" or "Not yet"), its `note` on hover and to a screen reader. A game whose page script draws its
+seats' cards (`seatCards`) draws these its own way. A detail of a kind the page does not know is left out.
 
 **A supply that is not on the board.** A ruleset whose pieces come out of a bag keeps no cell for
 them: its view says what the bag holds, `supply: [{piece, color, count}]`, and each entry is a row

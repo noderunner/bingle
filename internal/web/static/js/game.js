@@ -3428,6 +3428,50 @@ function seatDetail(d) {
 	return null;
 }
 
+/**
+ * A seat detail that takes more room than a line (ADR 0172), drawn under the seat's line: pieces
+ * standing by the seat, each kind as its piece and how many, or rows of words, each perhaps marked
+ * done or not yet. Null for any other kind.
+ */
+function seatDetailBlock(d) {
+	if (!d || !d.label) return null;
+	const heading = h("h4", { class: "detail-label small muted" }, d.label);
+	if (d.kind === "pieces" && Array.isArray(d.pieces)) {
+		const row = h("div", { class: "detail-pieces" });
+		const said = [];
+		for (const p of d.pieces) {
+			if (!p || !p.piece || typeof p.count !== "number") continue;
+			const def = (S.info.pieces || []).find((x) => x.type === p.piece);
+			const name = def ? def.label : p.piece;
+			const n = p.of ? tr("game.detail_count_of", { n: p.count, of: p.of }) : String(p.count);
+			said.push(`${name} ${n}`);
+			row.append(h("span", { class: "detail-piece" + (p.count ? "" : " none"), title: `${name}: ${n}`, "data-piece": p.piece, "data-color": p.color || null }, pieceIcon(def ? def.shape : "disc", p.color, 22), h("strong", { "aria-hidden": "true" }, p.of ? `${p.count}/${p.of}` : String(p.count))));
+		}
+		if (!said.length) return null;
+		return h("section", { class: "detail detail-block", "data-detail": d.id, "data-kind": d.kind, "aria-label": `${tr("game.label_value", { label: d.label })} ${said.join(", ")}` }, heading, row);
+	}
+	if (d.kind === "rows" && Array.isArray(d.rows)) {
+		const ul = h("ul", { class: "card-rows detail-rows" });
+		for (const r of d.rows) {
+			if (!r || !r.text) continue;
+			const marked = typeof r.done === "boolean";
+			const word = marked ? tr(r.done ? "game.detail_done" : "game.detail_not_yet") : "";
+			ul.append(
+				h(
+					"li",
+					{ class: marked ? (r.done ? "done" : "todo") : null, title: r.note || null },
+					marked ? h("span", { class: "row-mark", role: "img", "aria-label": word, title: word }, r.done ? "✓" : "○") : null,
+					h("span", { class: "row-text" }, r.text),
+					r.note ? h("span", { class: "sr-only" }, ` (${r.note})`) : null
+				)
+			);
+		}
+		if (!ul.children.length) return null;
+		return h("section", { class: "detail detail-block", "data-detail": d.id, "data-kind": d.kind }, heading, ul);
+	}
+	return null;
+}
+
 /** Mixed with the text color, so that it can be read on any theme. */
 function seatInk(seat) {
 	return `color-mix(in srgb, ${colorPaint(colorOf(seat))} 72%, var(--text))`;
@@ -3555,11 +3599,15 @@ function seatStrip(seat) {
 		for (const stone of sv.taken) stones.append(h("span", { class: "taken-stone", "data-stone": stone }, pieceIcon("disc", stone, 16)));
 		strip.append(stones);
 	}
-	if (sv && sv.cards && sv.cards.length) {
+	// A page script that draws a seat's cards draws its larger details its own way; without one,
+	// they are drawn here, folded as the cards are.
+	const own = !!seatCardsView().factionCards;
+	const blocks = own ? [] : ((sv && sv.details) || []).map(seatDetailBlock).filter(Boolean);
+	if ((own && sv && sv.cards && sv.cards.length) || blocks.length) {
 		// A phone gives each seat a page of its own: there is the room to show it all.
 		const whole = isMobileLayout();
 		const key = `seat-${seat}`;
-		strip.append(h("div", { class: "seat-more", hidden: !whole && S.expanded !== key }, factionCards(seat, sv)));
+		strip.append(h("div", { class: "seat-more", hidden: !whole && S.expanded !== key }, ...(own ? [factionCards(seat, sv)] : blocks)));
 		if (!whole) strip.append(expandToggle(key, tr("game.details_of", { seat: seatLabel(seat) || seatName(seat) })));
 	}
 	const hand = handPanel(seat);

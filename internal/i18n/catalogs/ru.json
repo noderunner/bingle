@@ -1254,6 +1254,9 @@
 	"game.moves": "Ходы",
 	"game.stones_captured": "Взятые камни: {stones}",
 	"game.details_of": "Подробности: {seat}",
+	"game.detail_count_of": "{n} из {of}",
+	"game.detail_done": "Сделано",
+	"game.detail_not_yet": "Ещё нет",
 	"game.stack": {"one": "{at}: {n} фигура — {stack} (сверху)", "few": "{at}: {n} фигуры — {stack} (сверху)", "many": "{at}: {n} фигур — {stack} (сверху)", "other": "{at}: фигур: {n} — {stack} (сверху)"},
 	"game.open": "(свободно)",
 

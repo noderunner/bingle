@@ -1254,6 +1254,9 @@
 	"game.moves": "Coups",
 	"game.stones_captured": "Pierres capturées : {stones}",
 	"game.details_of": "Détails de {seat}",
+	"game.detail_count_of": "{n} sur {of}",
+	"game.detail_done": "Fait",
+	"game.detail_not_yet": "Pas encore",
 	"game.stack": {"one": "{at} : {n} pièce — {stack} (dessus)", "other": "{at} : {n} pièces — {stack} (dessus)"},
 	"game.open": "(libre)",
 

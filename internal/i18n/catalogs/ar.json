@@ -1254,6 +1254,9 @@
 	"game.moves": "النقلات",
 	"game.stones_captured": "الأحجار المأسورة: {stones}",
 	"game.details_of": "تفاصيل {seat}",
+	"game.detail_count_of": "{n} من {of}",
+	"game.detail_done": "تم",
+	"game.detail_not_yet": "ليس بعد",
 	"game.stack": {"zero": "{at}: لا قطع — {stack} (الأعلى)", "one": "{at}: قطعة واحدة — {stack} (الأعلى)", "two": "{at}: قطعتان — {stack} (الأعلى)", "few": "{at}: {n} قطع — {stack} (الأعلى)", "many": "{at}: {n} قطعة — {stack} (الأعلى)", "other": "{at}: {n} قطعة — {stack} (الأعلى)"},
 	"game.open": "(شاغر)",
 

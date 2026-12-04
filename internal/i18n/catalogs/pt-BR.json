@@ -1254,6 +1254,9 @@
 	"game.moves": "Jogadas",
 	"game.stones_captured": "Pedras capturadas: {stones}",
 	"game.details_of": "Detalhes de {seat}",
+	"game.detail_count_of": "{n} de {of}",
+	"game.detail_done": "Feito",
+	"game.detail_not_yet": "Ainda não",
 	"game.stack": {"one": "{at}: {n} peça — {stack} (topo)", "other": "{at}: {n} peças — {stack} (topo)"},
 	"game.open": "(livre)",
 

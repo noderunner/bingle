@@ -1254,6 +1254,9 @@
 	"game.moves": "步数",
 	"game.stones_captured": "吃掉的棋子：{stones}",
 	"game.details_of": "{seat}的详情",
+	"game.detail_count_of": "{n}/{of}",
+	"game.detail_done": "已完成",
+	"game.detail_not_yet": "尚未",
 	"game.stack": {"other": "{at}：{n} 枚棋子——{stack}（顶部）"},
 	"game.open": "（空）",
 

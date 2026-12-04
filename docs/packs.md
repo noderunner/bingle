@@ -81,7 +81,7 @@ supply as a card of rows the player presses to make a move. Rules may publish a 
 position's `ext`, as a Go ruleset does (`ext.view`, [dsl.md](dsl.md)), and the page draws it as a
 ruleset's: what the impulse asks (`impulse`, `prompt`), `tints` and `badges` (worded in `game.yaml`'s
 `display`, which the API sends), the action buttons' `labels`, and the seats' counters, a counter of a
-color among them, and the seats' `details` (a seat named by its label, ADR 0172), which pass through
+color among them, and the seats' `details` (a seat named by its label, pieces by the seat, rows of words: ADR 0172), which pass through
 the guest as the rest of `ext` does. A pack runs nothing in a player's browser: **no `script` and no `style`**.
 A piece's `glyph` and `edge_paint` mark it, and `picture` gives the family its picture in the list of
 games, so it needs a script for neither. Every `color` and `paint` (an `edge_paint` too) must be a color (`#rgb` to `#rrggbbaa`, a name, or `rgb()`/`hsl()`). It must fit
