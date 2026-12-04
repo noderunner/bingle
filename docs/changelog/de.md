@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.189.1 - 2026-12-04
+
+### Bingle Core 0.189.1
+- Die Wiedergabe einer Turnierpartie mit zufälliger Anfangsstellung, etwa Chess960, zeigt die Stellung, mit der sie gespielt wurde
+
 ## 0.189.0 - 2026-12-04
 
 ### Bingle Core 0.189.0

@@ -402,7 +402,10 @@ type NewTournamentGame struct {
 	RoomCode, GameDefID, BoardState, Clock, RealTime string
 	FirstSeat                                        int
 	Rated                                            bool
-	Seats                                            [2]NewSeat
+	// RecordStart keeps BoardState as the game's start, for a start that cannot be
+	// made again (a random one).
+	RecordStart bool
+	Seats       [2]NewSeat
 }
 
 // NewSeat is a seat of a tournament game.
@@ -598,6 +601,12 @@ func insertTournamentGame(ctx context.Context, tx *Tx, tournamentID int64, g New
 	id, err := res.LastInsertId()
 	if err != nil {
 		return 0, err
+	}
+	if g.RecordStart {
+		if _, err := tx.exec(ctx, "insertTournamentGame.start",
+			`UPDATE games SET initial_state = ?, initial_impulse_seat = ? WHERE id = ?`, g.BoardState, g.FirstSeat, id); err != nil {
+			return 0, fmt.Errorf("recording the start of a game of tournament %d: %w", tournamentID, err)
+		}
 	}
 	for _, seat := range g.Seats {
 		if _, err := tx.exec(ctx, "insertTournamentGame.player",
