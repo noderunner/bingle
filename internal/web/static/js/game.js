@@ -15,7 +15,7 @@ import { installTopbar } from "./topbar.js";
 import { notifyHidden, notifyOn, setNotify } from "./browser-notify.js";
 import { mountGameNotify, applyProfileDefault } from "./notify-ui.js";
 import { LAYOUTS, isMobileLayout, isLandscape, layoutChoice, setLayoutChoice, mobileShell, onScreenChange } from "./mobile.js";
-import { lobbyCard, seatCodeInput } from "./lobby.js";
+import { keepJoinFields, lobbyCard, seatCodeInput } from "./lobby.js";
 import { hoverCard, hideHoverCard, restCards } from "./tooltip.js";
 import { createOptionsWindow } from "./options.js";
 import { cameTogether, cardTable, choiceGrid, choiceIcon, hideCardZoom, redrawCenter } from "./cards.js";
@@ -2236,6 +2236,12 @@ function applyTheme() {
 }
 
 function render() {
+	const putBack = keepJoinFields();
+	drawPage();
+	putBack();
+}
+
+function drawPage() {
 	mapOverlay = null;
 	useCardSet(S.game ? S.game.card_set : "");
 	// Typing a chat message on a phone: the keyboard stays up. The page is

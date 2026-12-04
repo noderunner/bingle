@@ -691,7 +691,7 @@ has not started) shows `js/lobby.js` instead of the board: the **invite link**
 when the server has one, else from the address the page was opened at), one row
 per seat (`#lobby-seats li[data-seat]`: who sits there, *Sit here* to move,
 *Add bot* with the kind to add, the host's *Remove*), a form for a visitor with
-no seat (`#lobby-join`) and, for the host — the first human to sit — *Fill the
+no seat (`#lobby-join`; what is typed there, or at the gate, stays through a redraw) and, for the host — the first human to sit — *Fill the
 open seats with* bots (`#fill-bots`) and **Start game** (`#start-game`, enabled
 once every seat holds a player or a bot). Bots are named after the faction they
 play and their kind (*Black Goat (MCTS)*), and the lobby shows *MCTS bot*.
