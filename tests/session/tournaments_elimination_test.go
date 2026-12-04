@@ -132,19 +132,22 @@ func TestElimination_ALevelMatch(t *testing.T) {
 		if (open[0].First == first.First) != (n%2 == 1) {
 			t.Errorf("game %d: seats %+v", n, open[0])
 		}
-		if n == 1 {
-			// The decider's line is written, and the server stops before its game is made.
-			if _, err := w.m.Draw(who[open[0].First].ctx, open[0].RoomCode, open[0].First, "offer"); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := w.m.Draw(who[open[0].Second].ctx, open[0].RoomCode, open[0].Second, "accept"); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := w.st.AddTournamentGame(context.Background(), id, 1, store.NewTournamentGame{Board: 1, GameNo: 2, PlayerA: who[open[0].Second].id, PlayerB: who[open[0].First].id}); err != nil {
-				t.Fatal(err)
+		if n == 2 {
+			// As a server that stopped between writing the decider's line and making
+			// its game leaves it.
+			lost := open[0].RoomCode
+			for _, q := range []string{
+				`UPDATE tournament_games SET game_id = NULL, room_code = '' WHERE room_code = ?`,
+				`DELETE FROM games WHERE room_code = ?`,
+			} {
+				if _, err := w.st.DB().Exec(q, lost); err != nil {
+					t.Fatal(err)
+				}
 			}
 			w.m.AdvanceTournaments(context.Background())
-			continue
+			if open = openGames(w.detail(org.ctx, id)); len(open) != 1 || open[0].RoomCode == "" || open[0].RoomCode == lost {
+				t.Fatalf("after a restart: %+v", open)
+			}
 		}
 		w.finishGame(open[0], who, true)
 	}

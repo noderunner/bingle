@@ -887,7 +887,12 @@ func (m *Manager) addDeciders(ctx context.Context, t store.Tournament) (bool, er
 		if err != nil {
 			return added, err
 		}
-		added = added || made
+		if !made {
+			// Something else moved the tournament on: the round must not end on
+			// what was read before that, so the sweep looks again.
+			return added, store.ErrWrongTournamentState
+		}
+		added = true
 	}
 	return added, nil
 }
