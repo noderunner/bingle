@@ -219,7 +219,9 @@ selection, and its `gestures` are the clicks that enter it.
   to whoever holds `create_tournament`. `/tournament/{id}` (`#tournament-page`) has
   `#tournament-status`, `#tournament-actions` (`#t-open`, `#t-enter`, `#t-leave`,
   `#t-start`, `#t-abandon`, `#t-edit`: only what the server would allow),
-  `#tournament-entries` before it starts, `#tournament-standings` after (no score or S-B in a knockout), and
+  `#tournament-entries` before it starts, `#tournament-standings` after (no score or S-B in a knockout), a knockout's
+  `#tournament-bracket` (a column a round, `.bracket-round`, its matches in order and the winner `.won`; it
+  scrolls inside itself when narrow, and runs from the right in a language written that way), and
   `#tournament-schedule`. It reads the tournament again every 30 seconds while it is
   open or running. A tournament game has `#tournament-badge`, a link back, and no
   Auto-Play. No rule of a tournament lives in the page. A real-time tournament reads

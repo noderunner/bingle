@@ -292,6 +292,42 @@ function gameLine(g) {
 	);
 }
 
+/** A knockout's bracket: a column a round, its matches in order. The server says who went through. */
+function bracket(t) {
+	const seeds = Object.fromEntries(t.standings.map((s) => [s.handle, s.seed]));
+	const last = t.bracket.length;
+	const roundName = (n) => (n === last ? tr("tourney.final_round") : n === last - 1 ? tr("tourney.semi_finals") : tr("tourney.round", { n }));
+	const player = (m, handle, points) => {
+		if (!handle) return h("li", { class: "bracket-player muted" }, m.bye ? tr("tourney.reason_bye") : "—");
+		const out = m.done && m.winner !== handle;
+		return h(
+			"li",
+			{ class: "bracket-player" + (m.winner === handle ? " won" : "") + (out ? " muted" : ""), "data-handle": handle },
+			h("span", { class: "bracket-seed muted small" }, seeds[handle] ? String(seeds[handle]) : ""),
+			h("span", { class: "bracket-handle", translate: "no" }, h("bdi", { dir: "ltr" }, "@" + handle)),
+			h("span", { class: "bracket-score" }, m.scores && !m.bye ? score(points) : "")
+		);
+	};
+	return h(
+		"div",
+		{ class: "bracket", id: "tournament-bracket" },
+		t.bracket.map((r) =>
+			h(
+				"section",
+				{ class: "bracket-round", "data-round": String(r.round) },
+				h("h3", {}, roundName(r.round)),
+				h(
+					"ol",
+					{ class: "bracket-matches" },
+					r.matches.map((m) =>
+						h("li", { class: "bracket-match" }, h("ol", { class: "bracket-pair" }, player(m, m.first, m.scores && m.scores[0]), player(m, m.second, m.scores && m.scores[1])))
+					)
+				)
+			)
+		)
+	);
+}
+
 function schedule(t) {
 	return h(
 		"div",
@@ -381,6 +417,7 @@ export async function mountTournamentPage(host, id) {
 			h("p", { class: "muted small" }, tr("tourney.fair_play")),
 			h("div", { class: "row", id: "tournament-actions" }, actions(t)),
 			status,
+			t.bracket && t.bracket.length ? h("section", {}, h("h2", {}, tr("tourney.bracket")), bracket(t)) : null,
 			h("section", {}, h("h2", {}, t.status === "finished" ? tr("tourney.final") : t.status === "draft" || t.status === "registration" || t.status === "check_in" ? tr("tourney.players_n", { n: t.players }) : tr("tourney.standings")), standingsTable(t)),
 			t.schedule.length ? h("section", {}, h("h2", {}, tr("tourney.games")), schedule(t)) : null,
 		];

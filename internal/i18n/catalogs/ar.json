@@ -708,6 +708,9 @@
 	"tourney.players_n": "اللاعبون ({n})",
 	"tourney.standings": "الترتيب",
 	"tourney.games": "المباريات",
+	"tourney.bracket": "شجرة البطولة",
+	"tourney.final_round": "النهائي",
+	"tourney.semi_finals": "نصف النهائي",
 
 	"lobby.n_of": "{n} من {total}",
 	"lobby.muster_poll": "حشد: أي المواعيد تناسبك؟",

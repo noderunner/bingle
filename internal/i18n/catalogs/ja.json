@@ -708,6 +708,9 @@
 	"tourney.players_n": "プレイヤー（{n}）",
 	"tourney.standings": "順位",
 	"tourney.games": "対局",
+	"tourney.bracket": "トーナメント表",
+	"tourney.final_round": "決勝",
+	"tourney.semi_finals": "準決勝",
 
 	"lobby.n_of": "{n} / {total}",
 	"lobby.muster_poll": "日程調整：参加できる日時は？",

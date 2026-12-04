@@ -708,6 +708,9 @@
 	"tourney.players_n": "플레이어 ({n})",
 	"tourney.standings": "순위",
 	"tourney.games": "게임",
+	"tourney.bracket": "대진표",
+	"tourney.final_round": "결승",
+	"tourney.semi_finals": "준결승",
 
 	"lobby.n_of": "{n} / {total}",
 	"lobby.muster_poll": "소집: 어떤 시간이 가능한가요?",

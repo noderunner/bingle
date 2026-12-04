@@ -708,6 +708,9 @@
 	"tourney.players_n": "Players ({n})",
 	"tourney.standings": "Standings",
 	"tourney.games": "Games",
+	"tourney.bracket": "Bracket",
+	"tourney.final_round": "Final",
+	"tourney.semi_finals": "Semi-finals",
 
 	"lobby.n_of": "{n} of {total}",
 	"lobby.muster_poll": "Muster: which times can you make?",
