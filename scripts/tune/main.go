@@ -1,8 +1,15 @@
 //go:build ignore
 
-// Command tune searches for a guide tuning that makes one pick's bot win more
-// often, in a game whose practice study has knobs (see internal/tune and
-// batch.Study): a Cthulhu Wars cult in a private build (ADR 0127), for instance,
+// Command tune searches for a tuning that makes a bot win more often, in a
+// game whose practice study has knobs (see internal/tune and batch.Study). In a
+// game without picks, such as Chess, the tuned player plays the shipped one
+// head to head, and a tuning reaches the whole of its bot's search (ADR 0186):
+//
+//	go run scripts/tune/main.go -base chess -bot minimax -player minimax_nodes=5000 \
+//	    -validate-player minimax_nodes=30000 -knobs knight,bishop,rook,queen,pawn_advance -out /tmp/tune-chess.json
+//
+// In a game with picks, one pick is tuned at a table of the others: a Cthulhu
+// Wars cult in a private build (ADR 0127), for instance,
 //
 //	go run -tags private scripts/tune/main.go -base cthulhu-wars -lineup gc,cc,bg,ys -pick gc -generations 10 -out /tmp/tune-gc.json
 //
@@ -11,10 +18,12 @@
 // fresh games. -ship FILE merges the result into the game's file of shipped
 // tunings (Cthulhu Wars' is internal/games/private/cthulhuwars/tuned.json), which every
 // bot of that pick then plays with — only do that when the validation is
-// convincing.
+// convincing. A game whose numbers are its rules' (Chess's) ships them as its
+// ruleset's own: copy the result into its Go code.
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -34,10 +43,12 @@ import (
 func main() {
 	var (
 		base     = flag.String("base", "", "game (required)")
-		lineup   = flag.String("lineup", "", "picks at the table, one per seat, comma separated (required)")
+		lineup   = flag.String("lineup", "", "picks at the table, one per seat, comma separated (a game without picks: none, and the tuned player plays the shipped one)")
 		options  = flag.String("options", "", "the study's options for the table, comma separated (Cthulhu Wars: hp, the High Priests)")
-		pick     = flag.String("pick", "", "the pick to tune (required)")
-		bot      = flag.String("bot", "tactical", "bot every cult plays")
+		pick     = flag.String("pick", "", "the pick to tune (with -lineup)")
+		bot      = flag.String("bot", "tactical", "bot every seat plays")
+		player   = flag.String("player", "", "the bot's search settings while tuning, a batch player's names, name=value comma separated (minimax_nodes=5000)")
+		vplayer  = flag.String("validate-player", "", "the bot's search settings in the final comparison (default -player's)")
 		gens     = flag.Int("generations", 10, "generations")
 		pop      = flag.Int("pop", 6, "mutations per generation")
 		games    = flag.Int("games", 120, "games per candidate")
@@ -53,8 +64,11 @@ func main() {
 		ship     = flag.String("ship", "", "merge the result into this file of shipped tunings")
 	)
 	flag.Parse()
-	if *base == "" || *lineup == "" || *pick == "" {
-		log.Fatal("-base, -lineup and -pick are required")
+	if *base == "" || (*lineup == "") != (*pick == "") {
+		log.Fatal("-base is required, and -lineup and -pick go together")
+	}
+	if *ship != "" && *pick == "" {
+		log.Fatal("-ship is for a pick's tuning: a game without picks ships its numbers in its own code")
 	}
 
 	cat := catalog.NewCatalog()
@@ -64,9 +78,16 @@ func main() {
 		}
 	}
 	cfg := tune.Config{
-		Base: *base, Lineup: strings.Split(*lineup, ","), Pick: *pick, Bot: *bot,
+		Base: *base, Pick: *pick, Player: playerOf("-player", *bot, *player),
 		Generations: *gens, Population: *pop, GamesPerEval: *games, ConfirmGames: *confirm, ValidateGames: *validate,
 		Sigma: *sigma, Seed: *seed, Workers: *workers,
+	}
+	if *lineup != "" {
+		cfg.Lineup = strings.Split(*lineup, ",")
+	}
+	if *vplayer != "" {
+		p := playerOf("-validate-player", *bot, *vplayer)
+		cfg.ValidatePlayer = &p
 	}
 	if *options != "" {
 		cfg.Options = strings.Split(*options, ",")
@@ -111,7 +132,7 @@ func main() {
 		}
 		fmt.Printf("gen %2d  parent %.3f (win %.0f%%)  best mutation %.3f (win %.0f%%)", s.Generation, s.ParentEval.Fitness, s.ParentEval.Rate*100, s.BestEval.Fitness, s.BestEval.Rate*100)
 		if s.ConfirmBest.Games > 0 {
-			fmt.Printf("  confirm %.3f vs %.3f", s.ConfirmBest.Fitness, s.ConfirmParent.Fitness)
+			fmt.Printf("  confirm %.3f±%.3f vs %.3f±%.3f", s.ConfirmBest.Fitness, s.ConfirmBest.SE, s.ConfirmParent.Fitness, s.ConfirmParent.SE)
 		}
 		fmt.Printf("  %s  sigma %.2f\n", verdict, s.Sigma)
 		save(r)
@@ -121,12 +142,17 @@ func main() {
 	}
 	save(res)
 	raw, _ := json.Marshal(res.Best)
-	fmt.Printf("\nbest tuning for %s: %s\n", res.Pick, raw)
+	fmt.Printf("\nbest tuning: %s\n", raw)
 	if v := res.Validation; v != nil {
-		fmt.Printf("validation on %d fresh games: tuned wins %.1f%% %v, shipped %.1f%% %v, z = %+.2f\n",
-			v.Tuned.Games, v.Tuned.Rate*100, v.Tuned.Means, v.Shipped.Rate*100, v.Shipped.Means, v.Z)
-		if v.Z < 1.64 {
-			fmt.Println("not convincing (z < 1.64): do not ship this one; run more games or generations.")
+		if v.Shipped == nil {
+			fmt.Printf("validation on %d fresh games against the shipped numbers: tuned scores %.1f%% (%d won, %d drawn), z = %+.2f\n",
+				v.Tuned.Games, v.Tuned.Rate*100, v.Tuned.Wins, v.Tuned.Draws, v.Z)
+		} else {
+			fmt.Printf("validation on %d fresh games: tuned wins %.1f%% %v, shipped %.1f%% %v, z = %+.2f\n",
+				v.Tuned.Games, v.Tuned.Rate*100, v.Tuned.Means, v.Shipped.Rate*100, v.Shipped.Means, v.Z)
+		}
+		if v.Z < 2 {
+			fmt.Println("not convincing (z < 2): do not ship this one; run more games or generations.")
 		}
 	}
 	if *ship != "" && res.Validation != nil {
@@ -141,4 +167,33 @@ func main() {
 		}
 		fmt.Println("shipped into", *ship)
 	}
+}
+
+// playerOf is a batch player of bot with the search settings in kvs, by a
+// batch player's JSON names (minimax_nodes=5000,minimax_depth=4).
+func playerOf(flagName, bot, kvs string) batch.Player {
+	fields := map[string]any{"bot": bot}
+	if kvs != "" {
+		for _, kv := range strings.Split(kvs, ",") {
+			name, val, ok := strings.Cut(kv, "=")
+			if !ok {
+				log.Fatalf("%s: %q is not name=value", flagName, kv)
+			}
+			var v any = val
+			if f, err := strconv.ParseFloat(val, 64); err == nil {
+				v = f
+			} else if b, err := strconv.ParseBool(val); err == nil {
+				v = b
+			}
+			fields[name] = v
+		}
+	}
+	raw, _ := json.Marshal(fields)
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var p batch.Player
+	if err := dec.Decode(&p); err != nil {
+		log.Fatalf("%s: %v", flagName, err)
+	}
+	return p
 }

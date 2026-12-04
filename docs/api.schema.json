@@ -669,7 +669,7 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "Tuning replaces the shipped tuning of this pick's guide (see Study.Knobs); nil plays with the shipped one.",
+          "description": "Tuning sets the study's knobs for this seat by name (see Study.Knobs): a guide's numbers, or the numbers a Tuner's game is searched by, such as Chess's; nil plays with the shipped ones.",
           "type": "object"
         }
       },
@@ -6865,9 +6865,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.48.1. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.48.2. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.48.1",
+  "x-api-version": "1.48.2",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

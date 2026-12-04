@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.190.0 - 2026-12-04
+
+### Bingle Core 0.190.0
+- Une série d’entraînement peut donner à un bot d'Échecs ou de Chess960 ses propres valeurs de pièces
+
 ## 0.189.3 - 2026-12-04
 
 ### Bingle Core 0.189.3

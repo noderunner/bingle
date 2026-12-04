@@ -75,9 +75,6 @@ func buildView(st *state.BoardState, d *Data, vr variant) *View {
 	return v
 }
 
-// value is each kind's worth in pawns, for the heuristic.
-var value = [...]float64{0, 1, 3, 3, 5, 9, 0}
-
 // Heuristic values a position for seat in [-1, 1] by the material on each
 // side (in hand too, in Crazyhouse), with a little for pawns that have come
 // forward. In Antichess, where you win by losing everything, less is more.
@@ -99,30 +96,31 @@ func (rs *Ruleset) Heuristic(game *catalog.CompiledGame, st *state.BoardState, s
 		return -1
 	}
 	vr := variantOf(game)
+	w := rs.numbers(vr)
 	p := decode(st, d, vr)
 	var x float64
 	for side := uint8(1); side <= 2; side++ {
 		for k, n := range p.hand[side] {
 			if int(side) == seat {
-				x += value[k] * float64(n)
+				x += w.value[k] * float64(n)
 			} else {
-				x -= value[k] * float64(n)
+				x -= w.value[k] * float64(n)
 			}
 		}
 	}
 	for c, q := range p.b {
-		w := value[q.kind]
+		v := w.value[q.kind]
 		if q.kind == kPawn {
 			ranks := c % 64 / 8
 			if q.side == seatBlack {
 				ranks = 7 - ranks
 			}
-			w += 0.05 * float64(ranks-1)
+			v += w.pawnAdvance * float64(ranks-1)
 		}
 		if int(q.side) == seat {
-			x += w
+			x += v
 		} else {
-			x -= w
+			x -= v
 		}
 	}
 	x /= 20

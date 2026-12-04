@@ -53,8 +53,9 @@ type Player struct {
 	// of its heuristic.
 	MinimaxDepth          int  `json:"minimax_depth,omitempty"`
 	MinimaxNoConnectivity bool `json:"minimax_no_connectivity,omitempty"`
-	// Tuning replaces the shipped tuning of this pick's guide (see
-	// Study.Knobs); nil plays with the shipped one.
+	// Tuning sets the study's knobs for this seat by name (see Study.Knobs):
+	// a guide's numbers, or the numbers a Tuner's game is searched by, such as
+	// Chess's; nil plays with the shipped ones.
 	Tuning Tuning `json:"tuning,omitempty"`
 }
 
@@ -243,13 +244,24 @@ func (s *Spec) Validate(cat *catalog.Catalog) error {
 	if picks != 0 && picks != len(s.Players) {
 		return fmt.Errorf("batch: %d of %d seats pick: pick for all of them or for none", picks, len(s.Players))
 	}
-	if study := StudyOf(base); study == nil {
+	study := StudyOf(base)
+	if study == nil {
 		if picks != 0 || len(s.Options) != 0 {
 			return fmt.Errorf("batch: %s has nothing to pick per seat and no options", s.Base)
 		}
 		for _, p := range s.Players {
 			if p.Tuning != nil {
-				return fmt.Errorf("batch: %s has no guide to tune", s.Base)
+				return fmt.Errorf("batch: %s has no knobs to tune", s.Base)
+			}
+		}
+	}
+	if tuner, ok := study.(Tuner); ok {
+		for _, p := range s.Players {
+			if p.Tuning == nil {
+				continue
+			}
+			if _, err := tuner.Tuned(base, p.Tuning); err != nil {
+				return fmt.Errorf("batch: %w", err)
 			}
 		}
 	}
@@ -307,6 +319,16 @@ func (s *Spec) layout(cat *catalog.Catalog, i int) (string, []Player, error) {
 		return "", nil, fmt.Errorf("batch: %w", err)
 	}
 	return id, seated, nil
+}
+
+// SeatOf is the seat Players[player] takes in game i (from 1).
+func (s *Spec) SeatOf(i, player int) int {
+	n := len(s.Players)
+	shift := 0
+	if s.Rotate {
+		shift = i % n
+	}
+	return (player-shift+n)%n + 1
 }
 
 // batchRepro is where a batch writes repro bundles, set alongside the
@@ -405,6 +427,10 @@ func PlayGame(ctx context.Context, cat *catalog.Catalog, spec Spec, i int) (Reco
 	botFor := map[int]bots.Bot{}
 	tuning := map[int]Tuning{}
 	study := StudyOf(game)
+	tuner, _ := study.(Tuner)
+	// searched is the game each seat's bot searches: its own, with its
+	// tuning's numbers, for a seat with a tuning of a Tuner's game.
+	searched := map[int]*catalog.CompiledGame{}
 	for j, p := range seated {
 		seat := j + 1
 		b, ok := bots.MakeConfigured(p.Bot, seed*1000+int64(seat), p.Config())
@@ -412,7 +438,16 @@ func PlayGame(ctx context.Context, cat *catalog.Catalog, spec Spec, i int) (Reco
 			return rec, fmt.Errorf("batch: unknown bot %q", p.Bot)
 		}
 		botFor[seat] = b
-		tuning[seat] = p.Tuning
+		searched[seat] = game
+		if tuner != nil && p.Tuning != nil {
+			g, err := tuner.Tuned(game, p.Tuning)
+			if err != nil {
+				return rec, fmt.Errorf("batch: %w", err)
+			}
+			searched[seat] = g
+		} else {
+			tuning[seat] = p.Tuning
+		}
 		rec.Seating = append(rec.Seating, p.Pick)
 		rec.Bots = append(rec.Bots, p.Bot)
 		rec.BotNames = append(rec.BotNames, p.Config().Name(p.Bot))
@@ -458,9 +493,9 @@ func PlayGame(ctx context.Context, cat *catalog.Catalog, spec Spec, i int) (Reco
 				guided = g
 			}
 		default:
-			guided = state.GuidedMoves(game, st, seat, legal)
+			guided = state.GuidedMoves(searched[seat], st, seat, legal)
 		}
-		mv, err := botFor[seat].Choose(ctx, game, st, seat, guided)
+		mv, err := botFor[seat].Choose(ctx, searched[seat], st, seat, guided)
 		if err != nil {
 			mv = legal[0]
 		}
