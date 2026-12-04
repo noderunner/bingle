@@ -104,6 +104,18 @@ func (m *Manager) Draw(ctx context.Context, roomCode, name, action string) (Stat
 		}
 	}
 
+	// A draw is agreed between two players. At a larger table one player's yes
+	// would end the game for everybody (#534), so it is neither offered nor
+	// accepted there; an offer stored before can still be withdrawn or declined.
+	if action == "offer" || action == "accept" {
+		compiled, err := m.compiledFor(game)
+		if err != nil {
+			return StateSnapshot{}, err
+		}
+		if len(compiled.Definition.Seats) > 2 {
+			return StateSnapshot{}, fmt.Errorf("%w: draws are offered only in games of two seats", ErrDrawNotAllowed)
+		}
+	}
 	offered := game.DrawOfferSeat
 	switch action {
 	case "offer":

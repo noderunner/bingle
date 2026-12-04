@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.189.3 - 2026-12-04
+
+### Bingle Core 0.189.3
+- Ya no se puede ofrecer ni aceptar tablas en una partida de tres o más jugadores, donde el sí de uno la terminaba para todos
+
 ## 0.189.2 - 2026-12-04
 
 ### Bingle Core 0.189.2

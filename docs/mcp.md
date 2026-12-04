@@ -60,7 +60,7 @@ operator sets them in the capabilities file with the other limits ([build.md](bu
 | `make_move` | play `notation` (preferred): one selection, or a whole impulse of several joined by `; `, applied all or nothing; or structured action/piece/from/to/count/path/drops/aim. `ply` (from `list_selections`) refuses it if the game has moved on |
 | `suggest_move` | a built-in bot's choice for the position (or a variation); only in games against bots or after the game |
 | `undo_move` / `resign` | in a game for one seat, take back the last move, unless it drew or turned a card up (elsewhere a move stands: it is a whole impulse) / concede |
-| `draw` | offer / cancel / accept / decline a draw (human opponents only) |
+| `draw` | offer / cancel / accept / decline a draw (human opponents only, in a game of two seats) |
 | `simulate` | what-if: apply a line of moves to the current or a past position |
 | `import_game` | load a PTN document or move list into a new room (validated, full history) for replay and `simulate` / `suggest_move` analysis |
 | `export_game` | full record: moves in notation, initial/final position, PTN (Tak) |

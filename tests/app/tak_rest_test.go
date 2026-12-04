@@ -775,3 +775,32 @@ func TestSimulateReportsTPSForTak(t *testing.T) {
 		t.Errorf("tic-tac-toe simulate returned TPS %q", ttt.TPS)
 	}
 }
+
+// A draw is between two players: at a table of three it is refused through REST
+// and MCP alike, and the game goes on (#534). There is no draw over the socket.
+func TestDrawOffer_NotAtATableOfThree(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	var created struct {
+		RoomCode string `json:"room_code"`
+	}
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "test-tricks-3", "player_name": "Alice"}, &created); code != 200 {
+		t.Fatalf("create: %d", code)
+	}
+	joinRoom(t, baseURL, created.RoomCode, "Bob")
+	joinRoom(t, baseURL, created.RoomCode, "Cal")
+	if code := doJSON(t, "POST", baseURL+"/api/games/"+created.RoomCode+"/draw", map[string]any{"player_name": "Alice", "action": "offer"}, nil); code != http.StatusConflict {
+		t.Errorf("an offer over REST: %d, want 409", code)
+	}
+	res := callTool(t, newMCPClient(t, baseURL), "draw", map[string]any{"room_code": created.RoomCode, "player_name": "Bob", "action": "accept"})
+	if !res.IsError {
+		t.Error("an acceptance over MCP was taken")
+	}
+	var game struct {
+		Status        string `json:"status"`
+		DrawOfferSeat *int   `json:"draw_offer_seat"`
+	}
+	doJSON(t, "GET", baseURL+"/api/games/"+created.RoomCode, nil, &game)
+	if game.Status != "active" || game.DrawOfferSeat != nil {
+		t.Errorf("the game: %+v", game)
+	}
+}
