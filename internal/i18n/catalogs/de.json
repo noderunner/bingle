@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "Rundenturnier",
 	"tourney.format_swiss": "Schweizer System",
+	"tourney.format_elimination": "K.-o.-System",
 	"tourney.status_draft": "Entwurf",
 	"tourney.status_registration": "Anmeldung offen",
 	"tourney.status_check_in": "Check-in",
@@ -636,6 +637,7 @@
 	"tourney.players": {"one": "{n} Spieler", "other": "{n} Spieler"},
 	"tourney.format_rr_long": "Rundenturnier: Jeder spielt gegen jeden",
 	"tourney.format_swiss_long": "Schweizer System: Runden gegen Spieler mit ähnlicher Punktzahl",
+	"tourney.format_elimination_long": "K.-o.-System: Wer ein Match verliert, scheidet aus",
 	"tourney.rounds_auto": "Nach der Zahl der Spieler",
 	"tourney.t_7d": "7 Tage pro Spieler",
 	"tourney.t_14d": "14 Tage pro Spieler",

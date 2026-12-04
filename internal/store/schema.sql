@@ -477,7 +477,7 @@ CREATE TABLE IF NOT EXISTS tournaments (
     description       TEXT NOT NULL DEFAULT '',
     game_def_id       TEXT NOT NULL,
     game_name         TEXT NOT NULL,
-    format            TEXT NOT NULL,                  -- round_robin | swiss
+    format            TEXT NOT NULL,                  -- round_robin | swiss | elimination
     clock_seconds     INTEGER NOT NULL,
     clock_increment   INTEGER NOT NULL DEFAULT 0,
     games_per_pairing INTEGER NOT NULL DEFAULT 2,
@@ -503,7 +503,7 @@ CREATE TABLE IF NOT EXISTS tournament_entries (
     tournament_id  INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
     account_id     INTEGER NOT NULL REFERENCES accounts(id),
     rating         REAL NOT NULL DEFAULT 0,              -- at the start, for the seeding
-    seed_no        INTEGER NOT NULL DEFAULT 0,           -- the place in a round robin's table
+    seed_no        INTEGER NOT NULL DEFAULT 0,           -- the place in a round robin's table, or the seed in a bracket
     withdrawn      INTEGER NOT NULL DEFAULT 0,
     entered_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (tournament_id, account_id)

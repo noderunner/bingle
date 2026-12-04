@@ -30,7 +30,7 @@ func statusForError(err error) int {
 		errors.Is(err, presence.ErrNoSuchPerson), errors.Is(err, session.ErrTutorialNotFound),
 		errors.Is(err, session.ErrNoAccount), errors.Is(err, session.ErrNoRequest), errors.Is(err, session.ErrNoInvite), errors.Is(err, session.ErrNotRatedGame):
 		return http.StatusNotFound
-	case errors.Is(err, store.ErrWrongTournamentState), errors.Is(err, store.ErrTournamentFull), errors.Is(err, session.ErrTooFewEntries), errors.Is(err, session.ErrNotEntered):
+	case errors.Is(err, store.ErrWrongTournamentState), errors.Is(err, store.ErrTournamentFull), errors.Is(err, session.ErrTooFewEntries), errors.Is(err, session.ErrNotEntered), errors.Is(err, session.ErrOutOfTournament):
 		return http.StatusConflict
 	case errors.Is(err, session.ErrNotOrganiser), errors.Is(err, session.ErrTournamentAccount), errors.Is(err, session.ErrBadgesAccount), errors.Is(err, session.ErrDealsAccount), errors.Is(err, session.ErrSetupAccount), errors.Is(err, session.ErrMayNotEnter),
 		errors.Is(err, session.ErrNotModerator):

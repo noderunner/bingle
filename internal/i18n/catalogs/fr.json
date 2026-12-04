@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "Toutes rondes",
 	"tourney.format_swiss": "Suisse",
+	"tourney.format_elimination": "Élimination directe",
 	"tourney.status_draft": "Brouillon",
 	"tourney.status_registration": "Inscriptions ouvertes",
 	"tourney.status_check_in": "Pointage",
@@ -636,6 +637,7 @@
 	"tourney.players": {"one": "{n} joueur", "other": "{n} joueurs"},
 	"tourney.format_rr_long": "Toutes rondes : chacun joue contre tout le monde",
 	"tourney.format_swiss_long": "Suisse : des rondes contre des joueurs au score proche",
+	"tourney.format_elimination_long": "Élimination directe : un match perdu et c'est fini",
 	"tourney.rounds_auto": "Selon le nombre de joueurs",
 	"tourney.t_7d": "7 jours chacun",
 	"tourney.t_14d": "14 jours chacun",

@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "Круговой",
 	"tourney.format_swiss": "Швейцарская система",
+	"tourney.format_elimination": "На вылет",
 	"tourney.status_draft": "Черновик",
 	"tourney.status_registration": "Идёт запись",
 	"tourney.status_check_in": "Подтверждение участия",
@@ -636,6 +637,7 @@
 	"tourney.players": {"one": "{n} игрок", "few": "{n} игрока", "many": "{n} игроков", "other": "{n} игрока"},
 	"tourney.format_rr_long": "Круговой: каждый играет с каждым",
 	"tourney.format_swiss_long": "Швейцарская система: туры против игроков с похожим счётом",
+	"tourney.format_elimination_long": "На вылет: проигравший матч выбывает",
 	"tourney.rounds_auto": "По числу игроков",
 	"tourney.t_7d": "7 дней каждому",
 	"tourney.t_14d": "14 дней каждому",

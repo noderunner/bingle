@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "総当たり",
 	"tourney.format_swiss": "スイス式",
+	"tourney.format_elimination": "シングルエリミネーション",
 	"tourney.status_draft": "下書き",
 	"tourney.status_registration": "参加受付中",
 	"tourney.status_check_in": "チェックイン中",
@@ -636,6 +637,7 @@
 	"tourney.players": {"other": "{n} 人"},
 	"tourney.format_rr_long": "総当たり：全員が全員と対局",
 	"tourney.format_swiss_long": "スイス式：各ラウンドで得点の近い相手と対局",
+	"tourney.format_elimination_long": "シングルエリミネーション：対戦に一度負けると敗退",
 	"tourney.rounds_auto": "参加人数から決める",
 	"tourney.t_7d": "各自 7 日",
 	"tourney.t_14d": "各自 14 日",
