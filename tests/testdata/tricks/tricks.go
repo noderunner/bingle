@@ -9,8 +9,8 @@
 //     Determinize), on the card table of the page;
 //   - a board of choices crossed off in turn (the view's grid), whose
 //     pictures and players' pictures its page script draws;
-//   - details of its seats (ADR 0172): the seat across, and one of a kind
-//     no client knows;
+//   - details of its seats (ADR 0172): the seat across, its tokens, the
+//     terms it crossed off, and one of a kind no client knows;
 //   - tricks, and a plain deck of four suits that can wear a set of cards.
 //
 // It is not a game worth playing: every rule is there for a test.
@@ -182,6 +182,16 @@ func (e *eng) label(seat int) string {
 		}
 	}
 	return "Seat " + strconv.Itoa(seat)
+}
+
+// color is the color a seat plays.
+func (e *eng) color(seat int) string {
+	for _, s := range e.game.Definition.Seats {
+		if s.Seat == seat {
+			return s.Color
+		}
+	}
+	return ""
 }
 
 func (e *eng) next(seat int) int { return seat%e.n + 1 }
@@ -715,6 +725,21 @@ func (e *eng) buildView(viewer int) *View {
 			sv.Details = append(sv.Details, state.SeatDetail{ID: "across", Label: "Across", Kind: state.SeatDetailKind, Seat: (s-1+e.n/2)%e.n + 1})
 		}
 		sv.Details = append(sv.Details, map[string]any{"id": "mood", "label": "Mood", "kind": "smell", "smell": "roses"})
+		// A token for each trick taken, of the eight a hand may take, and each
+		// line of the terms with whether the seat crossed off a box of it.
+		sv.Details = append(sv.Details, state.SeatDetail{ID: "tokens", Label: "Tokens", Kind: state.PiecesDetailKind, Pieces: []state.DetailPieces{
+			{Piece: "token", Color: e.color(s), Count: d.Tricks[s], Of: e.game.ParamInt("hand", 8)},
+		}})
+		terms := state.SeatDetail{ID: "terms", Label: "Terms crossed", Kind: state.RowsDetailKind}
+		for _, line := range lineOrder {
+			crossed := false
+			for _, o := range lineBoxes[line] {
+				crossed = crossed || d.Crossed[line+":"+o] == s
+			}
+			terms.Rows = append(terms.Rows, state.DetailRow{Text: strings.ToUpper(line[:1]) + line[1:], Done: &crossed, Note: lineHints[line]})
+		}
+		terms.Rows = append(terms.Rows, state.DetailRow{Text: "Play out the hand"})
+		sv.Details = append(sv.Details, terms)
 	}
 	return v
 }

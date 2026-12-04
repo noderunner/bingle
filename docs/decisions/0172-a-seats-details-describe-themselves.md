@@ -52,3 +52,25 @@ The question was asked as "should games register schema extensions with the API,
   client.
 - "Detail" and ADR 0129's "fact" are different things. A fact is what a selection did, reported for badges. A
   detail is how a seat stands, shown to players.
+
+## Amendment (2026-12-04): pieces and rows
+
+A seat's card in a game such as Cthulhu Wars holds more than its numbers: the units still in its pool, the units of
+others it holds, the spellbooks it has earned and the requirements still to meet. The web page drew them from the
+game's own view keys with the game's page script, which no other client runs, so the 3D client could not show
+them. Two kinds are added, API 1.49.0:
+
+- **`pieces`**: pieces that stand by the seat and not on the board, each kind as `{piece, color, count, of}`: a
+  piece type of the definition, the color they are (another seat's, for pieces taken from it), how many, and how
+  many in all when that is worth saying. A client draws each kind as it draws that piece, with the count.
+- **`rows`**: lines in the game's own words, each `{text, done, note}`. `done` marks a line done or not yet, and a
+  line without it has no mark; `note` says more, for a hover card or a screen reader.
+
+**This is the free text the decision held back**, and the game that asks for it is here. Like a detail's label,
+a row's words are the game's and are not translated: a game that is translated sends them in its players'
+language as it sends its labels, and a way for clients to translate them is still for later. The words a client
+adds around them (*done*, *not yet*, *4 of 6*) are its own and translated as the rest of its interface.
+
+A row has no paint and no picture, and a kind of piece has its definition's piece and a color name, never paint
+(ADR 0154). A page script that draws a seat's cards draws these details its own way, since it knows the game; the
+web page's own drawing is for every other game.

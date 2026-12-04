@@ -1254,6 +1254,9 @@
 	"game.moves": "수",
 	"game.stones_captured": "잡은 돌: {stones}",
 	"game.details_of": "{seat} 자세히",
+	"game.detail_count_of": "{of}개 중 {n}개",
+	"game.detail_done": "완료",
+	"game.detail_not_yet": "아직",
 	"game.stack": {"other": "{at}: 말 {n}개 — {stack} (위)"},
 	"game.open": "(비어 있음)",
 

@@ -508,9 +508,13 @@ a live game carry no seed. The view is the game's own and is left open: a client
 it knows (see [dsl.md](dsl.md), *Go rulesets*). Beside a seat it may carry `counters` (numbers) and
 `details`, which describe themselves so that a client that does not know the game can show them
 (`SeatDetail` in [api.schema.json](api.schema.json), [ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)):
-`{id, label, kind, …}`, the value under the member named after the kind. The one kind so far is
-`seat` (`{"id": "target", "label": "Target", "kind": "seat", "seat": 2}`), shown by that seat's
-label. A client leaves out a detail of a kind it does not know. In a game with cards the view's
+`{id, label, kind, …}`, the value under the member named after the kind. Of kind `seat`
+(`{"id": "target", "label": "Target", "kind": "seat", "seat": 2}`), another seat, shown by that
+seat's label; of kind `pieces`, pieces standing by the seat and not on the board, each kind as
+`{piece, color, count, of}` (a pool: `{"id": "pool", "label": "Units", "kind": "pieces", "pieces":
+[{"piece": "cultist", "color": "green", "count": 4, "of": 6}]}`); of kind `rows`, lines in the
+game's words, each `{text, done, note}`, where `done` marks it done or not yet and a line without
+it has no mark (a checklist). A client leaves out a detail of a kind it does not know. In a game with cards the view's
 `table` lists the zones (`ZoneView`); one with `from` holds cards that were last together in that
 zone, and `taken_by` is the seat that took them: a finished trick
 ([ADR 0182](decisions/0182-a-finished-trick-says-where-it-was-played.md)). `GET /api/game-defs/{id}` adds `engine`, `display`

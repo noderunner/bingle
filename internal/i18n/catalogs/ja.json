@@ -1254,6 +1254,9 @@
 	"game.moves": "手数",
 	"game.stones_captured": "取った石: {stones}",
 	"game.details_of": "{seat}の詳細",
+	"game.detail_count_of": "{of}中{n}",
+	"game.detail_done": "済み",
+	"game.detail_not_yet": "まだ",
 	"game.stack": {"other": "{at}: 駒{n}個 — {stack}(上)"},
 	"game.open": "(空き)",
 

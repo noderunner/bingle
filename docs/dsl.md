@@ -766,7 +766,11 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
   count, and named by the color, in place of its label (Zèrtz's marbles taken).
   A seat's `details` are what is not a number, each describing itself by its
   kind (`state.SeatDetail`, ADR 0172): `{id, label, kind: "seat", seat}`
-  names another seat, which every client shows by that seat's label. A client
+  names another seat, which every client shows by that seat's label;
+  `{kind: "pieces", pieces: [{piece, color, count, of}]}` lists pieces standing
+  by the seat off the board (a pool, pieces taken), each kind as its piece and
+  how many; `{kind: "rows", rows: [{text, done, note}]}` is lines in the
+  game's words, each marked done or not yet if `done` is there. A client
   leaves out a kind it does not know, so a new kind is a change to no game but
   the one that sends it;
 * in a game with cards, the view's `table` lists the zones (`cards.ZoneView`). A
