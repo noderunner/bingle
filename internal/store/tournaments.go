@@ -608,8 +608,25 @@ func insertTournamentGame(ctx context.Context, tx *Tx, tournamentID int64, g New
 	return id, nil
 }
 
+// AddTournamentGame adds a line for a game still to come to a running tournament's
+// record: a deciding game of a match (StartTournamentGame makes the game). A line
+// already there is left alone. It says whether it added one.
+func (s *Store) AddTournamentGame(ctx context.Context, tournamentID int64, round int, g NewTournamentGame) (bool, error) {
+	res, err := s.exec(ctx, "AddTournamentGame",
+		`INSERT INTO tournament_games (tournament_id, round, board, game_no, player_a, player_b)
+		 SELECT ?1, ?2, ?3, ?4, ?5, ?6
+		 WHERE EXISTS (SELECT 1 FROM tournaments WHERE id = ?1 AND status = ?7)
+		 AND NOT EXISTS (SELECT 1 FROM tournament_games WHERE tournament_id = ?1 AND round = ?2 AND board = ?3 AND game_no = ?4)`,
+		tournamentID, round, g.Board, g.GameNo, g.PlayerA, g.PlayerB, TournamentRunning)
+	if err != nil {
+		return false, fmt.Errorf("adding a game to tournament %d: %w", tournamentID, err)
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
+}
+
 // StartTournamentGame makes the game of a line that was waiting for one: the second
-// game of a real-time pairing, once the first is over.
+// game of a real-time pairing, once the first is over, or a deciding game.
 func (s *Store) StartTournamentGame(ctx context.Context, lineID, tournamentID int64, g NewTournamentGame) error {
 	tx, err := s.begin(ctx, "StartTournamentGame")
 	if err != nil {

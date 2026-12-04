@@ -1,17 +1,20 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/noderunner/bingle/internal/auth"
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/rating"
 	"github.com/noderunner/bingle/internal/session/roomcode"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/internal/tournament"
@@ -31,6 +34,7 @@ var (
 	ErrTournamentAccount = errors.New("session: tournaments are for accounts: sign in")
 	ErrMayNotEnter       = errors.New("session: you may not enter tournaments here")
 	ErrNotEntered        = errors.New("session: that player is not in this tournament")
+	ErrOutOfTournament   = errors.New("session: that player is out of this tournament already")
 	ErrTooFewEntries     = errors.New("session: not enough players have entered yet")
 )
 
@@ -97,8 +101,8 @@ func (m *Manager) settled(s TournamentSettings) (store.Tournament, error) {
 	if utf8.RuneCountInString(s.Description) > maxTournamentDescription {
 		return bad("a description of at most %d characters", maxTournamentDescription)
 	}
-	if s.Format != tournament.RoundRobin && s.Format != tournament.Swiss {
-		return bad("the format is %q or %q", tournament.RoundRobin, tournament.Swiss)
+	if s.Format != tournament.RoundRobin && s.Format != tournament.Swiss && s.Format != tournament.SingleElimination {
+		return bad("the format is %q, %q or %q", tournament.RoundRobin, tournament.Swiss, tournament.SingleElimination)
 	}
 	// Every game of a tournament is played under the same rules.
 	s.GameDefID = m.catalog.Pin(s.GameDefID)
@@ -141,6 +145,9 @@ func (m *Manager) settled(s TournamentSettings) (store.Tournament, error) {
 	}
 	if s.Format == tournament.RoundRobin && s.Rounds != 0 {
 		return bad("a round robin takes as many rounds as it takes")
+	}
+	if s.Format == tournament.SingleElimination && s.Rounds != 0 {
+		return bad("a knockout takes as many rounds as it takes")
 	}
 	out := store.Tournament{
 		Name: name, Description: strings.TrimSpace(s.Description), GameDefID: s.GameDefID, GameName: compiled.Definition.Title(), Format: s.Format,
@@ -323,7 +330,8 @@ func (m *Manager) EnterTournament(ctx context.Context, id int64) (TournamentDeta
 // LeaveTournament takes a player out: the request's account, or for its organiser
 // the one with a handle. During registration that is the end of it. In a running
 // tournament they forfeit their games in progress and any round-robin games still
-// to come, are not paired again in Swiss, and what they have played stands.
+// to come, are not paired again in Swiss, and what they have played stands. In a
+// knockout they forfeit the rest of their match, and somebody already out cannot.
 func (m *Manager) LeaveTournament(ctx context.Context, id int64, handle string) (TournamentDetail, error) {
 	acc, ok := signedIn(ctx)
 	if !ok {
@@ -355,6 +363,11 @@ func (m *Manager) LeaveTournament(ctx context.Context, id int64, handle string) 
 	case store.TournamentRunning:
 		m.tournamentsMu.Lock()
 		defer m.tournamentsMu.Unlock()
+		if out, err := m.outOfBracket(ctx, t.ID, who); err != nil {
+			return TournamentDetail{}, err
+		} else if out {
+			return TournamentDetail{}, ErrOutOfTournament
+		}
 		was, err := m.store.WithdrawTournamentEntry(ctx, id, who)
 		if err != nil {
 			return TournamentDetail{}, err
@@ -472,6 +485,7 @@ func (m *Manager) beginTournament(ctx context.Context, t store.Tournament, entri
 	}
 	family, now := gameFamily(compiled), m.now()
 	ids := make([]int64, len(entries))
+	listed := map[int64]float64{} // the ratings anybody may see
 	for i := range entries {
 		ids[i] = entries[i].AccountID
 		r, err := m.ratingNow(ctx, entries[i].AccountID, family, now)
@@ -479,16 +493,29 @@ func (m *Manager) beginTournament(ctx context.Context, t store.Tournament, entri
 			return err
 		}
 		entries[i].Rating = r.Rating
+		if t.Format != tournament.SingleElimination {
+			continue
+		}
+		stored, ok, err := m.store.RatingOf(ctx, entries[i].AccountID, family)
+		if err != nil {
+			return err
+		}
+		if ok && rating.Listed(stored.Games, stored.Opponents) {
+			listed[entries[i].AccountID] = r.Rating
+		}
 	}
 	order := map[int64]int{}
-	for i, id := range tournament.Shuffled(ids, seed) {
+	for i, id := range tournament.Seeded(tournament.Shuffled(ids, seed), listed) {
 		order[id] = i + 1
 	}
 	for i := range entries {
 		entries[i].SeedNo = order[entries[i].AccountID]
 	}
 	rounds := tournament.RoundRobinRounds(len(entries))
-	if t.Format == tournament.Swiss {
+	switch t.Format {
+	case tournament.SingleElimination:
+		rounds = tournament.EliminationRounds(len(entries))
+	case tournament.Swiss:
 		most := rounds
 		rounds = tournament.DefaultSwissRounds(len(entries))
 		if t.Rounds > 0 {
@@ -733,7 +760,7 @@ func (m *Manager) advanceErr(ctx context.Context, t store.Tournament) error {
 			if err := m.enforceFirstMove(ctx, t, line); err != nil {
 				return err
 			}
-			done, abandoned, err := m.readResult(ctx, line)
+			done, abandoned, err := m.readResult(ctx, t, line)
 			if err != nil {
 				return err
 			}
@@ -753,6 +780,13 @@ func (m *Manager) advanceErr(ctx context.Context, t store.Tournament) error {
 				}
 				looked = true
 			}
+		}
+		if t.Format == tournament.SingleElimination {
+			added, err := m.addDeciders(ctx, t)
+			if err != nil {
+				return err
+			}
+			looked = looked || added
 		}
 		if looked {
 			continue
@@ -777,6 +811,90 @@ func (m *Manager) advanceErr(ctx context.Context, t store.Tournament) error {
 			return err
 		}
 	}
+}
+
+// bracketOf is a knockout's bracket, and its players in the order of their seeds.
+func bracketOf(t store.Tournament, entries []store.TournamentEntry, record []store.TournamentGame) ([][]tournament.Match, []int64) {
+	seeded := make([]int64, len(entries))
+	for i, e := range entries {
+		seeded[i] = e.AccountID
+	}
+	// A game that abandoning the tournament ended decided nothing.
+	played := slices.DeleteFunc(slices.Clone(record), func(g store.TournamentGame) bool { return g.Reason == store.EndReasonAbandoned })
+	return tournament.Elimination(seeded, resultsOf(played), t.GamesPerPairing, t.CurrentRound), seeded
+}
+
+func resultsOf(record []store.TournamentGame) []tournament.Result {
+	var out []tournament.Result
+	for _, g := range record {
+		if g.Done {
+			out = append(out, tournament.Result{Round: g.Round, Board: g.Board, A: g.PlayerA, B: g.PlayerB, ScoreA: g.ScoreA, ScoreB: g.ScoreB})
+		}
+	}
+	return out
+}
+
+// readBracket reads a tournament's players and record, and its bracket.
+func (m *Manager) readBracket(ctx context.Context, t store.Tournament) (bracket [][]tournament.Match, seeded []int64, record []store.TournamentGame, err error) {
+	entries, err := m.store.TournamentEntries(ctx, t.ID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if record, err = m.store.TournamentGames(ctx, t.ID); err != nil {
+		return nil, nil, nil, err
+	}
+	bracket, seeded = bracketOf(t, entries, record)
+	return bracket, seeded, record, nil
+}
+
+// outOfBracket says a player has lost their match of a running knockout. The caller
+// holds tournamentsMu, and nothing may have moved the tournament on since it ended.
+func (m *Manager) outOfBracket(ctx context.Context, id, who int64) (bool, error) {
+	t, err := m.store.GetTournament(ctx, id)
+	if err != nil || t.Format != tournament.SingleElimination {
+		return false, err
+	}
+	bracket, _, _, err := m.readBracket(ctx, t)
+	return tournament.EliminationPlaces(bracket)[who] > 0, err
+}
+
+// addDeciders gives each level match of a knockout's round its deciding game, as a
+// line for startLater to make the game of. It says whether it added any.
+func (m *Manager) addDeciders(ctx context.Context, t store.Tournament) (bool, error) {
+	bracket, _, record, err := m.readBracket(ctx, t)
+	if err != nil || t.CurrentRound == 0 || t.CurrentRound > len(bracket) {
+		return false, err
+	}
+	lines, firsts := map[int]int{}, map[int]store.TournamentGame{} // by board
+	for _, g := range record {
+		if g.Round == t.CurrentRound {
+			if lines[g.Board]++; g.GameNo == 1 {
+				firsts[g.Board] = g
+			}
+		}
+	}
+	added := false
+	for _, match := range bracket[t.CurrentRound-1] {
+		if !match.Level || lines[match.Board] > match.Games {
+			continue
+		}
+		first := firsts[match.Board]
+		line := store.NewTournamentGame{Board: match.Board, GameNo: match.Games + 1, PlayerA: first.PlayerA, PlayerB: first.PlayerB}
+		if line.GameNo%2 == 0 {
+			line.PlayerA, line.PlayerB = line.PlayerB, line.PlayerA
+		}
+		made, err := m.store.AddTournamentGame(ctx, t.ID, t.CurrentRound, line)
+		if err != nil {
+			return added, err
+		}
+		if !made {
+			// Something else moved the tournament on: the round must not end on
+			// what was read before that, so the sweep looks again.
+			return added, store.ErrWrongTournamentState
+		}
+		added = true
+	}
+	return added, nil
 }
 
 // roundBreak says a real-time tournament is resting between two rounds, and starts
@@ -912,12 +1030,17 @@ func (m *Manager) finishTournament(ctx context.Context, t store.Tournament) erro
 // readResult copies a finished game's result to the tournament, and ends a game
 // whose flag has fallen, by reading it. done says the line has a result; abandoned
 // that the game was ended by abandoning the tournament.
-func (m *Manager) readResult(ctx context.Context, line store.TournamentGame) (done, abandoned bool, err error) {
+func (m *Manager) readResult(ctx context.Context, t store.Tournament, line store.TournamentGame) (done, abandoned bool, err error) {
 	game, err := m.loadGame(ctx, line.RoomCode, false)
 	if errors.Is(err, store.ErrNotFound) {
 		// Nothing should delete a game of a running tournament. It is not worth
-		// stopping everyone for: nobody scores.
-		return true, false, m.store.SetTournamentResult(ctx, line.ID, 0, 0, "lost")
+		// stopping everyone for: nobody scores. In a knockout that could put out
+		// two players for nothing they did, so there it counts as a draw.
+		score := 0.0
+		if t.Format == tournament.SingleElimination {
+			score = 0.5
+		}
+		return true, false, m.store.SetTournamentResult(ctx, line.ID, score, score, "lost")
 	}
 	if err != nil {
 		return false, false, err
@@ -964,7 +1087,7 @@ func (m *Manager) accountAtSeat(ctx context.Context, game store.Game, seat int) 
 }
 
 // startRound makes the next round's games. It says false when there is no round
-// to play: Swiss with fewer than two players left.
+// to play: Swiss with fewer than two players left, or a knockout with none.
 func (m *Manager) startRound(ctx context.Context, t store.Tournament) (bool, error) {
 	entries, err := m.store.TournamentEntries(ctx, t.ID)
 	if err != nil {
@@ -976,12 +1099,19 @@ func (m *Manager) startRound(ctx context.Context, t store.Tournament) (bool, err
 	}
 	round := t.CurrentRound + 1
 	var pairs []tournament.Pair
-	if t.Format == tournament.Swiss {
+	switch t.Format {
+	case tournament.SingleElimination:
+		bracket, seeded := bracketOf(t, entries, record)
+		pairs = tournament.EliminationPairs(bracket, seeded, round)
+		if !slices.ContainsFunc(pairs, func(p tournament.Pair) bool { return p.A != 0 }) {
+			return false, nil
+		}
+	case tournament.Swiss:
 		pairs = swissPairs(entries, record, t.Seed, round)
 		if len(pairs) == 0 || (len(pairs) == 1 && pairs[0].B == 0) {
 			return false, nil
 		}
-	} else {
+	default:
 		ids := make([]int64, len(entries))
 		for i, e := range entries {
 			ids[i] = e.AccountID
@@ -1057,7 +1187,7 @@ func (m *Manager) roundLines(ctx context.Context, t store.Tournament, pairs []to
 	for i, p := range pairs {
 		board := i + 1
 		if p.B == 0 {
-			if !withdrawn[p.A] {
+			if p.A != 0 && !withdrawn[p.A] {
 				lines = append(lines, store.NewTournamentGame{Board: board, GameNo: 1, PlayerA: p.A, ScoreA: games, Reason: store.ResultBye})
 			}
 			continue
@@ -1283,6 +1413,10 @@ type TournamentEntryInfo struct {
 	// RatingRemovals are the player's games here that a moderator took out of
 	// the ratings (ADR 0157), shown to everybody with who did it.
 	RatingRemovals []TournamentRatingRemoval `json:"rating_removals,omitempty"`
+	// Seed and Out are a knockout's, once it has started: the player's seed, and
+	// that they have lost a match.
+	Seed int  `json:"seed,omitempty"`
+	Out  bool `json:"out,omitempty"`
 }
 
 // TournamentRatingRemoval is one game of a player's taken out of the ratings:
@@ -1310,12 +1444,33 @@ type TournamentRoundInfo struct {
 	Games []TournamentGameInfo `json:"games"`
 }
 
+// TournamentMatchInfo is a match of a knockout's bracket. A player not known yet is
+// left out, and so are both of a match nobody reached.
+type TournamentMatchInfo struct {
+	First  string      `json:"first,omitempty"`
+	Second string      `json:"second,omitempty"`
+	Scores *[2]float64 `json:"scores,omitempty"`
+	// Winner goes through. A match that is done with none put both players out.
+	Winner string `json:"winner,omitempty"`
+	Bye    bool   `json:"bye,omitempty"`
+	Done   bool   `json:"done"`
+}
+
+// TournamentBracketRound is a round of a bracket, its matches in order: those of
+// boards 1 and 2 lead to board 1 of the next round, and so on.
+type TournamentBracketRound struct {
+	Round   int                   `json:"round"`
+	Matches []TournamentMatchInfo `json:"matches"`
+}
+
 // TournamentYou is where the request's account stands with the tournament.
 type TournamentYou struct {
 	Entered   bool `json:"entered"`
 	Withdrawn bool `json:"withdrawn,omitempty"`
 	Organiser bool `json:"organiser"`
 	CheckedIn bool `json:"checked_in,omitempty"`
+	// Out says the account has lost a match of this knockout.
+	Out bool `json:"out,omitempty"`
 	// Game is the room of the account's game in progress.
 	Game string `json:"game,omitempty"`
 }
@@ -1327,7 +1482,9 @@ type TournamentDetail struct {
 	EndDetail   string                `json:"end_detail,omitempty"`
 	Standings   []TournamentEntryInfo `json:"standings"`
 	Games       []TournamentRoundInfo `json:"schedule"`
-	You         TournamentYou         `json:"you"`
+	// Bracket is a knockout's, once it has started: every round, those to come too.
+	Bracket []TournamentBracketRound `json:"bracket,omitempty"`
+	You     TournamentYou            `json:"you"`
 }
 
 // ListTournaments lists what the request's account may see.
@@ -1387,11 +1544,7 @@ func (m *Manager) Tournament(ctx context.Context, id int64) (TournamentDetail, e
 			}
 		}
 	}
-	var results []tournament.Result
 	for _, g := range record {
-		if g.Done {
-			results = append(results, tournament.Result{Round: g.Round, A: g.PlayerA, B: g.PlayerB, ScoreA: g.ScoreA, ScoreB: g.ScoreB})
-		}
 		if len(out.Games) == 0 || out.Games[len(out.Games)-1].Round != g.Round {
 			out.Games = append(out.Games, TournamentRoundInfo{Round: g.Round})
 		}
@@ -1413,10 +1566,31 @@ func (m *Manager) Tournament(ctx context.Context, id int64) (TournamentDetail, e
 		}
 	}
 	started := t.StartedAt != ""
-	for _, s := range tournament.Standings(t.Format, ids, results) {
+	standings := tournament.Standings(t.Format, ids, resultsOf(record))
+	var places map[int64]int
+	seeds := map[int64]int{}
+	if t.Format == tournament.SingleElimination && t.CurrentRound > 0 {
+		bracket, seeded := bracketOf(t, entries, record)
+		out.Bracket = bracketInfo(bracket, handles)
+		places = tournament.EliminationPlaces(bracket)
+		for i, id := range seeded {
+			seeds[id] = i + 1
+		}
+		for i := range standings {
+			standings[i].Place = max(1, places[standings[i].ID])
+		}
+		slices.SortFunc(standings, func(a, b tournament.Standing) int {
+			return cmp.Or(cmp.Compare(a.Place, b.Place), cmp.Compare(seeds[a.ID], seeds[b.ID]))
+		})
+		if acc, ok := signedIn(ctx); ok {
+			out.You.Out = places[acc.ID] > 0
+		}
+	}
+	for _, s := range standings {
 		line := TournamentEntryInfo{
 			Handle: handles[s.ID], Withdrawn: withdrawn[s.ID], CheckedIn: checkedIn[s.ID], Score: s.Score, Played: s.Games, Won: s.Won, Drawn: s.Drawn, Lost: s.Lost,
 			SonnebornBerger: s.SonnebornBerger, RatingRemovals: removals[s.ID],
+			Seed: seeds[s.ID], Out: places[s.ID] > 0,
 		}
 		if started {
 			line.Place = s.Place
@@ -1427,6 +1601,22 @@ func (m *Manager) Tournament(ctx context.Context, id int64) (TournamentDetail, e
 		out.Standings = append(out.Standings, line)
 	}
 	return out, nil
+}
+
+func bracketInfo(bracket [][]tournament.Match, handles map[int64]string) []TournamentBracketRound {
+	out := make([]TournamentBracketRound, 0, len(bracket))
+	for r, matches := range bracket {
+		round := TournamentBracketRound{Round: r + 1, Matches: make([]TournamentMatchInfo, 0, len(matches))}
+		for _, match := range matches {
+			info := TournamentMatchInfo{First: handles[match.A], Second: handles[match.B], Winner: handles[match.Winner], Bye: match.Bye, Done: match.Over}
+			if match.Games > 0 {
+				info.Scores = &[2]float64{match.ScoreA, match.ScoreB}
+			}
+			round.Matches = append(round.Matches, info)
+		}
+		out = append(out, round)
+	}
+	return out
 }
 
 // TournamentRef is what a game says of the tournament it is part of.

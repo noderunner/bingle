@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "循环赛",
 	"tourney.format_swiss": "瑞士制",
+	"tourney.format_elimination": "单败淘汰制",
 	"tourney.status_draft": "草稿",
 	"tourney.status_registration": "报名中",
 	"tourney.status_check_in": "签到中",
@@ -636,6 +637,7 @@
 	"tourney.players": {"other": "{n} 名玩家"},
 	"tourney.format_rr_long": "循环赛：每人与所有人对弈",
 	"tourney.format_swiss_long": "瑞士制：每轮与得分相近的玩家对弈",
+	"tourney.format_elimination_long": "单败淘汰制：输掉一场对决即被淘汰",
 	"tourney.rounds_auto": "根据玩家人数",
 	"tourney.t_7d": "每人 7 天",
 	"tourney.t_14d": "每人 14 天",

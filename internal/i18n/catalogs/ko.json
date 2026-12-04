@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "리그전",
 	"tourney.format_swiss": "스위스 방식",
+	"tourney.format_elimination": "싱글 엘리미네이션",
 	"tourney.status_draft": "초안",
 	"tourney.status_registration": "참가 접수 중",
 	"tourney.status_check_in": "체크인 중",
@@ -636,6 +637,7 @@
 	"tourney.players": {"other": "{n}명"},
 	"tourney.format_rr_long": "리그전: 모두가 모두와 대국",
 	"tourney.format_swiss_long": "스위스 방식: 매 라운드 점수가 비슷한 상대와 대국",
+	"tourney.format_elimination_long": "싱글 엘리미네이션: 한 번의 대결에서 지면 탈락",
 	"tourney.rounds_auto": "참가자 수에 따라",
 	"tourney.t_7d": "각자 7일",
 	"tourney.t_14d": "각자 14일",

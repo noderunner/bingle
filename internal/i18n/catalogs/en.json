@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "Round robin",
 	"tourney.format_swiss": "Swiss",
+	"tourney.format_elimination": "Single elimination",
 	"tourney.status_draft": "Draft",
 	"tourney.status_registration": "Open for entries",
 	"tourney.status_check_in": "Check-in",
@@ -636,6 +637,7 @@
 	"tourney.players": {"one": "{n} player", "other": "{n} players"},
 	"tourney.format_rr_long": "Round robin: everybody plays everybody",
 	"tourney.format_swiss_long": "Swiss: rounds against players on a similar score",
+	"tourney.format_elimination_long": "Single elimination: lose a match and you are out",
 	"tourney.rounds_auto": "From the number of players",
 	"tourney.t_7d": "7 days each",
 	"tourney.t_14d": "14 days each",

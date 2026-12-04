@@ -609,6 +609,7 @@
 
 	"tourney.format_round_robin": "دوري",
 	"tourney.format_swiss": "النظام السويسري",
+	"tourney.format_elimination": "خروج المغلوب",
 	"tourney.status_draft": "مسودة",
 	"tourney.status_registration": "التسجيل مفتوح",
 	"tourney.status_check_in": "تأكيد الحضور",
@@ -636,6 +637,7 @@
 	"tourney.players": {"zero": "لا لاعبين", "one": "لاعب واحد", "two": "لاعبان", "few": "{n} لاعبين", "many": "{n} لاعبًا", "other": "{n} لاعب"},
 	"tourney.format_rr_long": "دوري: يلعب كل لاعب ضد الجميع",
 	"tourney.format_swiss_long": "النظام السويسري: جولات ضد لاعبين بنتائج متقاربة",
+	"tourney.format_elimination_long": "خروج المغلوب: من يخسر مواجهة يخرج",
 	"tourney.rounds_auto": "حسب عدد اللاعبين",
 	"tourney.t_7d": "7 أيام لكل لاعب",
 	"tourney.t_14d": "14 يومًا لكل لاعب",

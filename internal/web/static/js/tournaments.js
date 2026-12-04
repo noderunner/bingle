@@ -8,7 +8,7 @@ import { api, gameTitle, whoAmI } from "./api.js";
 import { t as tr, tParts } from "./i18n.js";
 import { fieldValue, formatTime, typedTimes } from "./times.js";
 
-const FORMAT_NAMES = { round_robin: "tourney.format_round_robin", swiss: "tourney.format_swiss" };
+const FORMAT_NAMES = { round_robin: "tourney.format_round_robin", swiss: "tourney.format_swiss", elimination: "tourney.format_elimination" };
 const STATUS_NAMES = { draft: "tourney.status_draft", registration: "tourney.status_registration", check_in: "tourney.status_check_in", running: "tourney.status_running", finished: "tourney.status_finished", abandoned: "tourney.status_abandoned" };
 const REASON_NAMES = { timeout: "tourney.reason_timeout", resignation: "tourney.reason_resignation", forfeit: "tourney.reason_forfeit", abandoned: "tourney.reason_abandoned", bye: "tourney.reason_bye", agreement: "tourney.reason_agreement", lost: "tourney.reason_lost", no_show: "tourney.reason_no_show", no_shows: "tourney.reason_no_shows" };
 const MINUTES_DEFAULT = 10;
@@ -115,7 +115,7 @@ async function tournamentForm(host, t, done) {
 	const defs = (await api.gameDefs()).filter((d) => d.seats_required === 2 && (!d.withdrawn || (t && t.game_def_id === d.id))).sort((a, b) => a.name.localeCompare(b.name));
 	const name = h("input", { id: "t-name", type: "text", maxlength: 80, required: true, value: t ? t.name : "" });
 	const game = h("select", { id: "t-game" }, options(defs.map((d) => [d.id, gameTitle(d)]), t ? t.game_def_id : ""));
-	const format = h("select", { id: "t-format" }, options([["round_robin", tr("tourney.format_rr_long")], ["swiss", tr("tourney.format_swiss_long")]], t ? t.format : "swiss"));
+	const format = h("select", { id: "t-format" }, options([["round_robin", tr("tourney.format_rr_long")], ["swiss", tr("tourney.format_swiss_long")], ["elimination", tr("tourney.format_elimination_long")]], t ? t.format : "swiss"));
 	const rounds = h("input", { id: "t-rounds", type: "number", min: 0, max: 64, step: 1, value: t && t.rounds ? t.rounds : "", placeholder: tr("tourney.rounds_auto") });
 	const longTimes = [[3600, tr("tourney.t_1h_each")], [7200, tr("setup.2h_each")], [86400, tr("setup.1d_each")], [259200, tr("tourney.t_3d_each")], [604800, tr("tourney.t_7d")], [1209600, tr("tourney.t_14d")]];
 	const seconds = t ? t.clock_seconds : 259200;
@@ -241,11 +241,13 @@ function score(n) {
 
 function standingsTable(t) {
 	const swiss = t.format === "swiss";
+	// A knockout places its players by the round they reached, not by points.
+	const points = t.format !== "elimination";
 	const started = t.status !== "draft" && t.status !== "registration" && t.status !== "check_in";
 	if (!started) {
 		return h("ul", { id: "tournament-entries" }, t.standings.map((s) => h("li", { "data-handle": s.handle }, "@" + s.handle, t.status === "check_in" && s.checked_in ? " " + tr("tourney.checked_in") : "")));
 	}
-	const heads = ["", tr("tourney.place_player"), tr("tourney.score"), tr("tourney.won"), tr("tourney.drawn"), tr("tourney.lost"), ...(swiss ? ["Buchholz"] : []), "S-B"];
+	const heads = ["", tr("tourney.place_player"), ...(points ? [tr("tourney.score")] : []), tr("tourney.won"), tr("tourney.drawn"), tr("tourney.lost"), ...(swiss ? ["Buchholz"] : []), ...(points ? ["S-B"] : [])];
 	const rows = t.standings.map((s) =>
 		h(
 			"tr",
@@ -261,12 +263,12 @@ function standingsTable(t) {
 					h("div", { class: "muted small rating-removed", "data-room": r.room_code }, tr("tourney.rating_removed", { change: r.change > 0 ? "+" + r.change : String(r.change), handle: r.by }))
 				)
 			),
-			h("td", {}, score(s.score)),
+			points ? h("td", {}, score(s.score)) : null,
 			h("td", {}, String(s.won)),
 			h("td", {}, String(s.drawn)),
 			h("td", {}, String(s.lost)),
 			swiss ? h("td", {}, score(s.buchholz || 0)) : null,
-			h("td", {}, String(s.sonneborn_berger))
+			points ? h("td", {}, String(s.sonneborn_berger)) : null
 		)
 	);
 	return h(
@@ -352,7 +354,7 @@ export async function mountTournamentPage(host, id) {
 			if (y.entered) out.push(button(tr("tourney.leave"), "leave"));
 			if (y.organiser && !t.real_time) out.push(button(tr("tourney.start"), "start", tr("tourney.start_confirm", { n: t.players }), true));
 		}
-		if (t.status === "running" && y.entered && !y.withdrawn) {
+		if (t.status === "running" && y.entered && !y.withdrawn && !y.out) {
 			out.push(button(tr("tourney.withdraw"), "leave", tr("tourney.withdraw_confirm")));
 		}
 		if (y.organiser && ["draft", "registration", "check_in", "running"].includes(t.status)) {

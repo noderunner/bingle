@@ -13,8 +13,9 @@ import (
 
 // The formats.
 const (
-	RoundRobin = "round_robin"
-	Swiss      = "swiss"
+	RoundRobin        = "round_robin"
+	Swiss             = "swiss"
+	SingleElimination = "elimination"
 )
 
 // Pair is a pairing by player id, with A taking the first seat of the pairing's
@@ -32,6 +33,21 @@ func Shuffled(ids []int64, seed int64) []int64 {
 			return hi < hj
 		}
 		return out[i] < out[j]
+	})
+	return out
+}
+
+// Seeded is ids with the players who have a rating in listed first, best first. The
+// others follow, and equals stay, in the order given.
+func Seeded(ids []int64, listed map[int64]float64) []int64 {
+	out := append([]int64(nil), ids...)
+	sort.SliceStable(out, func(i, j int) bool {
+		a, aok := listed[out[i]]
+		b, bok := listed[out[j]]
+		if aok != bok {
+			return aok
+		}
+		return a > b
 	})
 	return out
 }
@@ -257,7 +273,7 @@ func sides(a, b SwissPlayer, round int) Pair {
 
 // Result is one finished game, forfeit or bye. B is 0 for a bye.
 type Result struct {
-	Round          int
+	Round, Board   int
 	A, B           int64
 	ScoreA, ScoreB float64
 }
