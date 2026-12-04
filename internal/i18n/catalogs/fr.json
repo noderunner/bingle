@@ -708,6 +708,9 @@
 	"tourney.players_n": "Joueurs ({n})",
 	"tourney.standings": "Classement",
 	"tourney.games": "Parties",
+	"tourney.bracket": "Tableau",
+	"tourney.final_round": "Finale",
+	"tourney.semi_finals": "Demi-finales",
 
 	"lobby.n_of": "{n} sur {total}",
 	"lobby.muster_poll": "Rassemblement : quels horaires vous conviennent ?",

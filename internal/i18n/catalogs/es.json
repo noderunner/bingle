@@ -708,6 +708,9 @@
 	"tourney.players_n": "Jugadores ({n})",
 	"tourney.standings": "Clasificación",
 	"tourney.games": "Partidas",
+	"tourney.bracket": "Cuadro",
+	"tourney.final_round": "Final",
+	"tourney.semi_finals": "Semifinales",
 
 	"lobby.n_of": "{n} de {total}",
 	"lobby.muster_poll": "Convocatoria: ¿a qué horas puedes ir?",

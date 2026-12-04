@@ -708,6 +708,9 @@
 	"tourney.players_n": "玩家（{n}）",
 	"tourney.standings": "排名",
 	"tourney.games": "对局",
+	"tourney.bracket": "对阵图",
+	"tourney.final_round": "决赛",
+	"tourney.semi_finals": "半决赛",
 
 	"lobby.n_of": "{n}/{total}",
 	"lobby.muster_poll": "召集：你哪些时间能参加？",

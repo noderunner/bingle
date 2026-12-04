@@ -2088,6 +2088,17 @@ code.wrap { overflow-wrap: anywhere; word-break: break-all; }
 .tournament-rows, .tournament-games { list-style: none; padding: 0; margin: 0; }
 .tournament-rows li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
 .tournament-game { padding: 0.15rem 0; }
+.bracket { display: flex; gap: 1rem; overflow-x: auto; padding-block-end: 0.5rem; margin-block-end: 1rem; }
+.bracket-round { display: flex; flex-direction: column; flex: 0 0 auto; min-inline-size: 10rem; max-inline-size: 14rem; }
+.bracket-round h3 { margin-block: 0 0.5rem; font-size: 0.9rem; }
+.bracket-matches, .bracket-pair { list-style: none; padding: 0; margin: 0; }
+.bracket-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 0.5rem; }
+.bracket-pair { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.bracket-player { display: flex; gap: 0.4rem; align-items: baseline; padding: 0.25rem 0.5rem; min-block-size: 1.6rem; }
+.bracket-player + .bracket-player { border-block-start: 1px solid var(--border); }
+.bracket-player.won { font-weight: 600; }
+.bracket-seed { min-inline-size: 1.2rem; }
+.bracket-handle { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tournament-form { margin: 0.75rem 0; }
 .tournament-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 #tournament-page h1, #tournament-name { overflow-wrap: anywhere; }

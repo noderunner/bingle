@@ -708,6 +708,9 @@
 	"tourney.players_n": "Spieler ({n})",
 	"tourney.standings": "Tabelle",
 	"tourney.games": "Partien",
+	"tourney.bracket": "Turnierbaum",
+	"tourney.final_round": "Finale",
+	"tourney.semi_finals": "Halbfinale",
 
 	"lobby.n_of": "{n} von {total}",
 	"lobby.muster_poll": "Terminsuche: Welche Zeiten passen dir?",

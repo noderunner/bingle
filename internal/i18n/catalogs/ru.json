@@ -708,6 +708,9 @@
 	"tourney.players_n": "Игроки ({n})",
 	"tourney.standings": "Таблица",
 	"tourney.games": "Партии",
+	"tourney.bracket": "Сетка",
+	"tourney.final_round": "Финал",
+	"tourney.semi_finals": "Полуфиналы",
 
 	"lobby.n_of": "{n} из {total}",
 	"lobby.muster_poll": "Сбор: в какое время вы можете?",
