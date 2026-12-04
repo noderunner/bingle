@@ -1107,7 +1107,7 @@ function renderHexBoard(host, info, view, handlers) {
 			// A plain point is a dot on the lattice; only a tint needs a disc.
 			if (tint) g.append(s("circle", { ...spaceAttrs, cx: pt.x, cy: pt.y, r: tint ? HEX_R * 0.72 : HEX_R * 0.4 }));
 			g.append(s("circle", { class: "grid-point", cx: pt.x, cy: pt.y, r: CELL * 0.09 }));
-		} else if (!free || !stack.length) {
+		} else if (!free || !stack.length || tint) {
 			g.append(s("polygon", { ...spaceAttrs, points: hexPoints(pt.x, pt.y, HEX_R) }));
 		}
 		if (tintDef && tintDef.glyph) {
