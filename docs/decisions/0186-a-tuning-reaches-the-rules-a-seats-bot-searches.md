@@ -43,7 +43,7 @@ The plan agreed on the issue, all seven of its questions as recommended:
   numbers ship as its ruleset's Go defaults, edited from `tune`'s result, with no `tuned.json`.
 - **`tune` plays a game without picks head to head**: the tuned player against the shipped one, the
   seats rotated, a game nobody won scoring a share of a win (half at a table of two; before, a draw
-  counted as a loss). The final validation is that match alone: the shipped player against itself
+  counted as a loss; a game with picks keeps its study's verdict, since Cthulhu Wars' shared loss is a loss for everyone, ADR 0133). The final validation is that match alone: the shipped player against itself
   scores an even share, so playing it would double the cost and tell nothing. A mutation is accepted
   when its confirmation is ahead of its parent's by more than the standard error of the difference;
   before, a mutation no better than its parent passed about half the time. The bot's settings while

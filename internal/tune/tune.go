@@ -11,8 +11,8 @@
 // others (played with their shipped tunings), and its fitness is its win rate
 // plus a little of the study's measures (Cthulhu Wars' Doom), since a win is
 // a noisy signal. In a game without, the tuned player plays the shipped one
-// head to head, and its fitness is its score. A game nobody won counts as a
-// share of a win for every seat: half at a table of two.
+// head to head, and its fitness is its score, where a game nobody won counts
+// as a share of a win for every seat: half at a table of two.
 package tune
 
 import (
@@ -74,7 +74,8 @@ type Config struct {
 type Eval struct {
 	Games int `json:"games"`
 	Wins  int `json:"wins"`
-	// Draws are the games nobody won, which each count as a share of a win.
+	// Draws are the games nobody won head to head, which each count as a
+	// share of a win.
 	Draws int     `json:"draws"`
 	Rate  float64 `json:"rate"`
 	// Means is each measure's average (Cthulhu Wars' final Doom and books).
@@ -204,7 +205,13 @@ func evaluate(ctx context.Context, cat *catalog.Catalog, study batch.Study, c Co
 			spec.Players = append(spec.Players, q)
 		}
 	}
-	draw := 1 / float64(len(spec.Players))
+	// Head to head, a game nobody won scores each seat a share of a win. In
+	// a game with picks the study says who won (Cthulhu Wars' shared loss
+	// is a loss for everyone, ADR 0133), as before.
+	draw := 0.0
+	if c.headToHead() {
+		draw = 1 / float64(len(spec.Players))
+	}
 	ev := Eval{}
 	sums := map[string]float64{}
 	var sum, sumSq float64
@@ -224,7 +231,7 @@ func evaluate(ctx context.Context, cat *catalog.Catalog, study batch.Study, c Co
 		switch {
 		case won:
 			f = 1
-		case r.Winner == 0:
+		case r.Winner == 0 && draw > 0:
 			f = draw
 		}
 		for _, m := range study.Measures() {
@@ -238,7 +245,7 @@ func evaluate(ctx context.Context, cat *catalog.Catalog, study batch.Study, c Co
 		switch {
 		case won:
 			ev.Wins++
-		case r.Winner == 0:
+		case r.Winner == 0 && draw > 0:
 			ev.Draws++
 		}
 		for k, v := range values {
