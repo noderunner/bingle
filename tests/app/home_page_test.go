@@ -280,6 +280,43 @@ func TestGlobalChat_RESTAndLive(t *testing.T) {
 	}
 }
 
+// A line said after the page has read the chat's history but before its live
+// feed is up is still counted: the page reads what it missed once the feed
+// opens (#542). The page's socket is held back until the line is said.
+func TestGlobalChat_ALineSaidBeforeTheFeedIsUpIsCounted(t *testing.T) {
+	a, baseURL := membersServer(t)
+	bo := member(t, a, baseURL, "bob")
+	ctx, cancel := newChromedpContext(t, 40*time.Second)
+	defer cancel()
+	if err := runSteps(ctx, stepAddScript(`(() => {
+		const Real = window.WebSocket;
+		const held = [];
+		window.openChatFeed = () => { for (const open of held.splice(0)) open(); };
+		window.WebSocket = function (url, protocols) {
+			if (!String(url).endsWith("/ws-chat")) return new Real(url, protocols);
+			const feed = Object.assign(new EventTarget(), { readyState: 0, send() {}, close() {} });
+			held.push(() => {
+				const ws = new Real(url, protocols);
+				ws.onopen = (e) => feed.onopen && feed.onopen(e);
+				ws.onmessage = (e) => feed.onmessage && feed.onmessage(e);
+				ws.onclose = (e) => feed.onclose && feed.onclose(e);
+				feed.close = () => ws.close();
+			});
+			return feed;
+		};
+		Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+	})()`), stepNavigate(baseURL+"/")); err != nil {
+		t.Fatal(err)
+	}
+	waitScripts(t, ctx)
+	waitJS(t, ctx, "the history read", `performance.getEntriesByType("resource").some((e) => e.name.includes("/api/chat?"))`, 10*time.Second)
+	if code := bo.do("POST", "/api/chat", map[string]any{"player_name": "Bo", "text": "Anybody for Hex?"}, nil); code != 200 {
+		t.Fatalf("Bo says something: %d", code)
+	}
+	evalBool(t, ctx, `(window.openChatFeed(), true)`)
+	waitJS(t, ctx, "the badge", `!document.getElementById("chat-tab-badge").hidden && document.getElementById("chat-tab-badge").textContent === "1"`, 10*time.Second)
+}
+
 // Messages that come in while another tab shows are counted on the chat tab.
 func TestGlobalChat_UnreadCountOnTheTab(t *testing.T) {
 	a, baseURL := membersServer(t)

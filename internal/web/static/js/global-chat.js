@@ -171,14 +171,16 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 	);
 	draw();
 
-	// History first, then the live feed (reconnecting when it drops).
+	// History first, then the live feed (reconnecting when it drops). Whether
+	// the read worked.
 	const load = async (quiet = false) => {
 		try {
 			const fresh = await api.globalChat(lines.length ? lines[lines.length - 1].id : 0);
 			for (const l of fresh || []) receive(l, false, quiet);
 			if (!lines.length) draw();
+			return true;
 		} catch (_) {
-			/* chat is a nicety */
+			return false; /* chat is a nicety */
 		}
 	};
 	let retry = 1000;
@@ -191,7 +193,9 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 		}
 		ws.onopen = () => {
 			retry = 1000;
-			if (lines.length) load(); // anything said while the feed was down
+			// Anything said before the feed was up: while it was down, or
+			// between the history's read and the socket's opening.
+			history.then((read) => load(!read));
 		};
 		ws.onmessage = (ev) => {
 			try {
@@ -207,7 +211,7 @@ export function mountGlobalChat(host, { visible = () => true, onUnread = () => {
 			retry = Math.min(retry * 2, 30000);
 		};
 	};
-	load(true); // the history is not news
+	const history = load(true); // the history is not news
 	connect();
 
 	return {
