@@ -120,6 +120,35 @@ export function seatCodeInput(id) {
 }
 
 /**
+ * What a visitor has typed to take a seat, in the lobby or at the gate, and where they are in it: the
+ * page is redrawn as news comes in, each time with new fields. Called before a redraw, it gives what
+ * puts it all back after.
+ */
+export function keepJoinFields() {
+	const kept = [];
+	for (const id of ["lobby-name", "lobby-seat", "lobby-seat-code", "gate-name", "gate-seat-code"]) {
+		const el = document.getElementById(id);
+		if (!el) continue;
+		const list = el.tagName === "SELECT";
+		// A field nobody changed is drawn as the game now has it.
+		const changed = list ? el.selectedIndex > 0 : el.value !== el.defaultValue;
+		const focused = document.activeElement === el;
+		if (changed || focused) kept.push({ id, el, list, changed, focused, value: el.value, caret: list ? null : [el.selectionStart, el.selectionEnd, el.selectionDirection] });
+	}
+	return () => {
+		for (const k of kept) {
+			const el = document.getElementById(k.id);
+			if (!el || el === k.el) continue;
+			// A seat somebody else took is no longer in the list.
+			if (k.changed && (!k.list || [...el.options].some((o) => o.value === k.value))) el.value = k.value;
+			if (!k.focused) continue;
+			el.focus({ preventScroll: true });
+			if (k.caret) el.setSelectionRange(...k.caret);
+		}
+	};
+}
+
+/**
  * ctx: {code, info, game, me: {name, seat}, bots, factions, inviteURL, lastName, busy,
  *       seatGlyph, actions: {take, moveTo, setFaction, addBot, release, remove, leave, start,
  *       fillBots, copy, vote, decide, offerTimes, cancelSchedule}}

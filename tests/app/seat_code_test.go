@@ -5,6 +5,7 @@ package app_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"testing"
@@ -283,16 +284,15 @@ func TestWebSeatCode_TheLobbyShowsItAndAGuestTypesIt(t *testing.T) {
 	if seatCode == wrong {
 		wrong = "111111"
 	}
-	if err := runSteps(gus, stepSetValue("#lobby-name", "Gus"), stepSetValue("#lobby-seat-code", wrong), stepClick("#lobby-take")); err != nil {
-		t.Fatal(err)
-	}
+	// Each field is found and set in one go: a redraw can replace it between two of a step's commands.
+	setFields(t, gus, map[string]string{"lobby-name": "Gus", "lobby-seat-code": wrong})
+	clickSel(t, gus, "#lobby-take")
 	waitJS(t, gus, "the wrong code refused", `[...document.querySelectorAll(".toast")].some(e => /seat code/.test(e.textContent))`, 10*time.Second)
 	if evalBool(t, gus, `document.querySelector("#lobby-seats .lobby-seat.mine") !== null`) {
 		t.Error("a wrong code took a seat")
 	}
-	if err := runSteps(gus, stepSetValue("#lobby-seat-code", seatCode), stepClick("#lobby-take")); err != nil {
-		t.Fatal(err)
-	}
+	setFields(t, gus, map[string]string{"lobby-seat-code": seatCode})
+	clickSel(t, gus, "#lobby-take")
 	waitJS(t, gus, "Gus in the lobby", `document.querySelector("#lobby-seats .lobby-seat.mine") !== null`, 20*time.Second)
 
 	// A table of two has no lobby: the gate asks for the code.
@@ -303,8 +303,67 @@ func TestWebSeatCode_TheLobbyShowsItAndAGuestTypesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitJS(t, cy, "the gate's field for the code", `document.getElementById("gate-seat-code") !== null`, 20*time.Second)
-	if err := runSteps(cy, stepEval(`document.getElementById("gate-name").value = ""`), stepSendKeys("#gate-name", "Cy"), stepSendKeys("#gate-seat-code", seatCode2), stepClick("#gate-join")); err != nil {
-		t.Fatal(err)
-	}
+	setFields(t, cy, map[string]string{"gate-name": "Cy", "gate-seat-code": seatCode2})
+	clickSel(t, cy, "#gate-join")
 	waitJS(t, cy, "Cy seated", `!document.getElementById("identity-gate") && [...document.querySelectorAll(".seat-strip .name")].some(e => e.textContent.indexOf("Cy") >= 0)`, 15*time.Second)
+}
+
+// setFields sets the values of the page's fields, by their ids.
+func setFields(t *testing.T, ctx context.Context, values map[string]string) {
+	t.Helper()
+	for id, value := range values {
+		if got := evalString(t, ctx, fmt.Sprintf(`(() => { const f = document.getElementById(%q); if (!f) return "no such field"; f.value = %q; return f.value; })()`, id, value)); got != value {
+			t.Fatalf("setting #%s to %q: %s", id, value, got)
+		}
+	}
+}
+
+// What a visitor is typing stays through a redraw of the page, in the lobby and at the gate: the text,
+// the seat chosen and the place of the caret.
+func TestWebSeatCode_ARedrawKeepsWhatIsTyped(t *testing.T) {
+	_, base := membersServer(t)
+	host := newBrowser(t, base)
+
+	// typing is what the page has in the fields of the place (lobby or gate) and where the caret is.
+	typing := func(ctx context.Context, place string) string {
+		return evalString(t, ctx, fmt.Sprintf(`(() => {
+			const at = (id) => document.getElementById(%q + id);
+			const f = document.activeElement;
+			return [at("-name").value, at("-seat-code").value, at("-seat") ? at("-seat").value : "", f.id, f.selectionStart, f.selectionEnd].join(" ");
+		})()`, place))
+	}
+	// begin opens the room and types into it, the caret left after the code's first digit.
+	begin := func(room, place string) context.Context {
+		ctx, cancel := newChromedpContext(t, 90*time.Second)
+		t.Cleanup(cancel)
+		if err := runSteps(ctx, stepViewport(1400, 1000), stepNavigate(base+"/game/"+room)); err != nil {
+			t.Fatal(err)
+		}
+		waitJS(t, ctx, "the fields", fmt.Sprintf(`document.getElementById("%s-seat-code") !== null`, place), 20*time.Second)
+		setFields(t, ctx, map[string]string{place + "-name": "Gus", place + "-seat-code": "123"})
+		evalString(t, ctx, fmt.Sprintf(`(() => { const s = document.getElementById("%[1]s-seat"); if (s) s.value = "3"; const c = document.getElementById("%[1]s-seat-code"); c.focus(); c.setSelectionRange(1, 1); return "ok"; })()`, place))
+		return ctx
+	}
+
+	// Somebody else takes the seat that is first in the list, which redraws the lobby.
+	room, seatCode := inviteOnly(t, host, "test-council", nil)
+	gus := begin(room, "lobby")
+	if code := sit(newBrowser(t, base), room, "Eve", seatCode); code != 200 {
+		t.Fatalf("Eve sits: %d", code)
+	}
+	waitJS(t, gus, "Eve in the lobby", `document.getElementById("lobby-seats").textContent.includes("Eve")`, 20*time.Second)
+	if got, want := typing(gus, "lobby"), "Gus 123 3 lobby-seat-code 1 1"; got != want {
+		t.Errorf("in the lobby after a redraw: %q, want %q", got, want)
+	}
+
+	// At a table of two, one of the page's options redraws it. A click made by the script leaves the focus
+	// where it is.
+	room2, _ := inviteOnly(t, host, "tic-tac-toe", nil)
+	cy := begin(room2, "gate")
+	if !evalBool(t, cy, `(() => { const old = document.getElementById("gate-name"); document.getElementById("opt-coords").click(); return document.getElementById("gate-name") !== old; })()`) {
+		t.Fatal("the option did not redraw the page")
+	}
+	if got, want := typing(cy, "gate"), "Gus 123  gate-seat-code 1 1"; got != want {
+		t.Errorf("at the gate after a redraw: %q, want %q", got, want)
+	}
 }
