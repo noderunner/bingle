@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.189.1 - 2026-12-04
+
+### Bingle Core 0.189.1
+- Ein eingefärbtes Feld zeigt seine Farbe auf einem freien Brett auch, wenn ein Stein darauf steht
+
 ## 0.189.0 - 2026-12-04
 
 ### Bingle Core 0.189.0
