@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"math/rand"
 	"sync"
 	"testing"
@@ -47,34 +48,10 @@ func TestWebCourtfall_PlayThroughSetupIntoTheGame(t *testing.T) {
 	openGameAs(t, ctx, baseURL, created.RoomCode, "courtfall", "Alice")
 	waitJS(t, ctx, "board", `document.querySelectorAll('#board .cell').length === 37`, 15*time.Second)
 
-	stuck := 0
-	var log []string
-	for i := 0; i < 260 && stuck < 40; i++ {
-		var what string
-		if err := runSteps(ctx, stepEvalTo(autoStepJS, &what)); err != nil {
-			t.Fatalf("step %d: %v", i, err)
-		}
-		log = append(log, what)
-		switch what {
-		case "wait", "stuck":
-			stuck++
-			time.Sleep(80 * time.Millisecond)
-		default:
-			stuck = 0
-			time.Sleep(60 * time.Millisecond)
-		}
-		st := cfGet(t, baseURL, created.RoomCode)
-		if st.State.Ext.Phase == "play" && st.MoveSeq >= 36 {
-			break
-		}
-		if st.Status == "finished" {
-			break
-		}
-	}
-
+	last := cfPlayByUI(t, ctx, baseURL, created.RoomCode, func(st cfState) bool { return st.State.Ext.Phase == "play" && st.MoveSeq >= 36 })
 	st := cfGet(t, baseURL, created.RoomCode)
 	if st.State.Ext.Phase != "play" || st.MoveSeq < 24 {
-		t.Fatalf("the UI should have driven the game into play: phase %q after %d moves; last steps %v", st.State.Ext.Phase, st.MoveSeq, log[max(0, len(log)-12):])
+		t.Fatalf("the UI should have driven the game into play: phase %q after %d moves; last steps %v", st.State.Ext.Phase, st.MoveSeq, last)
 	}
 	// The board shows terrain tints, ten units and the scoreboards.
 	waitJS(t, ctx, "ten units", `document.querySelectorAll('#board .piece').length === 10`, 10*time.Second)
@@ -92,6 +69,91 @@ func TestWebCourtfall_PlayThroughSetupIntoTheGame(t *testing.T) {
 	waitJS(t, ctx, "the key", `document.querySelector('.rules-tab[data-tab="key"]') !== null`, 5*time.Second)
 	clickSel(t, ctx, `.rules-tab[data-tab="key"]`)
 	waitJS(t, ctx, "key rows", `document.querySelectorAll('#rules-panel-key tbody tr').length >= 3`, 5*time.Second)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(jsErrors) > 0 {
+		t.Errorf("uncaught JS exceptions: %v", jsErrors)
+	}
+}
+
+// cfPlayByUI plays Alice's side through the page against the bot until done
+// says the game has gone far enough, the game ends or the page is stuck, and
+// returns the last steps it took.
+func cfPlayByUI(t *testing.T, ctx context.Context, baseURL, room string, done func(cfState) bool) []string {
+	t.Helper()
+	stuck := 0
+	var log []string
+	for i := 0; i < 260 && stuck < 40; i++ {
+		var what string
+		if err := runSteps(ctx, stepEvalTo(autoStepJS, &what)); err != nil {
+			t.Fatalf("step %d: %v", i, err)
+		}
+		log = append(log, what)
+		switch what {
+		case "wait", "stuck":
+			stuck++
+			time.Sleep(80 * time.Millisecond)
+		default:
+			stuck = 0
+			time.Sleep(60 * time.Millisecond)
+		}
+		st := cfGet(t, baseURL, room)
+		if done(st) || st.Status == "finished" {
+			break
+		}
+	}
+	return log[max(0, len(log)-12):]
+}
+
+// historyWatchJS counts, from the first time the history card has its tabs, each
+// time the tabs go and each time its pane says there is nothing to tell (#531).
+const historyWatchJS = `(function () {
+	var w = window.__historyWatch = { told: false, gone: 0, empty: 0 };
+	new MutationObserver(function () {
+		var tabs = !!document.getElementById("history-notation");
+		if (tabs) w.told = true;
+		else if (w.told) w.gone++;
+		if (w.told && document.getElementById("history-empty")) w.empty++;
+	}).observe(document.body, { childList: true, subtree: true });
+	return true;
+})()`
+
+// After each turn the game is loaded again from the server, whose answer has
+// no ply: until the position comes, the history must not take every move for
+// one of a turn still open, and so tell nothing (#531). The tiles are laid one
+// to a turn, so no turn of the draft is ever open on the page.
+func TestWebCourtfall_TheHistoryStaysThroughTheBotsTurns(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	var created struct {
+		RoomCode string `json:"room_code"`
+	}
+	if code := doJSON(t, "POST", baseURL+"/api/games", map[string]any{"game_def_id": "courtfall", "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
+		t.Fatalf("create: %d", code)
+	}
+	ctx, cancel := newChromedpContext(t, 120*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	var jsErrors []string
+	collectJSErrors(ctx, &mu, &jsErrors)
+	openGameAs(t, ctx, baseURL, created.RoomCode, "courtfall", "Alice")
+	waitJS(t, ctx, "board", `document.querySelectorAll('#board .cell').length === 37`, 15*time.Second)
+	if err := runSteps(ctx, stepEval(historyWatchJS)); err != nil {
+		t.Fatal(err)
+	}
+	// Eight tiles of the ten: the last two come with the choice of a court.
+	last := cfPlayByUI(t, ctx, baseURL, created.RoomCode, func(st cfState) bool { return st.MoveSeq >= 8 })
+	if st := cfGet(t, baseURL, created.RoomCode); st.MoveSeq < 8 {
+		t.Fatalf("the UI should have laid the tiles: %d moves; last steps %v", st.MoveSeq, last)
+	}
+	if evalInt(t, ctx, `window.__historyWatch.told ? 1 : 0`) != 1 {
+		t.Fatal("the history never had its tabs")
+	}
+	if n := evalInt(t, ctx, `window.__historyWatch.gone`); n != 0 {
+		t.Errorf("the history's tabs went %d times after the game had told something", n)
+	}
+	if n := evalInt(t, ctx, `window.__historyWatch.empty`); n != 0 {
+		t.Errorf("the history said there was nothing to tell %d times after the game had told something", n)
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	if len(jsErrors) > 0 {
