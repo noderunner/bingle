@@ -326,7 +326,8 @@ selects one).
 * *Global Chat* (`js/global-chat.js`): one room everybody shares
   (`#global-chat-log`, `#global-chat-name`, `#global-chat-input`,
   `#global-chat-send`, the emoji picker of the game chat). History comes from
-  `GET /api/chat`; new messages arrive over `/ws-chat` (reconnecting), and a
+  `GET /api/chat`; new messages arrive over `/ws-chat` (reconnecting, and reading
+  what was said before each time it opens), and a
   badge (`#chat-tab-badge`) counts the messages the person has not read: those
   that arrive while another tab shows, and those said while this browser was
   away — the newest message it has shown is remembered

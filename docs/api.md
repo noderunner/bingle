@@ -569,6 +569,8 @@ subscribed before it sends `joined`, so a client that waits for `joined` misses 
 
 Server-push only, no parameters: every message of the global chat (`POST /api/chat`) as
 `{"type":"chat","data":{id, name, text, at}}`, each followed by a `chat_translation` event as a game's socket has them.
+The socket listens before it opens, so every line said once it is open comes over it; a client reads
+`GET /api/chat?after=` once it is open for anything said before.
 
 A move event may carry `auto: true`: the server declined a reaction for a person
 (their reactions are declined unless they asked to be asked — see `/reactions`),

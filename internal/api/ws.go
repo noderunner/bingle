@@ -166,14 +166,16 @@ func pingUntilDead(ctx context.Context, conn *websocket.Conn, times session.Conn
 }
 
 func (h *handlers) handleGlobalChatWS(w http.ResponseWriter, r *http.Request) {
+	// Subscribed before the socket is open, so a line said once the page
+	// sees it open comes over it: the page reads what was said before then.
+	events, unsubscribe := h.mgr.SubscribeGlobalChat()
+	defer unsubscribe()
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer func() { _ = conn.CloseNow() }()
 	ctx := conn.CloseRead(withReader(r))
-	events, unsubscribe := h.mgr.SubscribeGlobalChat()
-	defer unsubscribe()
 	lang := h.mgr.TranslationLanguage(ctx)
 	defer h.mgr.ReadIn(ctx, session.GlobalChatRoom)()
 	for {
