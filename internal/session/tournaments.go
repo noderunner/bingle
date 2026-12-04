@@ -1255,7 +1255,7 @@ func (m *Manager) fillGame(ctx context.Context, t store.Tournament, compiled *ca
 		return err
 	}
 	opts := CreateOptions{GameDefID: compiled.Definition.ID}
-	start, first, _, err := resolveStart(compiled, opts)
+	start, first, record, err := resolveStart(compiled, opts)
 	if err != nil {
 		return err
 	}
@@ -1273,6 +1273,8 @@ func (m *Manager) fillGame(ctx context.Context, t store.Tournament, compiled *ca
 		return err
 	}
 	line.RoomCode, line.GameDefID, line.BoardState, line.Clock, line.FirstSeat, line.Rated = roomcode.New(), compiled.Definition.ID, string(board), stored, first, t.Rated
+	// A start drawn at random is kept, or a replay would draw another (#533).
+	line.RecordStart = record
 	if t.RealTime {
 		line.RealTime = realTimeOfTournamentGame
 	}

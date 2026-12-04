@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/games/chess"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
 )
@@ -644,5 +645,37 @@ func TestTournament_StartingRefusesAStaleListOfEntries(t *testing.T) {
 	}
 	if got := w.detail(org.ctx, id); got.Status != store.TournamentRegistration {
 		t.Errorf("it started anyway: %+v", got.TournamentSummary)
+	}
+}
+
+// A game whose start is drawn at random keeps that start, so its replay begins where
+// the game did (#533).
+func TestTournament_ARandomStartIsRecorded(t *testing.T) {
+	w := newRatedWorld(t)
+	if err := w.cat.RegisterModule(chess.Module()); err != nil {
+		t.Fatal(err)
+	}
+	org, ana, bea := w.account("org"), w.account("ana"), w.account("bea")
+	s := tournamentSettings("round_robin")
+	s.GameDefID = "chess-960"
+	id := w.openTournament(s, org, ana, bea)
+	if _, err := w.m.StartTournament(org.ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	room := openGames(w.detail(org.ctx, id))[0].RoomCode
+	now, err := w.m.GetState(context.Background(), room, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each reading of an unrecorded start would draw it anew: one of 960, more than once.
+	for range 3 {
+		zero := 0
+		start, err := w.m.GetState(context.Background(), room, &zero)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if start.BoardState != now.BoardState {
+			t.Fatalf("the start of the replay is not the game's:\n%s\n%s", start.BoardState, now.BoardState)
+		}
 	}
 }

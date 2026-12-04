@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.189.1 - 2026-12-04
+
+### Bingle Core 0.189.1
+- Rever uma partida de torneio que começou de uma posição aleatória, como no Chess960, mostra a posição de onde ela foi jogada
+
 ## 0.189.0 - 2026-12-04
 
 ### Bingle Core 0.189.0
