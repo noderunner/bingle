@@ -87,7 +87,7 @@ func TestATuningSearchOnAStudy(t *testing.T) {
 	}
 	cat := councilCatalog(t)
 	res, err := tune.Run(context.Background(), cat, tune.Config{
-		Base: council.ID, Lineup: []string{"owl", "stag", "wolf", "crow"}, Pick: "owl", Bot: "random",
+		Base: council.ID, Lineup: []string{"owl", "stag", "wolf", "crow"}, Pick: "owl", Player: batch.Player{Bot: "random"},
 		Generations: 1, Population: 2, GamesPerEval: 4, ConfirmGames: 4, ValidateGames: 4, Seed: 3, Workers: 2,
 	}, nil)
 	if err != nil {
@@ -99,6 +99,20 @@ func TestATuningSearchOnAStudy(t *testing.T) {
 	for k := range res.Best {
 		if k != "claim_first" {
 			t.Errorf("a knob the study does not have: %s", k)
+		}
+	}
+}
+
+// SeatOf says where a player sat in each game of a batch with the seats
+// rotated: what a tuning search reads the outcome by.
+func TestSeatOfFollowsTheRotation(t *testing.T) {
+	cat := councilCatalog(t)
+	spec := councilSpec(6)
+	for _, r := range collect(t, cat, spec) {
+		for p, pl := range spec.Players {
+			if got := r.Seating[spec.SeatOf(r.Index, p)-1]; got != pl.Pick {
+				t.Errorf("game %d: %s sat in seat %d, SeatOf says %s's", r.Index, got, spec.SeatOf(r.Index, p), pl.Pick)
+			}
 		}
 	}
 }

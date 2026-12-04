@@ -13,7 +13,11 @@ import (
 // Ruleset is the state.Ruleset of chess and its variants (the definition's
 // param "variant"). A selection is one whole move: a piece from one square
 // to another, a castling, or a Crazyhouse drop.
-type Ruleset struct{}
+//
+// w is the numbers its bots search standard chess and Chess960 by, nil for
+// the shipped ones: a batch's seat with a tuning searches a ruleset of its own
+// (Study.Tuned). They never change the rules, only how a bot values them.
+type Ruleset struct{ w *weights }
 
 // New returns the ruleset.
 func New() *Ruleset { return &Ruleset{} }

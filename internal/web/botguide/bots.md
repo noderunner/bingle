@@ -197,6 +197,22 @@ long a game is and how it ends, and the calls what one step of the rules costs, 
 else. A game from a pack is searched inside its own rules, so its report is shorter and says what is
 missing.
 
+## Tuning a game's numbers
+
+What a bot values is a game's own numbers: Chess's knight worth three pawns, how much a pawn gains
+for each rank it has come forward, how much heavier a capture is than a quiet move. A game may offer
+them as **knobs**, and a script in bingle's source searches them for numbers that win more:
+
+```
+go run scripts/tune/main.go -base chess -bot minimax -player minimax_nodes=5000 -validate-player minimax_nodes=30000
+```
+
+It plays the tuned bot against the shipped one, the seats rotated and a draw scoring half, keeps a
+change only when fresh games confirm it by more than their uncertainty, and ends with 400 games that
+nothing was fitted to. A tuning reaches the whole of the tuned bot's search and never the other
+seat's. The numbers ship only when that last match is clearly won (z ≥ 2), and then as a new version
+of the game. `scripts/README.md` says how a game gets knobs.
+
 ## For game designers
 
 A batch is the cheapest playtest you will ever run. What to look at, in order:
