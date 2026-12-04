@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/noderunner/bingle/internal/app"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 	"github.com/noderunner/bingle/internal/games/fendo"
 )
 
@@ -34,8 +35,44 @@ func newPrivateGameServer(t *testing.T) string {
 	return srv.URL
 }
 
+// privateFamilies maps each game that should be marked private to its family:
+// the secret- fixture's, and those of the built-in modules marked private,
+// which are the overlay's in a build with -tags private and none otherwise.
+func privateFamilies(t *testing.T) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	for _, mod := range app.BuiltinModules() {
+		prefix := ""
+		if !mod.Private {
+			if mod.ID != "fendo" {
+				continue
+			}
+			prefix = "secret-"
+		}
+		docs, err := dsl.ExpandVariants(mod.Definition)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, doc := range docs {
+			var d struct{ ID, Family string }
+			if err := json.Unmarshal(doc, &d); err != nil {
+				t.Fatal(err)
+			}
+			if i == 0 {
+				d.ID = mod.ID
+			}
+			if d.Family == "" {
+				d.Family = d.ID
+			}
+			out[prefix+d.ID] = prefix + d.Family
+		}
+	}
+	return out
+}
+
 func TestPrivateGames_AreMarked(t *testing.T) {
 	base := newPrivateGameServer(t)
+	private := privateFamilies(t)
 	_, raw := getJSON(t, base, "/api/game-defs")
 	var defs []map[string]any
 	if err := json.Unmarshal(raw, &defs); err != nil {
@@ -45,7 +82,7 @@ func TestPrivateGames_AreMarked(t *testing.T) {
 	for _, d := range defs {
 		id := d["id"].(string)
 		_, has := d["private"]
-		if want := strings.HasPrefix(id, "secret-"); has != want || (has && d["private"] != true) {
+		if _, want := private[id]; has != want || (has && d["private"] != true) {
 			t.Errorf("%s: private %v, want %v", id, d["private"], want)
 		}
 		marked[id] = has
@@ -73,6 +110,10 @@ func TestPrivateGames_AreMarked(t *testing.T) {
 // The list of games gives a private game a Private badge, and no other game one.
 func TestPrivateGames_HaveABadgeInTheList(t *testing.T) {
 	base := newPrivateGameServer(t)
+	badged := map[string]bool{}
+	for _, family := range privateFamilies(t) {
+		badged[family] = true
+	}
 	ctx, cancel := newChromedpContext(t, 60*time.Second)
 	defer cancel()
 	if err := runSteps(ctx,
@@ -84,7 +125,13 @@ func TestPrivateGames_HaveABadgeInTheList(t *testing.T) {
 	if got := evalString(t, ctx, `document.querySelector('.game-card[data-family="secret-fendo"] .badge.private').textContent`); got != "Private" {
 		t.Errorf("the private game's badge says %q", got)
 	}
-	if n := evalInt(t, ctx, `document.querySelectorAll(".game-card .badge.private").length`); n != 1 {
-		t.Errorf("%d Private badges, want 1", n)
+	var cards map[string]bool
+	if err := json.Unmarshal([]byte(evalString(t, ctx, `JSON.stringify(Object.fromEntries([...document.querySelectorAll(".game-card")].map(c => [c.dataset.family, !!c.querySelector(".badge.private")])))`)), &cards); err != nil {
+		t.Fatal(err)
+	}
+	for family, has := range cards {
+		if has != badged[family] {
+			t.Errorf("%s: Private badge %v, want %v", family, has, badged[family])
+		}
 	}
 }
