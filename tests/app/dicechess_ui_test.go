@@ -47,6 +47,8 @@ func TestWebGrandDiceChess_ATurnWithTheDice(t *testing.T) {
 	waitJS(t, ctx, "144 squares", `document.querySelectorAll('#board .cell').length === 144`, 15*time.Second)
 	waitJS(t, ctx, "White's four dice, none used", `document.querySelector('#impulse-card.acting') && [...document.querySelectorAll('#dice .dice-face')].map((d) => d.dataset.value).join() === '2,4,4,6' && `+used+` === 0`, 10*time.Second)
 	waitJS(t, ctx, "each die names its piece", `document.querySelector('#dice .dice-face[data-value="2"]').getAttribute('aria-label') === '2: Knight'`, 5*time.Second)
+	// The piece beside each die is drawn large enough to tell apart at a glance.
+	waitJS(t, ctx, "each die's piece is 66 pixels", `[...document.querySelectorAll('#dice .dice-face svg')].every((s) => Math.round(s.getBoundingClientRect().width) === 66)`, 5*time.Second)
 
 	// The knight, then c3: the knight's squares are offered only once it is
 	// chosen, and the 2 is used only once it has moved.
