@@ -299,8 +299,34 @@ func TestTheCatalogRefusesABadTurn(t *testing.T) {
 	}
 }
 
+// A selection that ends its seat's turn says so, and ends the impulse even where
+// the turn order gives the same seat the next turn (the others out of moves);
+// one in the middle of a turn ends neither (ADR 0186).
+func TestTheEndOfATurnEndsTheImpulseWhoeverIsNext(t *testing.T) {
+	g := mustCompile(t, six(nil))
+	st := state.InitialState(g)
+	res := play(t, g, st, 1, "e5")
+	if !res.TurnEnded {
+		t.Fatal("the opening stone does not end the turn")
+	}
+	again := *res
+	again.NextImpulseSeat = 1
+	if !state.ImpulseEnds(g, st, 1, again.Move, &again) {
+		t.Error("a turn that ends with the same seat next does not end the impulse")
+	}
+	mid := play(t, g, res.NewState, 2, "a1")
+	if mid.TurnEnded || state.ImpulseEnds(g, res.NewState, 2, mid.Move, mid) {
+		t.Error("the first of two stones ends the turn or the impulse")
+	}
+	last := play(t, g, mid.NewState, 2, "a2")
+	if !last.TurnEnded || last.NextImpulseSeat != 1 {
+		t.Errorf("the second stone: turn ended %v, next %d", last.TurnEnded, last.NextImpulseSeat)
+	}
+}
+
 // Random play: every listed selection is accepted, a turn's impulse ends only
-// when the seat changes or the game ends, and the games come to an end.
+// when the turn ends, the seat changes or the game ends, and the games come to
+// an end.
 func TestRandomPlayOfTurns(t *testing.T) {
 	for _, def := range []map[string]any{six(nil), fence(), pair()} {
 		g := mustCompile(t, def)
@@ -318,7 +344,7 @@ func TestRandomPlayOfTurns(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s: a listed selection is refused: %v", g.Definition.ID, err)
 				}
-				if ends := state.ImpulseEnds(g, st, seat, mv, res); ends != (res.GameEnded || res.NextImpulseSeat != seat) {
+				if ends := state.ImpulseEnds(g, st, seat, mv, res); ends != (res.GameEnded || res.NextImpulseSeat != seat || res.TurnEnded) {
 					t.Fatalf("%s: the impulse ends %v with next seat %d", g.Definition.ID, ends, res.NextImpulseSeat)
 				}
 				if err := state.Validate(g, res.NewState); err != nil {

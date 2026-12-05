@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.191.0 - 2026-12-05
+
+### Bingle Core 0.191.0
+- A turn is played as soon as it ends, even when the same player goes again next
+
 ## 0.190.1 - 2026-12-05
 
 ### Bingle Core 0.190.1
