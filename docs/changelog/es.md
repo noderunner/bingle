@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.190.1 - 2026-12-05
+
+### Bingle Core 0.190.1
+- Grand Dice Chess muestra la pieza junto a cada dado tres veces más grande
+
 ## 0.190.0 - 2026-12-04
 
 ### Bingle Core 0.190.0

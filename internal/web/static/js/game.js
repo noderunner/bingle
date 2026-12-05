@@ -4791,7 +4791,7 @@ function dicePanel() {
 				"span",
 				{ class: "dice-face" + (d.used ? " used" : ""), "data-value": d.value, "data-used": d.used ? "1" : "0", role: "img", "aria-label": label, title: label },
 				h("span", { class: "die", "aria-hidden": "true" }, String(d.value)),
-				look ? pieceIcon(look.shape, look.color || color, 22) : null
+				look ? pieceIcon(look.shape, look.color || color, 66) : null
 			)
 		);
 	}
