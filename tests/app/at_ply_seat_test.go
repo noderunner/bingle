@@ -29,8 +29,9 @@ func playRandom(t *testing.T, baseURL, room string, names map[int]string, rng *r
 }
 
 // The seat on impulse at a position asked for by at_ply is the seat that made
-// the next impulse's first selection, at every ply of a game with passes (a move of
-// several selections), and the game's own at the last one.
+// the next impulse's first selection, at every ply of a game with passes (a seat
+// that moves twice in a row, each turn a move of its own: ADR 0186), and the
+// game's own at the last one.
 func TestStateAtPly_ImpulseSeatAtEveryPly(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	names := map[int]string{1: "Alice", 2: "Bob"}
@@ -46,10 +47,10 @@ func TestStateAtPly_ImpulseSeatAtEveryPly(t *testing.T) {
 		}
 		doJSON(t, "GET", baseURL+"/api/games/"+room+"/moves", nil, &moves)
 		first := map[int]int{} // ply -> seat of its first selection
-		several := false       // a pass makes the next seat's move of two placements (ADR 0114)
-		for _, m := range moves {
+		again := false         // a pass gives the other seat two moves in a row
+		for i, m := range moves {
 			first[m.Ply] = m.Seat
-			several = several || len(m.Selections) > 1
+			again = again || (i > 0 && moves[i-1].Seat == m.Seat)
 		}
 		last := moves[len(moves)-1].Ply
 		for ply := 0; ply <= last; ply++ {
@@ -70,7 +71,7 @@ func TestStateAtPly_ImpulseSeatAtEveryPly(t *testing.T) {
 				t.Errorf("seed %d: at ply %d the seat is %v, want %d", seed, ply, st.ImpulseSeat, want)
 			}
 		}
-		if several {
+		if again {
 			return
 		}
 	}

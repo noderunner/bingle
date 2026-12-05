@@ -146,6 +146,10 @@ func (r twoStones) Apply(_ *catalog.CompiledGame, st *state.BoardState, seat int
 	if err == nil && !res.GameEnded {
 		res.NextImpulseSeat = r.seat(res.NewState)
 	}
+	if err == nil {
+		// The base ends a turn at every mark; this game's turn is two (ADR 0186).
+		res.TurnEnded = res.NewState.Ply()%2 == 0
+	}
 	return res, err
 }
 func (r twoStones) Format(_ *catalog.CompiledGame, mv state.Selection) string {
