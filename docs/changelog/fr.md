@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.191.0 - 2026-12-05
+
+### Bingle Core 0.191.0
+- Un tour est joué dès qu'il se termine, même quand le même joueur rejoue ensuite
+
 ## 0.190.1 - 2026-12-05
 
 ### Bingle Core 0.190.1

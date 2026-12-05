@@ -79,8 +79,12 @@ type MoveResult struct {
 	// captures several); Captured is the first of them.
 	Captures        []board.PositionID
 	NextImpulseSeat int
-	GameEnded       bool
-	WinnerSeat      *int
+	// TurnEnded says the selection ends its seat's turn by the rules (ADR
+	// 0186): the impulse ends with it, even where the turn order gives the
+	// same seat the next turn (every other seat out of Power, or stuck).
+	TurnEnded  bool
+	GameEnded  bool
+	WinnerSeat *int
 	// DrawnSeats and AllLost refine an ending with no winner (Outcome.Drawn,
 	// Outcome.AllLost).
 	DrawnSeats []int
@@ -493,6 +497,7 @@ func Apply(game *catalog.CompiledGame, st *BoardState, seat int, mv Selection) (
 		Captured:        captured,
 		Captures:        captures,
 		NextImpulseSeat: nextSeat,
+		TurnEnded:       endsTurn,
 		GameEnded:       outcome.Ended,
 		WinnerSeat:      outcome.Winner,
 		DrawnSeats:      outcome.Drawn,

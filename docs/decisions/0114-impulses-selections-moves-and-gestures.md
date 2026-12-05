@@ -51,7 +51,8 @@ through the history.
 
 **An impulse ends exactly where the next choice belongs to another seat (or to someone else in the same seat, as after
 the pie-rule swap), or depends on something the seat cannot know yet — a roll, a draw, a shuffle, a card turned up — or
-the game ends. It ends nowhere else.**
+the game ends. It ends nowhere else.** (Amended 2026-12-05 by [ADR 0186](0186-the-end-of-a-turn-ends-the-impulse.md):
+it also ends where a selection ends its seat's turn by the rules, though the next turn is the same seat's.)
 
 - The boundary follows from the game state and the rules alone, never from a seat's settings or from who is playing it.
 - A game may not end an impulse anywhere else, and a seat may not submit part of one: there are no pauses. A pending

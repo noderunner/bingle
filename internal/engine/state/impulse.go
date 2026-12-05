@@ -27,12 +27,14 @@ func IsPieSwap(game *catalog.CompiledGame, mv Selection) bool {
 
 // ImpulseEnds reports whether the selection mv, which took before to res, ends
 // seat's impulse: the game is over, the next choice is another seat's (a
-// reaction included) or someone else's in the same seat (the pie-rule swap), or
-// the selection showed the seat something it could not know before (a roll, a
-// draw, a card turned up: the ruleset's UndoGuard). It depends on the position
-// and the rules alone, never on a seat's settings.
+// reaction included) or someone else's in the same seat (the pie-rule swap),
+// the selection ends the seat's turn by the rules though the next turn is the
+// same seat's (MoveResult.TurnEnded, ADR 0186), or the selection showed the
+// seat something it could not know before (a roll, a draw, a card turned up:
+// the ruleset's UndoGuard). It depends on the position and the rules alone,
+// never on a seat's settings.
 func ImpulseEnds(game *catalog.CompiledGame, before *BoardState, seat int, mv Selection, res *MoveResult) bool {
-	return res.GameEnded || res.NextImpulseSeat != seat || IsPieSwap(game, mv) ||
+	return res.GameEnded || res.NextImpulseSeat != seat || res.TurnEnded || IsPieSwap(game, mv) ||
 		!CanTakeBack(game, before, res.NewState)
 }
 

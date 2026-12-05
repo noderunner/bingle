@@ -298,7 +298,8 @@ turn_order:
 
 `"pass_when_stuck": true` on `turn_order` skips a seat that has no legal move
 (Othello); when nobody can move an `end` rule with `no-legal-moves` finishes
-the game.
+the game. A seat that moves again because the other is stuck sends each turn
+as a move of its own (ADR 0186).
 
 During the first `plies` plies only the listed actions/pieces are allowed;
 `owner: "opponent"` makes placed pieces take the opponent's color and come out
