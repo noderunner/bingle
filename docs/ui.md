@@ -437,7 +437,7 @@ analysis) and the game's `display` legend:
 * a **dice panel** (`#dice`), from `view.dice` (`[{value, piece, used}]`): each die of the
   turn with the icon of the piece it moves, a used one dimmed, in the impulse card (Grand
   Dice Chess); a screen reader hears each die's number and piece;
-* a *History* tab narrating the last decision (next to the *Moves* tab), and a
+* the history card's *Friendly* view telling every move (from `GET /history`), and a
   *Key* tab in the rules window that explains the tints and marks;
 * a flat decision list instead of paired moves.
 
@@ -1120,8 +1120,8 @@ a `color` (or in the view an install pack's rules publish, whose seats' part alo
 since it draws a pack's game as a declared one) is drawn in the seat's strip as that color's piece and its count (`.color-counter`,
 "2/4" with `show_max`), and named by the color. A seat's `details` in the same view are drawn after its
 counters by their kind ([ADR 0172](decisions/0172-a-seats-details-describe-themselves.md)): one of kind `seat` as
-its label, the other seat's key and that seat's label ("Target: ● South", `.detail[data-detail][data-kind]`,
-said to a screen reader as "Target: South"). A detail of kind `pieces` or `rows` takes more room than the
+its label and the other seat's key in that seat's paint ("Target: ●", `.detail[data-detail][data-kind]`,
+said to a screen reader and in the tooltip as "Target: South"). A detail of kind `pieces` or `rows` takes more room than the
 line has, and is drawn under it, folded with the seat's cards (`.seat-more .detail-block`): each kind of piece as
 its piece in its color and how many (`.detail-piece[data-piece][data-color]`, "4/6"; none left is drawn faint),
 said as "Units: Cultist 4 of 6"; each row as its words, after a mark when it has one (`li.done` ✓, `li.todo` ○,

@@ -2,6 +2,12 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.192.1 - 2026-12-06
+
+### Bingle Core 0.192.1
+- Element zeigt das Ziel jedes Spielers als Punkt in seiner Farbe
+- Der Verlauf „In Worten“ erzählt jeden Zug der Partie, nicht nur den letzten
+
 ## 0.192.0 - 2026-12-06
 
 ### Bingle Core 0.192.0

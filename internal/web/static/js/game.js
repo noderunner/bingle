@@ -3432,7 +3432,8 @@ function seatDetail(d) {
 	if (!d || !d.label) return null;
 	if (d.kind === "seat" && seatDef(d.seat)) {
 		const said = `${tr("game.label_value", { label: d.label })} ${seatLabel(d.seat)}`;
-		return h("span", { class: "score detail", title: said, "aria-label": said, "data-detail": d.id, "data-kind": d.kind }, tr("game.label_value", { label: d.label }) + " ", keyOf(d.seat, colorOf(d.seat), { cls: "detail-key" }), h("strong", {}, seatLabel(d.seat)));
+		// The key in the seat's paint says which seat; its label is for the tooltip and a screen reader.
+		return h("span", { class: "score detail", title: said, "aria-label": said, "data-detail": d.id, "data-kind": d.kind }, tr("game.label_value", { label: d.label }) + " ", keyOf(d.seat, colorOf(d.seat), { cls: "swatch detail-key" }));
 	}
 	return null;
 }

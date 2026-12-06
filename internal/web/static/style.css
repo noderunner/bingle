@@ -366,7 +366,7 @@ form#friend-add input { width: auto; }
 }
 .seat-strip .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .seat-strip .grow { flex: 1; }
-.seat-strip .detail .detail-key { margin-inline-end: 0.25rem; vertical-align: -0.1rem; }
+.seat-strip .detail .detail-key { inline-size: 0.8rem; block-size: 0.8rem; border-radius: 50%; vertical-align: -0.1rem; }
 .seat-more .detail-block + .detail-block { margin-top: 0.35rem; }
 .seat-more .detail-label { margin: 0; font-size: 0.78rem; font-weight: 600; }
 .detail-pieces { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-top: 0.15rem; }
