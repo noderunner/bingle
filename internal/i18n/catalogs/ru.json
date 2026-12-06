@@ -1464,8 +1464,6 @@
 	"board.stack": "стопка из {n} (снизу вверх): {pieces}",
 	"board.label": "Доска: {game}",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "ход {n} после вашего, {seat}",
 
 	"cards.set_ancient": "Древние цивилизации",
 	"cards.set_amphibians": "Земноводные",

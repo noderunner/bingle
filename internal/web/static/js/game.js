@@ -831,11 +831,6 @@ function currentState() {
 	return S.state || { cells: {}, reserves: {}, ply: 0 };
 }
 
-function lastMoveRecord() {
-	const seq = isLive() ? S.moves.length : S.viewSeq;
-	return seq > 0 ? S.moves[seq - 1] || null : null;
-}
-
 function squaresOf(m) {
 	// A move of several selections marks the squares of each of them.
 	const out = [];
@@ -848,13 +843,42 @@ function squaresOf(m) {
 	return [...new Set(out)];
 }
 
-function lastMoveSquares() {
-	if (inAnalysis()) return [];
-	const m = lastMoveRecord();
-	return m ? squaresOf(m) : [];
+/** Where a piece left in a move: its selections' origins, but for a square it only passed through (a step that lands where the next starts). */
+function originsOf(m) {
+	const each = m.selections || [m];
+	const landed = new Set(each.flatMap((x) => (x.path && x.path.length ? x.path : [x.to])).filter(Boolean));
+	return [...new Set(each.map((x) => x.from).filter((at) => at && !landed.has(at)))];
 }
 
-// What the others played since the viewer's last full turn (docs/ui.md). A turn of the
+/**
+ * The last move to tint (docs/ui.md): the one shown last, or while show again runs the one it has
+ * just shown (none at its start). At a table of three or more it is the last that was played on
+ * the board (a pass, a card or an answer to a reaction leaves the move before it tinted; while
+ * show again runs, back to where it started), tinted in the paint of the seat that played it,
+ * darker where a piece left (`from`) than where it went.
+ */
+function lastMoveTint() {
+	if (inAnalysis() || !S.settings.lastMove) return null;
+	const byPaint = S.info.seats.length >= 3;
+	let upTo = isLive() ? S.moves.length : S.viewSeq;
+	let floor = 0;
+	if (S.again && isLive()) {
+		const shown = S.again.list[S.again.k - 1];
+		if (!shown) return null;
+		upTo = shown.index + 1;
+		floor = S.again.from;
+	}
+	let m = upTo > 0 ? S.moves[upTo - 1] : null;
+	for (let i = upTo - 1; byPaint && i >= floor; i--) {
+		m = S.moves[i];
+		if (m && squaresOf(m).length) break;
+	}
+	if (!m || !squaresOf(m).length) return null;
+	const paint = byPaint && !!m.seat;
+	return { squares: squaresOf(m), from: paint ? originsOf(m) : [], color: paint ? colorOf(m.seat) : null };
+}
+
+// What the others played since the viewer's last full turn, which show again shows (docs/ui.md). A turn of the
 // viewer's own is a move they chose that did not answer a reaction: a move made for them
 // (auto, auto_play) is not one, and neither is an answer to a reaction (`reaction`, which the
 // server works out from the position before the move).
@@ -862,13 +886,13 @@ function ownFullTurn(m) {
 	return isMine(m.seat) && !m.auto && !m.auto_play && !m.reaction;
 }
 
-/** Whether this page marks moves since the viewer's own: a seated player at a table of three or more, in the live game. */
+/** Whether this page offers to show the moves since the viewer's own again: a seated player at a table of three or more, in the live game. */
 function sinceOn() {
 	return !!S.info && !!S.game && S.me.seat !== 0 && S.mine.length === 1 && S.info.seats.length >= 3 && isLive() && !inAnalysis() && !S.tut;
 }
 
 /**
- * The other seats' moves after the viewer's last full turn, numbered in the order played, and the
+ * The other seats' moves after the viewer's last full turn, in the order played, and the
  * move count that turn leaves the game at (`from`). None when the viewer has not been at the table.
  */
 function sinceMoves() {
@@ -883,25 +907,9 @@ function sinceMoves() {
 	const list = [];
 	for (let i = from; i < S.moves.length; i++) {
 		const m = S.moves[i];
-		if (!isMine(m.seat)) list.push({ n: list.length + 1, index: i, seat: m.seat, squares: squaresOf(m) });
+		if (!isMine(m.seat)) list.push({ index: i, seat: m.seat });
 	}
 	return { from, list };
-}
-
-/** The squares to tint and the numbered entries to draw: the moves since the viewer's last, as many as show again has reached. */
-function sinceMarks() {
-	if (S.settings.lastMove === false) return null;
-	const { list } = sinceMoves();
-	const shown = S.again ? list.slice(0, S.again.k) : list;
-	if (!list.length) return null;
-	const at = new Map();
-	for (const m of shown) {
-		for (const pos of m.squares) {
-			if (!at.has(pos)) at.set(pos, []);
-			at.get(pos).push({ n: m.n, seat: m.seat, label: seatLabel(m.seat), color: colorOf(m.seat) });
-		}
-	}
-	return { squares: [...at.keys()], since: [...at].map(([position, moves]) => ({ position, moves })) };
 }
 
 function lastMoveAgeText() {
@@ -3030,7 +3038,7 @@ function drawBoard(host) {
 	const acting = actingSeat();
 	const interactive = acting !== 0;
 	const b = activeBuilder();
-	const marks = sinceMarks();
+	const last = S.preview ? null : lastMoveTint();
 	// On an area map its game draws, units are picked by clicking their tokens: areas
 	// are not targets until a choice is under way. Without the game's script there are
 	// no tokens, and areas are targets at once.
@@ -3044,8 +3052,9 @@ function drawBoard(host) {
 		{
 			cells: currentCells(),
 			flipped: S.flipped,
-			lastMove: S.preview || !S.settings.lastMove ? [] : marks ? marks.squares : lastMoveSquares(),
-			since: S.preview || !S.settings.lastMove || !marks ? null : marks.since,
+			lastMove: last ? last.squares : [],
+			lastMoveFrom: last ? last.from : [],
+			lastMoveColor: last ? last.color : null,
 			hint: S.tut ? tutorialStep().highlight || [] : hintSquares(),
 			arrows: S.tut && (tutorialStep().arrow || []).length === 2 ? [tutorialStep().arrow] : null,
 			illegal: !!S.tut && !!tutorialStep().illegal,

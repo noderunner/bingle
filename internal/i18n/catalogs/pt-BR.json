@@ -1464,8 +1464,6 @@
 	"board.stack": "pilha de {n} (de baixo para cima): {pieces}",
 	"board.label": "Tabuleiro de {game}",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "jogada {n} desde a sua, {seat}",
 
 	"cards.set_ancient": "Civilizações antigas",
 	"cards.set_amphibians": "Anfíbios",

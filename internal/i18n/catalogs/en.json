@@ -1464,8 +1464,6 @@
 	"board.stack": "stack of {n} (bottom to top): {pieces}",
 	"board.label": "{game} board",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "move {n} since yours, {seat}",
 
 	"cards.set_ancient": "Ancient Civilizations",
 	"cards.set_amphibians": "Amphibians",

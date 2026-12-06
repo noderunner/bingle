@@ -1464,8 +1464,6 @@
 	"board.stack": "pile de {n} (de bas en haut) : {pieces}",
 	"board.label": "Plateau de {game}",
 	"board.at": "{at} : {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "coup {n} depuis le vôtre, {seat}",
 
 	"cards.set_ancient": "Civilisations antiques",
 	"cards.set_amphibians": "Amphibiens",

@@ -1464,8 +1464,6 @@
 	"board.stack": "كومة من {n} (من الأسفل إلى الأعلى): {pieces}",
 	"board.label": "لوحة {game}",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "الحركة {n} بعد حركتك، {seat}",
 
 	"cards.set_ancient": "حضارات قديمة",
 	"cards.set_amphibians": "برمائيات",

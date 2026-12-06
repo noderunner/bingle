@@ -1464,8 +1464,6 @@
 	"board.stack": "{n}개 쌓임 (아래에서 위로): {pieces}",
 	"board.label": "{game} 보드",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "내 수 이후 {n}번째 수, {seat}",
 
 	"cards.set_ancient": "고대 문명",
 	"cards.set_amphibians": "양서류",

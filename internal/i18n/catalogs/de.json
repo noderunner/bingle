@@ -1464,8 +1464,6 @@
 	"board.stack": "Stapel aus {n} (von unten nach oben): {pieces}",
 	"board.label": "Brett von {game}",
 	"board.at": "{at}: {what}",
-	"board.at_since": "{at}. {since}",
-	"board.since": "Zug {n} seit deinem, {seat}",
 
 	"cards.set_ancient": "Antike Hochkulturen",
 	"cards.set_amphibians": "Amphibien",
