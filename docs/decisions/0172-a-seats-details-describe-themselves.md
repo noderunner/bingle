@@ -28,7 +28,9 @@ The question was asked as "should games register schema extensions with the API,
   is meaning and never paint ([ADR 0154](0154-a-color-is-a-name-and-paint-is-each-clients-own.md)): what a screen
   reader hears uses its label and the seat's label.
 - **The kinds are the ones with a use: `seat` alone so far** (`{"id": "target", "label": "Target", "kind": "seat",
-  "seat": 2}`), shown as that seat is shown: its key and its label. A kind of color or piece waits for a game that
+  "seat": 2}`), shown as that seat is shown: its key and its label. (Amended 2026-12-06, at the maintainer's request for
+  Element: the web page shows the key alone, in the seat's paint, and its label only in the tooltip and to a screen
+  reader.) A kind of color or piece waits for a game that
   needs one without a count (a counter of a color covers the rest). Free text waits for a game that asks, and for a
   way to translate it, as a pack's `display` is translated.
 - **A client leaves out a detail of a kind it does not know**, whole: it shows neither its label nor its value. So a

@@ -195,3 +195,33 @@ func TestWebCourtfall_TheTargetAnswersAStrikeAndSeesTheDice(t *testing.T) {
 		t.Errorf("uncaught JS exceptions: %v", jsErrors)
 	}
 }
+
+// Friendly tells the whole story of a game that narrates each move only in its
+// position (ADR 0103), not just what the latest move did.
+func TestWebCourtfall_FriendlyTellsEveryMove(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	room := newTakRoom(t, baseURL, "courtfall", "Alice")
+	joinRoom(t, baseURL, room, "Bob")
+	rng := rand.New(rand.NewSource(5))
+	for range 4 {
+		cfPlay(t, baseURL, room, rng)
+	}
+	var hist []struct {
+		Ply   int      `json:"ply"`
+		Lines []string `json:"lines"`
+	}
+	if code := doJSON(t, "GET", baseURL+"/api/games/"+room+"/history", nil, &hist); code != 200 {
+		t.Fatalf("history: %d", code)
+	}
+	if len(hist) < 2 {
+		t.Fatalf("the story of four moves has %d entries: %+v", len(hist), hist)
+	}
+
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	openGameAs(t, ctx, baseURL, room, "courtfall", "Alice")
+	waitJS(t, ctx, "the first move told", `document.getElementById("events") && document.getElementById("events").innerText.includes(`+jsQuoted(hist[0].Lines[0])+`)`, 15*time.Second)
+	if !evalBool(t, ctx, `document.getElementById("events").innerText.includes(`+jsQuoted(hist[len(hist)-1].Lines[0])+`)`) {
+		t.Error("the latest move is not told")
+	}
+}

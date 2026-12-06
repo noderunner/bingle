@@ -331,7 +331,8 @@ type HistoryEntry struct {
 // History is the narration of every move of the game, oldest first: the part of
 // each move's event log that the move itself added. A position only keeps its
 // latest events, so the whole story is put together from the positions of all
-// the moves.
+// the moves. A game that keeps no log (ext.log) but narrates each move in its
+// ext.events is told from those, each by the seat that made the move.
 func (m *Manager) History(ctx context.Context, roomCode string) ([]HistoryEntry, error) {
 	game, err := m.loadGame(ctx, canonRoom(roomCode), false)
 	if err != nil {
@@ -341,8 +342,31 @@ func (m *Manager) History(ctx context.Context, roomCode string) ([]HistoryEntry,
 	if err != nil {
 		return nil, err
 	}
-	out := []HistoryEntry{}
+	hasLog := false
 	for _, l := range logs {
+		if l.Log != "" {
+			hasLog = true
+			break
+		}
+	}
+	out := []HistoryEntry{}
+	add := func(e HistoryEntry) {
+		// The story is told by move (impulse, ADR 0114), the parts of one move together.
+		if n := len(out); n > 0 && out[n-1].Ply == e.Ply && out[n-1].Seat == e.Seat {
+			out[n-1].Lines = append(out[n-1].Lines, e.Lines...)
+			return
+		}
+		out = append(out, e)
+	}
+	for _, l := range logs {
+		if !hasLog {
+			var lines []string
+			if l.Events == "" || json.Unmarshal([]byte(l.Events), &lines) != nil || len(lines) == 0 {
+				continue
+			}
+			add(HistoryEntry{Ply: l.Ply, Seat: l.Seat, Lines: lines})
+			continue
+		}
 		if l.Log == "" {
 			continue
 		}
@@ -351,18 +375,12 @@ func (m *Manager) History(ctx context.Context, roomCode string) ([]HistoryEntry,
 			continue
 		}
 		for _, e := range entries {
-			// A position's log counts the engine's plies, one per row; the
-			// story is told by move (impulse, ADR 0114), the parts of one
-			// move together.
+			// A position's log counts the engine's plies, one per row.
 			if e.Ply != l.Seq || len(e.Lines) == 0 {
 				continue
 			}
 			e.Ply = l.Ply
-			if n := len(out); n > 0 && out[n-1].Ply == e.Ply && out[n-1].Seat == e.Seat {
-				out[n-1].Lines = append(out[n-1].Lines, e.Lines...)
-				continue
-			}
-			out = append(out, e)
+			add(e)
 		}
 	}
 	return out, nil

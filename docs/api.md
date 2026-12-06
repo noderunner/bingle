@@ -696,7 +696,7 @@ being the `400`, `403` or `429` the route answers with.
 
 ### GET /api/games/{code}/history
 
-What every move of the game did, as the game narrated it, oldest first: `[{"ply":12,"seat":2,"lines":["..."]}]`, `ply` being the move's number (the parts of one move are told together). A position's own `ext.log` keeps only the latest events; this joins the part each move added. `[]` for a game that does not narrate. The Cthulhu Wars History tab reads it.
+What every move of the game did, as the game narrated it, oldest first: `[{"ply":12,"seat":2,"lines":["..."]}]`, `ply` being the move's number (the parts of one move are told together). A position's own `ext.log` keeps only the latest events; this joins the part each move added. A game with no `ext.log` that narrates each move in `ext.events` is told from those, each by the seat that made the move. `[]` for a game that does not narrate. The history card's Friendly view reads it.
 
 ### Real-time games
 
