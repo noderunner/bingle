@@ -1464,8 +1464,6 @@
 	"board.stack": "{n} 个叠放（从下到上）：{pieces}",
 	"board.label": "{game}棋盘",
 	"board.at": "{at}：{what}",
-	"board.at_since": "{at}。{since}",
-	"board.since": "自你上一步起的第 {n} 步，{seat}",
 
 	"cards.set_ancient": "古代文明",
 	"cards.set_amphibians": "两栖动物",

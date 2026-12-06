@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.192.0 - 2026-12-06
+
+### Bingle Core 0.192.0
+- With three or more players, only the last move is highlighted, in the color of the player who made it, and moves are no longer numbered
+
 ## 0.191.0 - 2026-12-05
 
 ### Bingle Core 0.191.0

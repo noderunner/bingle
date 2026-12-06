@@ -48,16 +48,11 @@ func (m sinceMove) squares() []string {
 	return out
 }
 
-// sinceMark is one expected badge: the number of the move and the seat that played it, on a square.
-type sinceMark struct {
-	N, Seat int
-	At      string
-}
-
-// sinceOf is what the page marks for the player of seat `me`, worked out from the server's
-// record: the others' moves after the player's last full turn (a move chosen by them, which
-// answered no reaction, as the server says), numbered in order, and the number of moves that turn leaves the game at.
-func sinceOf(moves []sinceMove, me int) (from int, marks []sinceMark, count int) {
+// sinceOf is what show again shows the player of seat `me`, worked out from the server's record:
+// the others' moves after the player's last full turn (a move chosen by them, which answered no
+// reaction, as the server says), as indexes into the moves, and the number of moves that turn
+// leaves the game at.
+func sinceOf(moves []sinceMove, me int) (from int, since []int) {
 	for i := len(moves) - 1; i >= 0; i-- {
 		if m := moves[i]; m.Seat == me && !m.Auto && !m.AutoPlay && !m.Reaction {
 			from = i + 1
@@ -65,15 +60,34 @@ func sinceOf(moves []sinceMove, me int) (from int, marks []sinceMark, count int)
 		}
 	}
 	for i := from; i < len(moves); i++ {
-		if moves[i].Seat == me {
-			continue
-		}
-		count++
-		for _, at := range moves[i].squares() {
-			marks = append(marks, sinceMark{N: count, Seat: moves[i].Seat, At: at})
+		if moves[i].Seat != me {
+			since = append(since, i)
 		}
 	}
-	return from, marks, count
+	return from, since
+}
+
+// origins are the squares a move's pieces left, but for those they only passed through (a
+// step that lands where the next starts).
+func (m sinceMove) origins() []string {
+	each := m.Selects
+	if len(each) == 0 {
+		each = []sinceMove{m}
+	}
+	var landed, out []string
+	for _, x := range each {
+		if len(x.Path) > 0 {
+			landed = append(landed, x.Path...)
+		} else if x.To != "" {
+			landed = append(landed, x.To)
+		}
+	}
+	for _, x := range each {
+		if x.From != "" && !slices.Contains(landed, x.From) && !slices.Contains(out, x.From) {
+			out = append(out, x.From)
+		}
+	}
+	return out
 }
 
 func readMoves(t *testing.T, baseURL, room string) []sinceMove {
@@ -85,26 +99,42 @@ func readMoves(t *testing.T, baseURL, room string) []sinceMove {
 	return moves
 }
 
-func (m sinceMark) String() string { return fmt.Sprintf("%s:%d:%d", m.At, m.N, m.Seat) }
+// noBadges is true when nothing numbers a move on the board.
+const noBadges = `document.querySelectorAll(".since-badge, .since-disc, .since-text").length === 0`
 
-func markList(marks []sinceMark, upTo int) string {
-	var out []string
-	for _, m := range marks {
-		if m.N <= upTo {
-			out = append(out, m.String())
+// lastMarks lists "<square>:<shade>:<paint>" of every last-move mark on the board: its shade is
+// "left", "went" or "plain", its paint the seat's (--move-paint), or none.
+const lastMarks = `Array.from(document.querySelectorAll("#board .cell")).flatMap((c) => Array.from(c.querySelectorAll(".last-move")).map((m) => c.getAttribute("data-position") + ":" + (m.classList.contains("left") ? "left" : m.classList.contains("went") ? "went" : "plain") + ":" + m.style.getPropertyValue("--move-paint"))).sort().join(",")`
+
+// lastOnBoard is the index of the last of moves[floor:upTo] played on the board, or -1.
+func lastOnBoard(moves []sinceMove, floor, upTo int) int {
+	for i := upTo - 1; i >= floor; i-- {
+		if len(moves[i].squares()) > 0 {
+			return i
 		}
+	}
+	return -1
+}
+
+// wantLast is lastMarks for a move played by a seat whose paint is given ("" for none).
+func wantLast(m sinceMove, paint string) string {
+	var out []string
+	for _, at := range m.squares() {
+		shade := "plain"
+		if paint != "" {
+			shade = "went"
+			if slices.Contains(m.origins(), at) {
+				shade = "left"
+			}
+		}
+		out = append(out, at+":"+shade+":"+paint)
 	}
 	sort.Strings(out)
 	return strings.Join(out, ",")
 }
 
-// drawnMarks lists "<square>:<n>:<seat>" of every badge on the board.
-const drawnMarks = `Array.from(document.querySelectorAll("#board .cell")).flatMap((c) => Array.from(c.querySelectorAll(".since-badge")).map((b) => c.getAttribute("data-position") + ":" + b.dataset.n + ":" + b.dataset.seat)).sort().join(",")`
-
-// tintedSquares lists the squares tinted as the last move.
-const tintedSquares = `Array.from(document.querySelectorAll("#board .cell")).filter((c) => c.querySelector(".last-move")).map((c) => c.getAttribute("data-position")).sort().join(",")`
-
-var councilLabels = map[int]string{1: "Crow", 2: "Stag", 3: "Wolf", 4: "Ram"}
+// councilPaint is the paint the page draws a seat of the test council in: its color's.
+var councilPaint = map[int]string{1: "var(--piece-red-fill)", 2: "var(--piece-blue-fill)", 3: "var(--piece-green-fill)", 4: "var(--piece-yellow-fill)"}
 
 // pieceList is piecesJS for a public position of the room at the given move count.
 func pieceList(t *testing.T, baseURL, room string, at int) string {
@@ -130,10 +160,10 @@ func pieceList(t *testing.T, baseURL, room string, at int) string {
 	return strings.Join(out, ",")
 }
 
-// A table of four against three bots: each move the bots played since Alice's own is marked
-// on its squares with its number and its seat, in the words of a screen reader as well; with
-// the last-move setting off nothing is marked; a spectator and a table of two have none.
-func TestWebMovesSince_MarkedAndTold(t *testing.T) {
+// A table of four against three bots: only the last move is marked, tinted in the paint of the
+// seat that played it (darker where a piece left, lighter where it went), and nothing numbers it;
+// with the last-move setting off nothing is marked; a spectator sees the same mark and no button.
+func TestWebLastMove_InItsSeatsPaint(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
@@ -143,56 +173,46 @@ func TestWebMovesSince_MarkedAndTold(t *testing.T) {
 	room := councilWithBots(t, ctx, baseURL, "off", nil)
 	quiet(t, ctx)
 	moves := readMoves(t, baseURL, room)
-	_, marks, count := sinceOf(moves, 1)
-	if count < 1 {
-		t.Fatalf("the bots played %d moves since Alice's", count)
+	if _, since := sinceOf(moves, 1); len(since) < 2 {
+		t.Fatalf("the bots played %d moves since Alice's, want two or more", len(since))
 	}
-	want := markList(marks, count)
-	waitJS(t, ctx, "the marks", drawnMarks+` === `+jsString(want), 10*time.Second)
-	var squares []string
-	for _, m := range marks {
-		squares = append(squares, m.At)
+	at := lastOnBoard(moves, 0, len(moves))
+	if at < 0 {
+		t.Fatal("no move was played on the board")
 	}
-	sort.Strings(squares)
-	if got := evalString(t, ctx, tintedSquares); got != strings.Join(uniq(squares), ",") {
-		t.Errorf("tinted squares %q, want %q", got, strings.Join(uniq(squares), ","))
+	last := moves[at]
+	want := wantLast(last, councilPaint[last.Seat])
+	waitJS(t, ctx, "the last move's mark", lastMarks+` === `+jsString(want), 10*time.Second)
+	if !evalBool(t, ctx, noBadges) {
+		t.Error("a move is numbered on the board")
 	}
-	// Each square says whose move it was, in words.
-	for _, m := range marks {
-		words := fmt.Sprintf("move %d since yours, %s", m.N, councilLabels[m.Seat])
-		expr := fmt.Sprintf(`(document.querySelector('#board .cell[data-position="%s"]').getAttribute("aria-label") || "").includes(%s)`, m.At, jsString(words))
-		if !evalBool(t, ctx, expr) {
-			t.Errorf("%s does not say %q", m.At, words)
-		}
+	if got := evalString(t, ctx, `(document.querySelector('#board .cell[data-position="`+last.squares()[0]+`"]').getAttribute("aria-label") || "")`); strings.Contains(got, "since yours") {
+		t.Errorf("a square still tells the moves since: %q", got)
 	}
-	// Each badge's edge is in its seat's paint: a different one for each seat.
-	edges := evalString(t, ctx, `Array.from(document.querySelectorAll("#board .since-badge")).map((b) => b.dataset.seat + ":" + b.querySelector(".since-disc").getAttribute("class")).sort().join("|")`)
-	seen := map[string]string{}
-	for _, e := range strings.Split(edges, "|") {
-		seat, class, _ := strings.Cut(e, ":")
-		seen[seat] = class
+	// The shades are two: the same paint, darker where a piece left than where it went.
+	fills := evalString(t, ctx, `Array.from(document.querySelectorAll("#board .last-move")).map((m) => (m.classList.contains("left") ? "left" : "went") + "=" + getComputedStyle(m).fill).sort().join("|")`)
+	shades := map[string]string{}
+	for _, f := range strings.Split(fills, "|") {
+		shade, fill, _ := strings.Cut(f, "=")
+		shades[shade] = fill
 	}
-	paints := map[string]bool{}
-	for _, class := range seen {
-		paints[class] = true
-	}
-	if len(paints) != len(seen) {
-		t.Errorf("seats share a paint: %v", seen)
+	if len(last.origins()) > 0 && shades["left"] == shades["went"] {
+		t.Errorf("where a piece left and where it went are tinted alike: %v", shades)
 	}
 
-	// A spectator sees neither the marks nor the button.
+	// A spectator sees the same mark, and no button.
 	ctx2, cancel2 := newChromedpContext(t, 60*time.Second)
 	defer cancel2()
 	if err := runSteps(ctx2, stepAddScript(paceScript("off"))); err != nil {
 		t.Fatal(err)
 	}
 	openGameAs(t, ctx2, baseURL, room, "test-council", "Spectator")
-	waitJS(t, ctx2, "the board", `document.querySelectorAll("#board .cell").length > 0`, 10*time.Second)
-	if n := evalInt(t, ctx2, `document.querySelectorAll(".since-badge, #show-again").length`); n != 0 {
-		t.Errorf("a spectator has %d marks or buttons", n)
+	waitJS(t, ctx2, "the last move's mark", lastMarks+` === `+jsString(want), 10*time.Second)
+	if n := evalInt(t, ctx2, `document.querySelectorAll("#show-again").length`); n != 0 {
+		t.Errorf("a spectator has %d buttons", n)
 	}
 
-	// With the last-move setting off, nothing is tinted or numbered; the button stays.
+	// With the last-move setting off, nothing is tinted; the button stays.
 	ctx3, cancel3 := newChromedpContext(t, 120*time.Second)
 	defer cancel3()
 	if err := runSteps(ctx3, stepAddScript(`try { localStorage.setItem("bingle.lastMove", "false"); } catch (_) {}`)); err != nil {
@@ -204,7 +224,7 @@ func TestWebMovesSince_MarkedAndTold(t *testing.T) {
 	councilWithBots(t, ctx3, baseURL, "off", nil)
 	quiet(t, ctx3)
 	waitJS(t, ctx3, "the button", `document.getElementById("show-again") !== null`, 10*time.Second)
-	if n := evalInt(t, ctx3, `document.querySelectorAll(".since-badge, .last-move").length`); n != 0 {
+	if n := evalInt(t, ctx3, `document.querySelectorAll(".last-move").length`); n != 0 {
 		t.Errorf("with the setting off, %d marks", n)
 	}
 }
@@ -220,22 +240,12 @@ func quiet(t *testing.T, ctx context.Context) {
 	})()`)
 }
 
-func uniq(l []string) []string {
-	var out []string
-	for _, s := range l {
-		if len(out) == 0 || out[len(out)-1] != s {
-			out = append(out, s)
-		}
-	}
-	return out
-}
-
 func jsString(s string) string {
 	return "`" + strings.ReplaceAll(s, "`", "\\`") + "`"
 }
 
-// A table of two marks the last move as before, with no numbers and no button.
-func TestWebMovesSince_ATableOfTwoIsAsBefore(t *testing.T) {
+// A table of two marks the last move as before, in the theme's tint, with no button.
+func TestWebLastMove_ATableOfTwoIsAsBefore(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 90*time.Second)
 	defer cancel()
@@ -250,8 +260,8 @@ func TestWebMovesSince_ATableOfTwoIsAsBefore(t *testing.T) {
 	waitJS(t, ctx, "a cell to play", `document.querySelector("#board .cell.clickable") !== null`, 15*time.Second)
 	evalString(t, ctx, `document.querySelector('#board .cell.clickable[data-position="h8"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); "ok"`)
 	waitJS(t, ctx, "the reply", `document.querySelectorAll("#board .piece").length === 2 && document.querySelector("#board .last-move") !== null`, 15*time.Second)
-	if n := evalInt(t, ctx, `document.querySelectorAll(".since-badge, #show-again").length`); n != 0 {
-		t.Errorf("a table of two has %d numbered marks or buttons", n)
+	if n := evalInt(t, ctx, `document.querySelectorAll(".last-move.by-seat, #show-again").length`); n != 0 {
+		t.Errorf("a table of two has %d marks in a seat's paint or buttons", n)
 	}
 }
 
@@ -271,7 +281,7 @@ func stepAgain(t *testing.T, ctx context.Context, k int) {
 }
 
 // Show again draws the position at the end of Alice's last turn, then the one after each
-// move since, with the badges appearing one by one; the game underneath is not touched, nothing
+// move since, each marked as the last move in its seat's paint; the game underneath is not touched, nothing
 // is offered to play meanwhile, and afterwards the board is as it was.
 func TestWebMovesSince_ShownAgainInOrder(t *testing.T) {
 	baseURL := newRESTTestServer(t)
@@ -288,45 +298,44 @@ func TestWebMovesSince_ShownAgainInOrder(t *testing.T) {
 	quiet(t, ctx)
 	waitJS(t, ctx, "Alice's turn", `document.querySelector("#impulse-card.acting") !== null && window.bingleTest.shown() === window.bingleTest.taken()`, 10*time.Second)
 	moves := readMoves(t, baseURL, room)
-	from, marks, count := sinceOf(moves, 1)
+	from, since := sinceOf(moves, 1)
 	live := pieceList(t, baseURL, room, len(moves))
 	if got := evalString(t, ctx, piecesJS); got != live {
 		t.Fatalf("the board shows %q, the game is at %q", got, live)
 	}
-	full := markList(marks, count)
-	waitJS(t, ctx, "the marks", drawnMarks+` === `+jsString(full), 10*time.Second)
+	last := moves[lastOnBoard(moves, 0, len(moves))]
+	full := wantLast(last, councilPaint[last.Seat])
+	waitJS(t, ctx, "the last move's mark", lastMarks+` === `+jsString(full), 10*time.Second)
 	shown := evalInt(t, ctx, `window.bingleTest.shown()`)
 
 	startAgain(t, ctx)
 	// The first frame: where Alice's turn left the game, nothing marked, nothing to play.
 	atStart := pieceList(t, baseURL, room, from)
-	waitJS(t, ctx, "the start", piecesJS+` === `+jsString(atStart)+` && `+drawnMarks+` === ""`, 10*time.Second)
+	waitJS(t, ctx, "the start", piecesJS+` === `+jsString(atStart)+` && `+lastMarks+` === ""`, 10*time.Second)
 	if !evalBool(t, ctx, `document.getElementById("show-again").getAttribute("aria-pressed") === "true" && document.querySelector("#board .cell.clickable") === null`) {
 		t.Error("something is offered to play while the moves are shown again")
 	}
 	// Each step shows one more move, and its position.
-	k := 0
-	for i := from; i < len(moves); i++ {
-		if moves[i].Seat == 1 {
-			continue
+	for k, i := range since {
+		stepAgain(t, ctx, k+1)
+		wantPieces, wantMark := pieceList(t, baseURL, room, i+1), ""
+		if j := lastOnBoard(moves, from, i+1); j >= 0 {
+			wantMark = wantLast(moves[j], councilPaint[moves[j].Seat])
 		}
-		k++
-		stepAgain(t, ctx, k)
-		wantPieces, wantMarks := pieceList(t, baseURL, room, i+1), markList(marks, k)
-		waitJS(t, ctx, fmt.Sprintf("move %d shown", k), piecesJS+` === `+jsString(wantPieces)+` && `+drawnMarks+` === `+jsString(wantMarks), 10*time.Second)
+		waitJS(t, ctx, fmt.Sprintf("move %d shown", k+1), piecesJS+` === `+jsString(wantPieces)+` && `+lastMarks+` === `+jsString(wantMark)+` && `+noBadges, 10*time.Second)
 	}
 	if n := evalInt(t, ctx, `window.bingleTest.shown()`); n != shown {
 		t.Errorf("the page's moves went from %d to %d", shown, n)
 	}
 	// An impulse's gap after the last, the board goes back to the game.
 	evalString(t, ctx, `window.bingleTest.clock.advance(800); "ok"`)
-	waitJS(t, ctx, "the game again", piecesJS+` === `+jsString(live)+` && `+drawnMarks+` === `+jsString(full)+` && document.getElementById("show-again").getAttribute("aria-pressed") === "false"`, 10*time.Second)
+	waitJS(t, ctx, "the game again", piecesJS+` === `+jsString(live)+` && `+lastMarks+` === `+jsString(full)+` && document.getElementById("show-again").getAttribute("aria-pressed") === "false"`, 10*time.Second)
 
 	// A click on the board ends it early, and does nothing else.
 	startAgain(t, ctx)
 	stepAgain(t, ctx, 1)
 	evalString(t, ctx, `document.querySelector("#board svg").dispatchEvent(new MouseEvent("click", { bubbles: true })); "ok"`)
-	waitJS(t, ctx, "the game again", piecesJS+` === `+jsString(live)+` && `+drawnMarks+` === `+jsString(full)+` && document.getElementById("show-again").getAttribute("aria-pressed") === "false"`, 10*time.Second)
+	waitJS(t, ctx, "the game again", piecesJS+` === `+jsString(live)+` && `+lastMarks+` === `+jsString(full)+` && document.getElementById("show-again").getAttribute("aria-pressed") === "false"`, 10*time.Second)
 	if n := evalInt(t, ctx, `window.bingleTest.shown()`); n != shown {
 		t.Errorf("the page's moves went from %d to %d", shown, n)
 	}
@@ -351,7 +360,8 @@ func TestWebMovesSince_CardsShownAgain(t *testing.T) {
 	quiet(t, ctx)
 	waitJS(t, ctx, "Alice's turn", `document.querySelector("#impulse-card.acting") !== null && window.bingleTest.shown() === window.bingleTest.taken()`, 10*time.Second)
 	moves := readMoves(t, baseURL, room)
-	_, _, count := sinceOf(moves, 1)
+	_, since := sinceOf(moves, 1)
+	count := len(since)
 	if count == 0 {
 		t.Fatal("nobody played after Alice")
 	}
@@ -367,9 +377,9 @@ func TestWebMovesSince_CardsShownAgain(t *testing.T) {
 	waitJS(t, ctx, "the game again", `document.getElementById("show-again").getAttribute("aria-pressed") === "false" && document.querySelector("#impulse-card.acting") !== null`, 10*time.Second)
 }
 
-// Answering a reaction is not a turn of one's own: the marks of the moves since the last turn
-// stay (the player's own moves are not marked, but they do not end what came before them).
-func TestWebMovesSince_AnAnsweredReactionKeepsTheMarks(t *testing.T) {
+// Answering a reaction is not a turn of one's own: show again still shows every move since the
+// last turn (the player's own answers are not shown, but they do not end what came before them).
+func TestWebMovesSince_AnAnsweredReactionKeepsTheMoves(t *testing.T) {
 	baseURL := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
@@ -399,17 +409,23 @@ func TestWebMovesSince_AnAnsweredReactionKeepsTheMarks(t *testing.T) {
 	// Wolf plays, and the question comes again: Stag's and Wolf's moves are the ones since Alice's turn.
 	waitJS(t, ctx, "Wolf's move shown", `window.bingleTest.taken() >= 4 && window.bingleTest.shown() === window.bingleTest.taken() && document.getElementById("action-decline") !== null`, 20*time.Second)
 	moves := readMoves(t, baseURL, room)
-	_, marks, count := sinceOf(moves, 1)
-	if count != 2 {
-		t.Fatalf("%d moves since Alice's turn, want Stag's and Wolf's (%+v)", count, moves)
+	_, since := sinceOf(moves, 1)
+	if len(since) != 2 {
+		t.Fatalf("%d moves since Alice's turn, want Stag's and Wolf's (%+v)", len(since), moves)
 	}
-	want := markList(marks, count)
-	waitJS(t, ctx, "the marks", drawnMarks+` === `+jsString(want), 10*time.Second)
+	const againList = `(async () => { window.bingleTest.again = null; document.getElementById("show-again").click(); for (let i = 0; i < 200 && !(window.bingleTest.again && window.bingleTest.again.queue); i++) await new Promise((ok) => setTimeout(ok, 25)); const n = window.bingleTest.again ? window.bingleTest.again.list.length : -1; document.getElementById("show-again").click(); return String(n); })()`
+	waitJS(t, ctx, "the button", `document.getElementById("show-again") !== null`, 10*time.Second)
+	if got := evalStringAwait(t, ctx, againList); got != "2" {
+		t.Errorf("show again has %s moves, want Stag's and Wolf's", got)
+	}
 
-	// After a reload the server still says which moves answered a reaction, and the marks stay.
+	// After a reload the server still says which moves answered a reaction, and they stay.
 	if err := runSteps(ctx, stepNavigate(baseURL+"/game/"+room), stepWaitReady("#board-svg, #card-table")); err != nil {
 		t.Fatal(err)
 	}
 	quiet(t, ctx)
-	waitJS(t, ctx, "the marks after a reload", drawnMarks+` === `+jsString(want), 10*time.Second)
+	waitJS(t, ctx, "the button after a reload", `document.getElementById("show-again") !== null`, 10*time.Second)
+	if got := evalStringAwait(t, ctx, againList); got != "2" {
+		t.Errorf("after a reload, show again has %s moves, want Stag's and Wolf's", got)
+	}
 }
