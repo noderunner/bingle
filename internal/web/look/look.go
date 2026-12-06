@@ -237,7 +237,17 @@ type Display struct {
 	Badges map[string]Mark `json:"badges,omitempty"`
 	// NoHands hides the page's generic reserve ("hand") panels.
 	NoHands *bool `json:"no_hands,omitempty"`
+	// PieceCards names where a piece's card opens (cardPlaces): on the board, the
+	// hand's tiles, the Supply card. Unset, it opens wherever the page puts one.
+	PieceCards []string `json:"piece_cards,omitempty"`
+	// HideCounters names counters of a seat in the ruleset's view, by id, that the
+	// page leaves out of the seats' card (one another client draws, which says
+	// nothing the page does not show).
+	HideCounters []string `json:"hide_counters,omitempty"`
 }
+
+// cardPlaces are where a piece's card may open.
+var cardPlaces = map[string]bool{"board": true, "hand": true, "supply": true}
 
 // Mark is how one tint or badge is drawn.
 type Mark struct {
@@ -611,6 +621,16 @@ func (f File) check(cg *catalog.CompiledGame) error {
 			}
 			if err := checkPaint(fmt.Sprintf("badge %q", key), m.Paint); err != nil {
 				return err
+			}
+		}
+		for _, at := range f.Display.PieceCards {
+			if !cardPlaces[at] {
+				return fmt.Errorf("piece_cards: %q is not a place a piece's card opens (board, hand, supply)", at)
+			}
+		}
+		for _, id := range f.Display.HideCounters {
+			if id == "" {
+				return fmt.Errorf("hide_counters: a counter with no id")
 			}
 		}
 	}
