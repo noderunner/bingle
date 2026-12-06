@@ -139,3 +139,47 @@ func TestWebSupply_WhatTheViewSaysTheSupplyHolds(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// A game's page script may draw what the bag holds its own way (heldSupply): its
+// picture is the card, with no title and no rows. One that draws nothing leaves
+// the rows.
+func TestWebSupply_APageScriptDrawsWhatTheSupplyHolds(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	ctx, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	if err := runSteps(ctx, stepNavigate(baseURL+"/")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the page", `document.readyState === "complete"`, 15*time.Second)
+	got := evalStringAwait(t, ctx, `(async () => {
+		const { supplyCard } = await import("/static/js/game-supply.js");
+		const info = { seats: [{ seat: 1, color: "green" }], extra_colors: ["red"], board: { regions: {} },
+			pieces: [{ type: "ember", label: "Ember", shape: "disc" }] };
+		const held = [{ piece: "ember", color: "red", count: 7 }];
+		const out = [];
+		let given = null;
+		const draw = (h, i, { withCard }) => {
+			given = [h, i];
+			const el = document.createElement("div");
+			el.className = "own-bag";
+			const stone = document.createElement("span");
+			el.append(withCard(stone, h[0]));
+			return el;
+		};
+		const card = supplyCard(info, {}, { held, draw, card: () => () => document.createTextNode("Ember rules") });
+		if (!card || card.id !== "supply-card") return "no card";
+		if (!given || given[0] !== held || given[1] !== info) out.push("the script was not given what the bag holds");
+		if (!card.querySelector(".own-bag")) out.push("the script's picture is not in the card");
+		if (card.querySelector("h3")) out.push("the card has a title");
+		const stone = card.querySelector(".own-bag span");
+		if (!stone || stone.getAttribute("aria-label") !== "red ember: 7 left" || stone.tabIndex !== 0) out.push("the stone has no card: " + (stone && stone.outerHTML));
+		if (card.querySelector(".supply-row")) out.push("the card has rows");
+		if (card.getAttribute("aria-label") !== "Supply") out.push("the card is heard as " + card.getAttribute("aria-label"));
+		const plain = supplyCard(info, {}, { held, draw: () => null });
+		if (!plain || plain.querySelectorAll(".supply-row").length !== 1) out.push("a script that draws nothing left no rows");
+		return out.join("; ") || "ok";
+	})()`)
+	if got != "ok" {
+		t.Error(got)
+	}
+}

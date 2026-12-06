@@ -1132,7 +1132,9 @@ seats' cards (`seatCards`) draws these its own way. A detail of a kind the page 
 them: its view says what the bag holds, `supply: [{piece, color, count}]`, and each entry is a row
 of the same Supply card (`.supply-row`, `data-piece`), after any the look's regions give: the piece
 in its color and the count, with nothing to press. What a seat has drawn is its reserve, the hand
-it places from.
+it places from. A game whose page script draws it (`heldSupply`) has its own picture
+in the card in place of the rows, and no title: Element's four stones in a circle, an arrow from each
+to the element it replaces, each with what the bag holds of it on a badge.
 
 **A plain board.** A look's `board.plain` draws a board of squares as a plain grid: every square in
 the board's light paint (`.cell-bg.light`), ruled apart (`.ruled`, a line in the board's line paint), where a
@@ -1187,6 +1189,7 @@ and its `cw-*.js`; Hive's tiles, Onitama's Move cards and Nyet!'s pictures) have
 | `mapKey(info)`, `legendMarker(kind, arg, info)` | `rules.js`, the key to the map |
 | `guideFigure(name, info)` | `rules.js`: a guide's `![…](figure:name)`, a picture the game draws itself (Cthulhu Wars' map); `null` shows the alt text |
 | `listIcon()` | `home.js`, the games list, for a game whose board makes a poor picture |
+| `heldSupply(held, info, {withCard})` | `game-supply.js`: what the view says the supply holds (a bag), drawn the game's own way in the Supply card in place of its rows and title (Element's stones in their circle of replacement), `withCard(node, row)` giving a part of it a row's piece card; `null` draws the rows |
 | `createSetup(opts)`, `mountTester(host, info)`, `syncPractice(id)` | `home.js`: the setup picker, the Animation Tester tab, the practice wizard |
 | `lobbyPool(info)` | `lobby.js`, what a table was set up with |
 | `batchSections(rep, other, length, redraw)`, `pickName`, `pickColor`, `endReason`, `optionName` | `batches.js`, a practice batch's report |

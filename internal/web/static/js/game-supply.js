@@ -51,10 +51,23 @@ function withCard(node, name, build) {
  * takes a position; offered and chosen are those the move may take next and has
  * taken. held is what a ruleset's view says its supply holds ({piece, color, count}).
  * card(row, name) gives what builds a row's card, or null for a row without one.
+ * draw(held, info, {withCard}), a game's page script's heldSupply, draws what the view
+ * says the supply holds its own way, in place of the rows and the card's title, where the
+ * look draws no supply regions; withCard(node, row) gives a node of it a row's card.
  */
-export function supplyCard(info, cells, { offered = new Set(), chosen = new Set(), choose = null, held = [], card = () => null } = {}) {
+export function supplyCard(info, cells, { offered = new Set(), chosen = new Set(), choose = null, held = [], card = () => null, draw = null } = {}) {
 	const rows = supplyRows(info);
 	if (!rows.length && !held.length) return null;
+	if (!rows.length && draw) {
+		const own = draw(held, info, {
+			withCard: (node, row) => {
+				const name = tr("move.left", { piece: rowName(info, row), n: row.count });
+				node.setAttribute("aria-label", name);
+				return withCard(node, name, card(row, name));
+			},
+		});
+		if (own) return h("section", { class: "card supply-card", id: "supply-card", "aria-label": tr("game.supply") }, own);
+	}
 	const regions = (info.board && info.board.regions) || {};
 	const list = h("div", { class: "supply-rows" });
 	for (const row of rows) {
