@@ -136,7 +136,8 @@ and by touch. It stands beside the board where it fits, and a click, which stays
 has left the square. Where a tap is a move, on the board, the hand and the supply, a **long press** (half a second, not
 moved) pins the card and is no tap. A button that cannot be used hears nothing, so its card is on its `.card-holder`; a
 row of the supply is a tab stop, a disabled tile of the hand is not. A square or row with a card has no native title; its
-`aria-label` stays, and an open hover card describes its element (`aria-describedby`).
+`aria-label` stays, and an open hover card describes its element (`aria-describedby`). A look's `display.piece_cards`
+names the places a card opens, of `board`, `hand` and `supply` (`cardsAt`; Element's: the Supply card alone); unset, all.
 
 ## How moves are entered
 

@@ -159,6 +159,8 @@ export function applyLook(info, file) {
 			display[kind] = marks;
 		}
 		if (look.display.no_hands !== undefined) display.no_hands = look.display.no_hands;
+		if (look.display.piece_cards) display.piece_cards = look.display.piece_cards;
+		if (look.display.hide_counters) display.hide_counters = look.display.hide_counters;
 		out.display = display;
 	}
 	if (look.cards && info.cards) {

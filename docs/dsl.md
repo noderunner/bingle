@@ -836,7 +836,9 @@ game with no `guide` gets one generated *Rules* page (description, rules, how it
 ends, notation). The abstract games ship a single `rules.md` with diagrams
 (`scripts/guide_diagrams.py` draws the SVGs); add a second tab only where it earns
 its place (Fist's pieces, Onitama's cards, drawn by Go from the card table). A look's
-`display.no_hands: true` (`web.yaml`) hides the generic reserve panels of a ruleset that draws its own.
+`display.no_hands: true` (`web.yaml`) hides the generic reserve panels of a ruleset that draws its own,
+`display.piece_cards` names where a piece's card opens (`board`, `hand`, `supply`; unset, everywhere) and
+`display.hide_counters` names counters of a seat in the ruleset's view, by id, that the page leaves out.
 
 ## cards
 

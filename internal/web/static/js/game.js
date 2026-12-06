@@ -3086,7 +3086,7 @@ function drawBoard(host) {
 		{ onCell, onHover, onToken, hasCard: (pos) => cardOnSquare(pos) !== null }
 	);
 	// After the board is drawn: the focus a redraw puts back opens no card.
-	if (svg && piecesHaveCards() && S.info.board.style !== "areas") {
+	if (svg && piecesHaveCards() && cardsAt("board") && S.info.board.style !== "areas") {
 		const at = (cell) => cell.getAttribute("data-position");
 		restCards(svg, ".cell", (cell) => squareCard(at(cell)), at);
 	}
@@ -3574,7 +3574,9 @@ function seatStrip(seat) {
 		// The numbers wrap as a group.
 		const stats = h("span", { class: "seat-stats" });
 		head.append(stats);
+		const hidden = (S.info.display && S.info.display.hide_counters) || [];
 		for (const c of sv.counters || []) {
+			if (hidden.includes(c.id)) continue;
 			// A counter of a color is shown as that color's piece and a count.
 			const ofColor = colorCounter(S.info, c);
 			if (ofColor) {
@@ -3790,6 +3792,12 @@ function piecesHaveCards() {
 	return (S.info.pieces || []).filter((p) => p.rules).length > 1;
 }
 
+/** Whether a piece's card opens at a place, board, hand or supply: the look's display.piece_cards, unset everywhere. */
+function cardsAt(place) {
+	const at = S.info.display && S.info.display.piece_cards;
+	return !at || at.includes(place);
+}
+
 const pieceDef = (type) => (S.info.pieces || []).find((p) => p.type === type);
 
 /** The card of a piece's rules: its picture, a heading, what else there is to say, and the rules. */
@@ -3799,13 +3807,13 @@ function pieceCard(def, color, heading, more = []) {
 
 /** The card of a row of the supply, or null: what name says, and the rules. */
 function supplyPieceCard(row, name) {
-	const def = piecesHaveCards() && pieceDef(row.piece);
+	const def = piecesHaveCards() && cardsAt("supply") && pieceDef(row.piece);
 	return def && def.rules ? () => pieceCard(def, row.color, h("strong", {}, name)) : null;
 }
 
 /** The piece on top of a square, when it has a card on the board. */
 function cardOnSquare(pos) {
-	if (!piecesHaveCards() || S.info.board.style === "areas") return null;
+	if (!piecesHaveCards() || !cardsAt("board") || S.info.board.style === "areas") return null;
 	const stack = currentCells()[pos] || [];
 	const top = stack[stack.length - 1];
 	const def = top && pieceDef(top.piece);
@@ -3883,7 +3891,7 @@ function handPanel(seat) {
 			} else {
 				node = h("span", { class: classes.join(" "), "data-piece": pc.type, "aria-label": tr("move.left", { piece: pc.label, n: count }), title: tip, tabindex: tiles ? "0" : null }, kids);
 			}
-			if (tiles) {
+			if (tiles && cardsAt("hand")) {
 				// A disabled button hears no pointer and no tap: what it is in does.
 				if (piecesHaveCards() && node.disabled) node = h("span", { class: "card-holder" }, node);
 				hoverCard(node, () => pieceCard(pc, drawColor, h("strong", {}, tr("move.left", { piece: pc.label, n: count }))), { onPress: piecesHaveCards() });
