@@ -2629,7 +2629,7 @@ function supplyPanel() {
 	// What a ruleset's view says its supply holds (a bag) is rows of the card too.
 	const held = (rulesetView() || {}).supply || [];
 	const card = supplyPieceCard;
-	if (!supplyRows(S.info).length) return supplyCard(S.info, currentCells(), { held, card });
+	if (!supplyRows(S.info).length) return supplyCard(S.info, currentCells(), { held, card, draw: page().heldSupply });
 	const acting = actingSeat();
 	if (!acting || S.moveQueue) return supplyCard(S.info, currentCells(), { held, card });
 	const b = activeBuilder();
