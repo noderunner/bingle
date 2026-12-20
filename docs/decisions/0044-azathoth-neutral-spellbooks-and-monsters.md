@@ -1,6 +1,7 @@
 # 0044. Cthulhu Wars: neutral spellbooks and Monsters of the Azathoth faction
 
-Status: accepted (2026-10-24)
+Status: accepted (2026-10-24). What Mind Control stops and which dice a Servitor takes are changed by the amendment of
+2026-12-20, below.
 
 ## Context
 
@@ -17,3 +18,15 @@ The Azathoth faction (Onslaught One) is neutral: its units and spellbooks may be
 ## Interpretations
 
 The wiki gives the card texts and "Neutral Monsters" rules but no rule for taking a neutral spellbook: it is taken in place of one of the cult's own (the game of the Azathoth set), held by one cult at a time. Azathoth himself (an Independent Great Old One) is not implemented. A Servitor's Combat of −1 is a die less for its owner. "Fixed" choices: Undimensioned does not move the unit that occupies a Gate, and the Mao Ceremony and Walk Between Worlds are asked as prompts.
+
+## Amendment (2026-12-20): Mind Control and the Servitor follow the rulebook
+
+The game was checked against its rulebook and the FAQ in it, and the maintainer chose to follow the book where it
+differs from this record. The pages below are the rulebook's. The code is in the private overlay
+([ADR 0127](0127-commercial-games-in-a-private-overlay.md)).
+
+- **Mind Control** (p. 192) stops the special ability of every enemy Great Old One in the Elder Thing's area, an
+  Independent's too, but neither its dice nor a spellbook. Besides the six abilities named above, that is Ferox,
+  Lethargy, Hell's Banquet, Yog-Sothoth as a Gate and Bastet's Requires Attention.
+- **A Servitor's −1** (p. 193) never takes a Star Vampire's die: they always roll their own. A side whose total is 0
+  still cannot declare a battle.
