@@ -140,7 +140,8 @@ func (rs *Resolver) SetClock(now func() time.Time) { rs.now = now }
 // request's context:
 //
 //   - a bearer guest key, or else the guest cookie, is looked up; a bearer key
-//     that does not work is refused, a cookie that does not work is cleared;
+//     that does not work is refused, a cookie that does not work counts for
+//     nothing, and is cleared by a state-changing request;
 //   - a state-changing request proved by the cookie must carry PageHeader;
 //   - a state-changing request from a page that has no guest yet makes one,
 //     and the response sets its cookie;
@@ -151,7 +152,7 @@ func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 		if err != nil {
 			return
 		}
-		unsafe := r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions
+		unsafe := changesState(r)
 		fromPage := r.Header.Get(PageHeader) != ""
 		if ok && p.Cookie && unsafe && !fromPage {
 			writeError(w, http.StatusForbidden, "auth: a request from a browser must come from bingle's own page (the "+PageHeader+" header is missing)")
@@ -192,6 +193,10 @@ func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func changesState(r *http.Request) bool {
+	return r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions
 }
 
 // resolve reads the request's session cookie, or else its guest key, if it
@@ -267,8 +272,12 @@ func (rs *Resolver) resolve(w http.ResponseWriter, r *http.Request) (Principal, 
 		return Principal{ID: id, Kind: store.KindGuest, Cookie: fromCookie}, true, nil
 	case errors.Is(err, store.ErrNotFound) && fromCookie:
 		// Revoked, idle too long, or from another database: the browser is
-		// a newcomer again.
-		rs.clearCookie(w, r)
+		// a newcomer again. A read leaves the cookie alone: it may have been
+		// sent just before the browser was given another key, which clearing
+		// the cookie now would lose.
+		if changesState(r) {
+			rs.clearCookie(w, r)
+		}
 		return Principal{}, false, nil
 	case errors.Is(err, store.ErrNotFound):
 		writeError(w, http.StatusUnauthorized, "auth: that guest key is not one this server knows (it may have been replaced, or gone unused too long)")

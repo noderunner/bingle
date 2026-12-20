@@ -2,6 +2,12 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.192.2 - 2026-12-20
+
+### Bingle Core 0.192.2
+- Ein Gast kann jetzt auch in einen Browser umziehen, in dem schon gespielt wurde
+- Ein Zug, der direkt nach deinem gespielt wird, verschwindet nicht mehr für eine Weile vom Brett
+
 ## 0.192.1 - 2026-12-06
 
 ### Bingle Core 0.192.1

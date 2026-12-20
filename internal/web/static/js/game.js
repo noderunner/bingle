@@ -353,10 +353,20 @@ function defaultFlipped() {
 
 async function loadPosition() {
 	endAgain(false);
+	const taken = S.taken;
 	const [st, mv] = await Promise.all([api.state(code, null, S.me.name), api.moves(code)]);
+	const rows = mv.reduce((n, m) => n + (m.selections ? m.selections.length : 1), 0);
+	const after = pace.drop((item) => item.seq > rows);
+	const follows = after.length > 0 && after[0].seq === rows + 1;
+	// A move that came while this was read, and waits no longer, may be newer than it. It
+	// brought its position with it: the page keeps what it shows.
+	if (S.taken > taken && !follows && (rows < S.taken || st.ply < S.takenPly)) {
+		await Promise.all([loadLegal(), loadReactions(), loadAutoPlay()]);
+		return;
+	}
 	S.state = st.state;
 	S.moves = mv;
-	S.rows = mv.reduce((n, m) => n + (m.selections ? m.selections.length : 1), 0);
+	S.rows = rows;
 	S.game.status = st.status;
 	S.game.impulse_seat = st.impulse_seat;
 	S.game.move_seq = st.move_seq;
@@ -373,8 +383,7 @@ async function loadPosition() {
 	S.taken = S.rows;
 	S.takenPly = S.game.ply;
 	S.takenState = S.state;
-	const after = pace.drop((item) => item.seq > S.rows);
-	if (after.length && after[0].seq === S.rows + 1) {
+	if (follows) {
 		const l = after[after.length - 1];
 		S.taken = l.seq;
 		S.takenPly = l.ends_impulse ? l.ply : l.ply - 1;
