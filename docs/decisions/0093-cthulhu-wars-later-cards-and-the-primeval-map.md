@@ -1,6 +1,6 @@
 # 0093. Cthulhu Wars: the later Loyalty Cards share one action, and the Primeval Map is drawn by hand
 
-Status: accepted (2026-11-03)
+Status: accepted (2026-11-03). The line on Lunacy under *Not done* is replaced by the amendment of 2026-12-20, below.
 
 ## Context
 
@@ -32,3 +32,10 @@ Two more cults go through the same `card` action. Each brings a new table color,
 Daemon Sultan, The Invasion and Azathoth as a faction, and the Yuggoth, Dreamlands, Shaggai and Library at Celaeno maps. Those maps are large rules packages: two-board tunnels, non-player units, new tomes. Lunacy's rule that Cultist abilities can target Earth Cats is also not in.
 
 Insects from Shaggai (Mind Parasite gives another cult control of Acolytes) and Eihort (the Brood are a new kind of Cultist that every Cultist rule would have to know). From Below does not give Nyogtha his free second Capture or second Battle. Laziness has no alternative against a hibernating Windwalker.
+
+## Amendment (2026-12-20): Earth Cats count as Acolytes
+
+Lunacy's rule is in now. Spellbooks and abilities that name Cultists or Acolytes, those of the Independents too, take
+Bubastis's Earth Cats for Acolytes (p. 183 and 184 of the game's rulebook). An Earth Cat still cannot be captured,
+holds no Gate and counts for no requirement that asks for Cultists. The code is in the private overlay
+([ADR 0127](0127-commercial-games-in-a-private-overlay.md)).

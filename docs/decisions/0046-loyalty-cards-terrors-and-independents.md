@@ -1,6 +1,7 @@
 # 0046. Cthulhu Wars: Loyalty Cards (neutral Monsters, Terrors) and the Independent Great Old Ones; faction glyphs
 
-Status: accepted (2026-10-25)
+Status: accepted (2026-10-25). What it says of Yog-Sothoth, Yig's Snakebite, the Hound of Tindalos and Filth is changed
+by the amendment of 2026-12-20, below.
 
 ## Context
 
@@ -21,3 +22,20 @@ The player's playtest list asked for the official Loyalty Card rules (neutral Mo
 ## Interpretations
 
 Where the wiki is silent: a Moonbeast may lie on any held spellbook of an enemy (neutral ones too), once per book, and cannot be summoned when there is none; "at any time" for the ransom is the victim's own turns and Doom decisions. Wamps are placed one at a time by the chosen enemy. The Hound hops once per Move after another unit has moved; Angles of Time is checked at the end of an action. A Pained Filth retreats like any unit. Filth left on the map after Abhoth's death keeps its old owner. Yig's Snakebite needs Yig on the map; a cult with no Power cannot give for Messenger of Yig and counts as refusing. Discarded Elder Signs go back into the bag. Cthugha's Combat is the best enemy Great Old One in the battle (his owner's choice). Great Cthulhu's Immortal pays an Elder Sign for an Independent too. Independents give no Elder Sign in a Ritual (`gooInPlay` leaves them out; `gooTotal` counts them for Hibernate and Yog-Sothoth). Azathoth himself and the other Independents are not implemented.
+
+## Amendment (2026-12-20): Yog-Sothoth, Snakebite, the Hound and Filth follow the rulebook
+
+The game was checked against its rulebook and the FAQ in it, and the maintainer chose to follow the book where it
+differs from this record. The pages below are the rulebook's. The code is in the private overlay
+([ADR 0127](0127-commercial-games-in-a-private-overlay.md)).
+
+- **Yog-Sothoth** (p. 186) is not a Controlled Gate, so he is not the Gate that awakening an Independent asks for. He
+  may be the Great Old One it asks for, where the Opener controls another Gate in his area. His Combat does not count
+  Independents; Hibernate still does.
+- **Yig's Snakebite** (p. 24, 35): its Kill is assigned with the other Kills, before any Pain. It also works in the
+  battle in which Yig himself is Killed, since a Killed unit keeps its Post-Battle abilities.
+- **The Hound of Tindalos** (card; p. 24, 25): where Pained units have nowhere to retreat, one of them is Eliminated,
+  and that may be the Hound. It is not lost as well as another.
+- **Filth** (p. 186, 194) left on the map by an Abhoth who is gone goes to whoever awakens him next, and until then the
+  Dread Curse cannot strike it. Besides its own Action, Fertility Cult, Death from Below and Desecrate may place a
+  Token.
