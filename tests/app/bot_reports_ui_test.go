@@ -10,6 +10,7 @@ import (
 // coming back, then opened rather than made again by the same button, and out
 // of date once a version has moved.
 func TestWebBotReport_MadeLeftAndRead(t *testing.T) {
+	alone(t) // it fills the CPUs every server of this process shares
 	_, base, ana, dbPath := botReportServer(t)
 	ctx, cancel := newChromedpContext(t, 180*time.Second)
 	defer cancel()

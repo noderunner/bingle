@@ -303,6 +303,7 @@ func TestAccountUI_TheProfileWindowMovesAGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitJS(t, ctx, "the top bar", `document.getElementById("open-profile") !== null`, 10*time.Second)
+	browserGuestKey(t, ctx) // the window offers the key of a guest there is
 	clickSel(t, ctx, "#open-profile")
 	waitJS(t, ctx, "the key to copy, under its heading", `document.getElementById("guest-copy") !== null && document.querySelector("#guest-box h3").textContent === "Move to Another Device"`, 10*time.Second)
 	evalBool(t, ctx, `(document.getElementById("guest-use-key").value = "`+key+`", document.getElementById("guest-use").click(), true)`)

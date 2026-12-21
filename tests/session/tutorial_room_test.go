@@ -2,7 +2,6 @@ package session_test
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"testing/fstest"
 
@@ -10,6 +9,7 @@ import (
 	courtfall "github.com/noderunner/bingle/internal/games/courtfall/v1.0.0"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // A tutorial of a game with chance opens every room from the same seeded
@@ -28,7 +28,7 @@ func TestStartTutorial_SeedsTheStart(t *testing.T) {
 	if err := cat.RegisterModule(mod); err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

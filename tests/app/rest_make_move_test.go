@@ -415,6 +415,8 @@ func TestPostMove_MalformedJSON_NotEmptyBody(t *testing.T) {
 // mirroring that established handler style for consistency across all
 // three POST endpoints in this package.
 func TestPostMove_BlankRequiredFields_Returns400(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name       string
 		playerName string

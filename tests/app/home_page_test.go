@@ -155,9 +155,7 @@ func TestHomePage_ActiveGamesAndProfile(t *testing.T) {
 	if err := runSteps(ctx, stepNavigate(baseURL+"/profile"), stepWaitVisible("#profile-form")); err != nil {
 		t.Fatal(err)
 	}
-	if got := evalString(t, ctx, `[document.getElementById("profile_name").value, document.getElementById("profile_email").value, document.getElementById("profile_notify").checked].join("|")`); got != "Alicia|alicia@example.com|true" {
-		t.Errorf("settings after reload = %q", got)
-	}
+	waitJS(t, ctx, "the settings after a reload", `[document.getElementById("profile_name").value, document.getElementById("profile_email").value, document.getElementById("profile_notify").checked].join("|") === "Alicia|alicia@example.com|true"`, 10*time.Second)
 	// Joining a game asks no name: it uses this one.
 	if err := runSteps(ctx, stepNavigate(baseURL+"/"), stepWaitVisible("#open-join")); err != nil {
 		t.Fatal(err)
@@ -174,6 +172,7 @@ func TestHomePage_ActiveGamesAndProfile(t *testing.T) {
 	if err := runSteps(ctx, stepNavigate(baseURL+"/profile"), stepWaitVisible("#profile-form")); err != nil {
 		t.Fatal(err)
 	}
+	waitJS(t, ctx, "the address kept", `document.getElementById("profile_email").value !== ""`, 10*time.Second)
 	evalString(t, ctx, `document.getElementById("profile_email").value = "not-an-address"; "ok"`)
 	clickSel(t, ctx, "#profile-save")
 	waitJS(t, ctx, "rejected", `document.getElementById("profile-status").textContent.indexOf("email") >= 0`, 5*time.Second)

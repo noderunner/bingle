@@ -452,7 +452,8 @@ func TestBadges_TheProfileHasTabs(t *testing.T) {
 	if err := runSteps(guest, stepNavigate(base+"/profile#badges")); err != nil {
 		t.Fatal(err)
 	}
-	waitJS(t, guest, "the settings", `document.getElementById("panel-settings").hidden === false`, 10*time.Second)
+	// The page's script takes the hash of a tab the guest has not got away, once the tabs work.
+	waitJS(t, guest, "the settings", `document.getElementById("panel-settings").hidden === false && location.hash === ""`, 10*time.Second)
 	if !evalBool(t, guest, `document.getElementById("tab-badges").hidden && document.getElementById("panel-badges").hidden`) {
 		t.Error("a guest has a Badges tab")
 	}

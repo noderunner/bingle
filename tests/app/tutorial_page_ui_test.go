@@ -232,9 +232,7 @@ func TestWebTutorial_PlaysThroughTheBloomsTutorial(t *testing.T) {
 	}
 	next()
 	waitJS(t, ctx, "the end", `!!document.getElementById("tutorial-done")`, 10*time.Second)
-	if !evalBool(t, ctx, `JSON.parse(localStorage.getItem("bingle.tutorials.done") || "[]").includes("blooms/blooms-basics")`) {
-		t.Fatal("the tutorial is not marked finished in the browser")
-	}
+	waitJS(t, ctx, "the tutorial marked finished in the browser", `JSON.parse(localStorage.getItem("bingle.tutorials.done") || "[]").includes("blooms/blooms-basics")`, 10*time.Second)
 	// The card names the tutorial and the lesson, and ends with Keep Playing (the
 	// tutorial offers it) and the way back to the game's tutorials; there is no
 	// Start again, and no next tutorial, as Blooms has one of its own.

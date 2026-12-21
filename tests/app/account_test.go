@@ -87,10 +87,10 @@ func signUp(t *testing.T, e *notifyEnv, b *browser, handle, email string) string
 	if code := b.do("POST", "/auth/signup", map[string]any{"handle": handle, "email": email, "password": pw}, nil); code != http.StatusAccepted {
 		t.Fatalf("signup: %d", code)
 	}
-	mails := e.waitMails(t, before+1)
-	m := accountLinkRe.FindStringSubmatch(mails[len(mails)-1].Data)
-	if m == nil {
-		t.Fatalf("no confirmation link in:\n%s", mails[len(mails)-1].Data)
+	// Mail of something else (an invitation) may be on its way at the same time.
+	var m []string
+	for n := before + 1; m == nil; n++ {
+		m = accountLinkRe.FindStringSubmatch(e.waitMails(t, n)[n-1].Data)
 	}
 	var out map[string]any
 	if code := b.do("POST", "/auth/confirm", map[string]any{"token": m[1]}, &out); code != 200 || out["handle"] != handle {
@@ -378,6 +378,8 @@ func TestAccount_TheSeededPasswordIsRandomOffLoopback(t *testing.T) {
 // The session cookie is Secure on a secure connection and only omits it on
 // loopback HTTP, where a browser would not send it back otherwise.
 func TestAccount_TheCookieIsSecureOffLoopback(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	for _, tc := range []struct {
 		name   string
 		tls    bool

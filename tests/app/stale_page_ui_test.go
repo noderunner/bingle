@@ -24,8 +24,23 @@ func TestWebGame_AStalePageCatchesUp(t *testing.T) {
 		};
 		window.WebSocket.prototype = Real.prototype;
 		Object.assign(window.WebSocket, Real);
-	})()`
-	if err := runSteps(ctx, stepAddScript(deaf)); err != nil {
+	})();`
+	// The page looks after twenty seconds of silence, on a timer as long. The test does not
+	// sit through them: window.wait(ms) moves the page's clock on and runs its long timers.
+	waiting := `(function () {
+		const now = Date.now.bind(Date), every = window.setInterval.bind(window), long = [];
+		let ahead = 0;
+		Date.now = () => now() + ahead;
+		window.setInterval = (fn, ms, ...rest) => {
+			if (ms >= 10000) long.push(fn);
+			return every(fn, ms, ...rest);
+		};
+		window.wait = (ms) => {
+			ahead += ms;
+			for (const fn of long) fn();
+		};
+	})();`
+	if err := runSteps(ctx, stepAddScript(deaf+waiting)); err != nil {
 		t.Fatal(err)
 	}
 	var created struct {
@@ -50,6 +65,13 @@ func TestWebGame_AStalePageCatchesUp(t *testing.T) {
 	if code := moveAs(t, alice, base, room, "Alice", "h8"); code != 200 {
 		t.Fatalf("move: %d", code)
 	}
-	// The event is lost; the check after the silence finds Bob's turn.
-	waitJS(t, ctx, "Bob's turn", `document.querySelector("#impulse-card.acting") !== null`, 50*time.Second)
+	// The event is lost, and a short silence is no reason to look: the page still waits on Alice.
+	evalBool(t, ctx, `(window.wait(5000), true)`)
+	time.Sleep(500 * time.Millisecond)
+	if got := evalString(t, ctx, `document.getElementById("impulse-title").textContent`); got != "Alice" {
+		t.Fatalf("the deaf page is on %q before it has looked, want Alice", got)
+	}
+	// The check after the silence finds Bob's turn.
+	evalBool(t, ctx, `(window.wait(20000), true)`)
+	waitJS(t, ctx, "Bob's turn", `document.querySelector("#impulse-card.acting") !== null`, 20*time.Second)
 }

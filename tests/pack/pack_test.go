@@ -217,6 +217,7 @@ func TestABadPackIsRefused(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if testing.Short() && strings.Contains(tc.name, "for ever") {
 				t.Skip("waits out the deadline of two calls")
 			}

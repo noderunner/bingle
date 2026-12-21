@@ -5,13 +5,13 @@ package session_test
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 const factsFixtureDefJSON = `{
@@ -34,7 +34,7 @@ func TestASelectionsFactsAreStoredWithIt(t *testing.T) {
 	if err := cat.Register("fixture-facts", []byte(factsFixtureDefJSON), nil); err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

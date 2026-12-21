@@ -6,7 +6,6 @@ package session_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -14,11 +13,12 @@ import (
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/tests/testdata/tricks"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 func drawWorld(t *testing.T) (*session.Manager, *store.Store) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "draws.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

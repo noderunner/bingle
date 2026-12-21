@@ -6,7 +6,6 @@ package session_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/noderunner/bingle/internal/games/classics"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // clockLeft is the seconds the snapshot says a seat has left.
@@ -213,7 +213,7 @@ func TestGameClock_BotsAndObservations(t *testing.T) {
 // with them: the stores the seats show after the swap are the ones the two
 // players had before it.
 func TestGameClock_PieRuleSwapMovesTheClocksWithThePlayers(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "pieclock.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func TestGameClock_PieRuleSwapMovesTheClocksWithThePlayers(t *testing.T) {
 // the classics.
 func clockGame(t *testing.T, opts session.CreateOptions) (*session.Manager, *fakeClock, string) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "clock.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func near(t *testing.T, snap session.StateSnapshot, seat int, want float64) {
 // went down does not lose on time because of it, and is charged only from when
 // the server came back.
 func TestGameClock_ARestartCostsNobodyTime(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "restart.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -360,7 +360,7 @@ func TestGameClock_ARestartCostsNobodyTime(t *testing.T) {
 
 // A per-move limit is measured the same way.
 func TestTimeLimit_ARestartCostsNobodyTime(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "restart.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -434,7 +434,7 @@ func TestGameClock_NoIncrementAddsNothing(t *testing.T) {
 
 // An increment needs a clock and a sensible size.
 func TestGameClock_IncrementIsValidated(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "inc.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -461,7 +461,7 @@ func TestGameClock_IncrementIsValidated(t *testing.T) {
 // A turn of several decisions earns the increment once, on the decision that
 // hands the turn on.
 func TestGameClock_ATurnOfSeveralDecisionsEarnsOnce(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "blooms.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

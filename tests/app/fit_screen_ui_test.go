@@ -296,10 +296,15 @@ func TestWebFitScreen_ColumnsStayPutAsTheTableGrows(t *testing.T) {
 	evalBool(t, ctx, tileStepJS+` !== null`)
 	waitJS(t, ctx, "the cell", `document.querySelector("#board .cell.clickable") !== null`, 10*time.Second)
 	evalBool(t, ctx, tileStepJS+` !== null`)
-	for deadline := time.Now().Add(20 * time.Second); cfGet(t, base, created.RoomCode).MoveSeq < 2 && time.Now().Before(deadline); {
-		time.Sleep(200 * time.Millisecond)
+	waitJS(t, ctx, "Submit", `document.getElementById("submit-move") !== null`, 10*time.Second)
+	clickSel(t, ctx, "#submit-move")
+	// Alice's tile and the bot's, and the turn back.
+	for deadline := time.Now().Add(20 * time.Second); cfGet(t, base, created.RoomCode).MoveSeq < 2; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("no tile was laid")
+		}
 	}
-	waitJS(t, ctx, "the turn back", `document.querySelector("#impulse-card.acting") !== null`, 10*time.Second)
+	waitJS(t, ctx, "the turn back", `document.querySelectorAll("#board .piece").length >= 2 && document.querySelector("#impulse-card.acting") !== null`, 10*time.Second)
 	if after := evalInt(t, ctx, left); after != before {
 		t.Errorf("the cards moved from %d to %d", before, after)
 	}

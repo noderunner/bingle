@@ -185,7 +185,7 @@ func TestWebLanguages_TheTopBarIsTranslated(t *testing.T) {
 	base := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 90*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/"), stepWaitReady("#open-profile")); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/"), stepWaitReady("#open-profile")); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, ctx, plainEnglish+`(".topbar-actions")`); got != "" {
@@ -199,7 +199,7 @@ func TestWebLanguages_TheTopBarIsTranslated(t *testing.T) {
 	} {
 		clickSel(t, ctx, w.button)
 		waitJS(t, ctx, w.dialog, `document.querySelector("`+w.dialog+`[open]")`, 10*time.Second)
-		time.Sleep(500 * time.Millisecond) // what the window reads from the server
+		settled(t, ctx)
 		if got := evalString(t, ctx, plainEnglish+`("`+w.dialog+`")`); got != "" {
 			t.Errorf("%s: %s", w.dialog, got)
 		}
@@ -219,7 +219,7 @@ func TestWebLanguages_TheTopBarIsTranslatedForAnAccount(t *testing.T) {
 	ctx, cancel := newChromedpContext(t, 90*time.Second)
 	defer cancel()
 	signInChrome(t, ctx, base, anaB.cookie(auth.SessionCookie))
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
 		t.Fatal(err)
 	}
 	waitJS(t, ctx, "the friends icon", `getComputedStyle(document.getElementById("open-friends")).display !== "none"`, 20*time.Second)
@@ -248,14 +248,14 @@ func TestWebLanguages_TheMainPageIsTranslated(t *testing.T) {
 	base := newRESTTestServer(t)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
 		t.Fatal(err)
 	}
 	waitJS(t, ctx, "the gallery", `document.querySelector(".game-card")`, 20*time.Second)
 	learnContent(t, ctx)
 	check := func(what string) {
 		t.Helper()
-		time.Sleep(400 * time.Millisecond)
+		settled(t, ctx)
 		if got := evalString(t, ctx, plainEnglish+`("main")`); got != "" {
 			t.Errorf("%s: %s", what, got)
 		}
@@ -310,14 +310,14 @@ func TestWebLanguages_TheOtherTabsAreTranslated(t *testing.T) {
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
 	signInChrome(t, ctx, base, org.cookie(auth.SessionCookie))
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
 		t.Fatal(err)
 	}
 	waitScripts(t, ctx)
 	learnContent(t, ctx)
 	check := func(what, sel string) {
 		t.Helper()
-		time.Sleep(600 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}
@@ -351,7 +351,7 @@ func TestWebLanguages_TheWelcomeTourIsTranslated(t *testing.T) {
 	_, base := accountServer(t)
 	ctx, cancel := newChromedpContextWithTour(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`), stepNavigate(base+"/")); err != nil {
 		t.Fatal(err)
 	}
 	waitJS(t, ctx, "the tour", `document.querySelector("#welcome-tour[open]")`, 20*time.Second)
@@ -363,7 +363,7 @@ func TestWebLanguages_TheWelcomeTourIsTranslated(t *testing.T) {
 	for i := 0; i < n; i++ {
 		id := evalString(t, ctx, `document.getElementById("welcome-tour").dataset.slide`)
 		waitJS(t, ctx, "the picture of "+id, `(() => { const st = document.querySelector("#tour-picture .tour-stage"); return st && st.childElementCount > 0; })()`, 15*time.Second)
-		time.Sleep(300 * time.Millisecond)
+		settled(t, ctx)
 		if got := evalString(t, ctx, plainEnglish+`("#welcome-tour")`); got != "" {
 			t.Errorf("slide %s: %s", id, got)
 		}
@@ -383,12 +383,12 @@ func TestWebLanguages_TheLobbyChatAndRulesAreTranslated(t *testing.T) {
 	doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": "tak-5x5", "player_name": "Alice"}, &game)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, sel string) {
 		t.Helper()
-		time.Sleep(500 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}
@@ -433,12 +433,12 @@ func TestWebLanguages_ThePlayAreaIsTranslated(t *testing.T) {
 	doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": "tak-5x5", "player_name": "Alice", "opponent": "random"}, &game)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, sel string) {
 		t.Helper()
-		time.Sleep(500 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}
@@ -468,12 +468,12 @@ func TestWebLanguages_TheMovesOptionsAndTutorialAreTranslated(t *testing.T) {
 	doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": "tak-5x5", "player_name": "Alice", "opponent": "random"}, &game)
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, sel string) {
 		t.Helper()
-		time.Sleep(500 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}
@@ -509,12 +509,12 @@ func TestWebLanguages_TheCardsAreTranslated(t *testing.T) {
 	room := solitaireRoom(t, base, "solitaire", "amphibians")
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1400, 1000), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, sel string) {
 		t.Helper()
-		time.Sleep(500 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}
@@ -541,7 +541,7 @@ func TestWebLanguages_TheAccountPagesAreTranslated(t *testing.T) {
 	ana := member(t, a, base, "ana")
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(base+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, path, ready string) {
@@ -550,7 +550,7 @@ func TestWebLanguages_TheAccountPagesAreTranslated(t *testing.T) {
 			t.Fatal(err)
 		}
 		waitJS(t, ctx, what, ready, 15*time.Second)
-		time.Sleep(300 * time.Millisecond)
+		settled(t, ctx)
 		if got := evalString(t, ctx, plainEnglish+`("main")`); got != "" {
 			t.Errorf("%s: %s", what, got)
 		}
@@ -595,7 +595,7 @@ func TestWebLanguages_TheAdministrationAndBatchesAreTranslated(t *testing.T) {
 	ctx, cancel := newChromedpContext(t, 120*time.Second)
 	defer cancel()
 	signInChrome(t, ctx, srv.URL, b.cookie(auth.SessionCookie))
-	if err := runSteps(ctx, stepViewport(1200, 900), stepNavigate(srv.URL+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
+	if err := runSteps(ctx, stepAddScript(countFetches), stepViewport(1200, 900), stepNavigate(srv.URL+"/healthz"), stepEval(`document.cookie = "bingle_lang=en-XA; path=/"; true`)); err != nil {
 		t.Fatal(err)
 	}
 	check := func(what, path, ready string) {
@@ -606,7 +606,7 @@ func TestWebLanguages_TheAdministrationAndBatchesAreTranslated(t *testing.T) {
 			}
 		}
 		waitJS(t, ctx, what, ready, 20*time.Second)
-		time.Sleep(300 * time.Millisecond)
+		settled(t, ctx)
 		if !evalBool(t, ctx, `!!window.__content`) {
 			learnContent(t, ctx)
 		}

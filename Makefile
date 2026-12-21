@@ -1,5 +1,8 @@
 .PHONY: help build run test test-short test-unit test-browser test-private test-sims smoke lint fmt vet cover clean
 
+# Tests collect garbage at four times the live heap in place of once: more memory for less time.
+test test-short test-unit test-browser test-private test-sims: export GOGC ?= 400
+
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
 
@@ -16,7 +19,7 @@ test: ## the whole suite and the smoke test
 test-short: ## skip the slowest tests
 	go test -short ./...
 
-test-unit: ## everything but the browser suite and the bot simulations (about a minute)
+test-unit: ## everything but the browser suite and the bot simulations (under a minute)
 	go test -timeout 10m $$(go list ./... | grep -vE '/tests/(app|batch)$$')
 
 test-browser: ## the browser suite; SHARD=i/n runs one shard of it, as CI does

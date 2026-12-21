@@ -300,6 +300,8 @@ func TestWSConnect_UnknownRoomCode_FailsHandshake(t *testing.T) {
 // exactly like handleJoinGame's blank-player_name rule — websocket.Dial
 // must return a non-nil error.
 func TestWSConnect_BlankName_FailsHandshake(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name        string
 		includeName bool

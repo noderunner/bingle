@@ -9,14 +9,12 @@ import (
 	"testing"
 )
 
-// shardSpec is the "i/n" in $BINGLE_TEST_SHARD: this process runs the browser
-// tests in bucket i of n and skips the rest. CI uses it to spread the browser
-// suite over several runners at once, which is the only part of the suite long
-// enough to be worth splitting (the rest of the packages together take about a
-// minute).
+// shardSpec is the "i/n" in $BINGLE_TEST_SHARD: this process runs the tests in
+// bucket i of n and skips the rest. CI uses it to spread this package, by far
+// the longest of the suite, over several runners at once.
 //
 // The split is by test name rather than by file or by a list in the workflow,
-// so a new browser test joins a shard by itself and the buckets stay even as
+// so a new test joins a shard by itself and the buckets stay even as
 // the suite grows. The hash is FNV-1a: any stable hash would do, but it must
 // not be Go's map hash, which is seeded per process and would put a test in a
 // different shard on every run.
@@ -53,8 +51,8 @@ func shardOf(name string, n int) int {
 }
 
 // skipOtherShards skips the test unless it belongs to this process's shard. It
-// is called from newChromedpContextWith, so every browser test is covered
-// without each one having to remember.
+// is called where a test gets its server or its browser (newTestConfig,
+// chromedpContext), so nearly every test is covered without having to remember.
 func skipOtherShards(t *testing.T) {
 	t.Helper()
 
@@ -63,7 +61,7 @@ func skipOtherShards(t *testing.T) {
 		return
 	}
 	if mine := shardOf(t.Name(), n); mine != i {
-		t.Skipf("browser test is in shard %d of %d; this run is shard %d", mine, n, i)
+		t.Skipf("this test is in shard %d of %d; this run is shard %d", mine, n, i)
 	}
 }
 
@@ -78,7 +76,7 @@ func TestShardOfIsStableAndBalanced(t *testing.T) {
 	if got := shardOf("TestWebGameShowsTheBoard/sub", 4); got != shardOf("TestWebGameShowsTheBoard", 4) {
 		t.Errorf("a subtest went to shard %d, not its parent's", got)
 	}
-	for _, n := range []int{1, 2, 3, 4, 6} {
+	for _, n := range []int{1, 2, 3, 4, 7} {
 		counts := make([]int, n+1)
 		for _, name := range browserTestNames(t) {
 			s := shardOf(name, n)

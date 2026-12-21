@@ -46,9 +46,8 @@ jobs:
         with:
           version: latest
 
-  # Everything except the browser suite and the bot simulations: the engine, the
-  # games, the session layer, the store, REST, MCP and the WebSocket handlers.
-  # Together about a minute, so this job is never the one holding a PR up.
+  # Everything except tests/app and what the sims job plays: the engine, the
+  # games, the session layer and the store.
   unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -60,7 +59,7 @@ jobs:
       - name: build
         run: go build ./...
       - name: test
-        run: bash scripts/ci-gotest.sh gotest-unit.json -timeout 10m $(go list ./... | grep -vE '/tests/(app|batch)$')
+        run: bash scripts/ci-gotest.sh gotest-unit.json -timeout 10m $(go list ./... | grep -vE '/tests/(app|batch|apiplay|bots|botreport)$')
       # The -json event stream, to rank tests by time (docs/test.md).
       - uses: actions/upload-artifact@v7
         if: always()
@@ -71,21 +70,19 @@ jobs:
       - name: smoke test
         run: ./scripts/smoke-test.sh
 
-  # The browser-driven suite: every test drives its own headless Chrome,
-  # and by far the longest part of the suite. $BINGLE_TEST_SHARD splits it by
-  # test name over four runners (about 2.5 minutes each instead of 8 minutes in
-  # one), and each runner gets a machine to itself, so Chrome is no longer
-  # competing with the bot simulations for two cores — which is what made these
-  # tests flaky.
+  # tests/app: REST, MCP and the WebSocket handlers, and the browser-driven
+  # tests, which share a headless Chrome. By far the longest part of the suite,
+  # so $BINGLE_TEST_SHARD splits it by test name over seven runners, and on each
+  # its tests run side by side (docs/test.md).
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     env:
-      BINGLE_TEST_SHARD: ${{ matrix.shard }}/4
+      BINGLE_TEST_SHARD: ${{ matrix.shard }}/7
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -93,7 +90,7 @@ jobs:
           go-version-file: go.mod
       # The runner image ships Google Chrome, which the browser-driven tests in
       # tests/app use.
-      - name: test (browser shard ${{ matrix.shard }} of 4)
+      - name: test (browser shard ${{ matrix.shard }} of 7)
         run: bash scripts/ci-gotest.sh gotest-browser-${{ matrix.shard }}.json -timeout 15m ./tests/app/
       - uses: actions/upload-artifact@v7
         if: always()
@@ -102,9 +99,10 @@ jobs:
           path: gotest-browser-${{ matrix.shard }}.json
           retention-days: 7
 
-  # The bot simulations in tests/batch: whole games of the fixtures played by
-  # bots, plus a tuner run. Six minutes on a shared runner, and what
-  # they prove is throughput rather than correctness, so a pull request runs the
+  # Whole games: every game played to its end over HTTP, the bots' searches, and
+  # the bot simulations in tests/batch, whole games of the fixtures played by
+  # bots, plus a tuner run. Those take six minutes on a shared runner, and what
+  # they prove is throughput rather than correctness, so a pull request runs their
   # short form (the batch machinery, determinism and metrics, which is the part
   # that can break) and the nightly run and main play them in full.
   sims:
@@ -115,13 +113,17 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: test
+      - name: test (every game, and the bots)
+        run: bash scripts/ci-gotest.sh gotest-games.json -timeout 10m ./tests/apiplay/ ./tests/bots/ ./tests/botreport/
+      - name: test (the simulations)
         run: bash scripts/ci-gotest.sh gotest-sims.json -timeout 20m $([ "$FULL" = true ] || echo -short) ./tests/batch/
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gotest-sims
-          path: gotest-sims.json
+          path: |
+            gotest-games.json
+            gotest-sims.json
           retention-days: 7
 
   container:

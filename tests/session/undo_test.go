@@ -8,7 +8,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
@@ -16,6 +15,7 @@ import (
 	"github.com/noderunner/bingle/internal/games/classics"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 func undoManagerAt(t *testing.T, path string) *session.Manager {
@@ -37,7 +37,7 @@ func undoManagerAt(t *testing.T, path string) *session.Manager {
 
 func undoManager(t *testing.T) *session.Manager {
 	t.Helper()
-	return undoManagerAt(t, filepath.Join(t.TempDir(), "undo.db"))
+	return undoManagerAt(t, testdb.Path(t))
 }
 
 func twoPlayers(t *testing.T, m *session.Manager, opts session.CreateOptions) string {
@@ -137,7 +137,7 @@ func TestUndo_OnlyAGameForOneSeatTakesAMoveBack(t *testing.T) {
 // A database from before plies were counted is numbered on start-up by the
 // same test a move is recorded with, an impulse left open included.
 func TestRegroupMoves_NumbersStoredGames(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "regroup.db")
+	path := testdb.Path(t)
 	m := undoManagerAt(t, path)
 	ctx := context.Background()
 	room := twoPlayers(t, m, session.CreateOptions{GameDefID: "blooms"})

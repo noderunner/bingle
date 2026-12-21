@@ -192,12 +192,15 @@ func TestWebSubmit_ATurnOfSeveralSteps(t *testing.T) {
 		evalString(t, ctx, fmt.Sprintf(`(function () { document.querySelector('#board .cell[data-position=%q]').dispatchEvent(new MouseEvent("click", { bubbles: true })); return "ok"; })()`, pos))
 	}
 
+	// What the page shows, for a failure: its notice (a move refused), the stones on the
+	// board, Back and Submit, and the move it keeps.
+	const pageNow = `JSON.stringify({notice: (document.getElementById("toast") || {}).textContent || "", stones: [...document.querySelectorAll("#board .piece")].map((x) => x.dataset.position), back: !!document.getElementById("back"), submit: !!document.getElementById("submit-move"), kept: Object.keys(localStorage).filter((k) => k.includes("pending")).map((k) => localStorage.getItem(k))})`
 	waitMoves := func(n int, why string) {
 		t.Helper()
 		deadline := time.Now().Add(10 * time.Second)
 		for cfGet(t, baseURL, room).MoveSeq != n {
 			if time.Now().After(deadline) {
-				t.Fatalf("%s: %d moves, want %d", why, cfGet(t, baseURL, room).MoveSeq, n)
+				t.Fatalf("%s: %d moves, want %d; the page: %s", why, cfGet(t, baseURL, room).MoveSeq, n, evalString(t, ctx, pageNow))
 			}
 			time.Sleep(50 * time.Millisecond)
 		}

@@ -6,12 +6,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	mycelium "github.com/noderunner/bingle/internal/games/mycelium/v1.0.0"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 func newPrototypeWorld(t *testing.T) *ratedWorld {
@@ -97,7 +97,7 @@ func TestPrototype_ATournamentIsNotRated(t *testing.T) {
 
 // Ratings earned before a game became a prototype stay stored and are not shown.
 func TestPrototype_OldRatingsAreKeptAndNotShown(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "rated.db")
+	path := testdb.Path(t)
 	st, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
