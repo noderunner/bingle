@@ -484,17 +484,23 @@ func (h *handlers) handleImportGame(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// botMatchRequest is POST /bot-matches' body: two built-in bots to play
-// each other in a two-player game.
+// botMatchRequest is POST /bot-matches' body: built-in bots to play each
+// other, one in every seat.
 type botMatchRequest struct {
 	// GameDefID is the game to play, from GET /game-defs; it must have two
-	// seats.
+	// seats or more.
 	GameDefID string `json:"game_def_id"`
-	// BotA is the bot that plays seat 1: a bot's id from GET /bots.
-	BotA string `json:"bot_a"`
+	// BotA is the bot that plays seat 1 of a game of two seats, when bots is
+	// left out: a bot's id from GET /bots.
+	BotA string `json:"bot_a,omitempty"`
 	// BotB is the bot that plays seat 2, also from GET /bots; it may be the
 	// same bot as BotA.
-	BotB string `json:"bot_b"`
+	BotB string `json:"bot_b,omitempty"`
+	// Bots names the bot of every seat, in seat order, for a game of any
+	// number of seats; it takes the place of bot_a and bot_b.
+	Bots []string `json:"bots,omitempty"`
+	// Options are the game's setup choices, as in POST /games.
+	Options map[string]any `json:"options,omitempty"`
 	// DelayMS is the pause between moves in milliseconds: 0 or omitted
 	// means 700, and a value outside 150..10000 is brought to the nearer end.
 	DelayMS int `json:"delay_ms,omitempty"`
@@ -517,6 +523,7 @@ func (h *handlers) handleBotMatch(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.mgr.StartBotMatch(r.Context(), session.BotMatchOptions{
 		GameDefID: strings.TrimSpace(req.GameDefID), BotA: req.BotA, BotB: req.BotB,
+		Bots: req.Bots, Options: req.Options,
 		Delay: time.Duration(req.DelayMS) * time.Millisecond,
 	})
 	if err != nil {

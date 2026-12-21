@@ -228,6 +228,75 @@ func TestBotMatchPlaysItselfOutForSpectators(t *testing.T) {
 	}
 }
 
+// A bot in every seat of a game of more than two, with the game's own setup options: nobody
+// is seated, and the bots play.
+func TestBotMatchSeatsABotInEverySeat(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	var res struct {
+		RoomCode string `json:"room_code"`
+		Status   string `json:"status"`
+	}
+	bots := []string{"random", "tactical", "random", "tactical"}
+	if code := doJSON(t, "POST", baseURL+"/api/bot-matches", map[string]any{
+		"game_def_id": "test-council", "bots": bots, "delay_ms": 150,
+	}, &res); code != 200 || res.Status != "active" {
+		t.Fatalf("start: %d %+v", code, res)
+	}
+	var game struct {
+		GameDefID string `json:"game_def_id"`
+		Seats     []struct {
+			Name string `json:"name"`
+			Bot  string `json:"bot"`
+		} `json:"seats"`
+		MoveSeq int `json:"move_seq"`
+	}
+	names := map[string]bool{}
+	doJSON(t, "GET", baseURL+"/api/games/"+res.RoomCode, nil, &game)
+	if len(game.Seats) != len(bots) {
+		t.Fatalf("seats = %+v", game.Seats)
+	}
+	for i, s := range game.Seats {
+		names[s.Name] = true
+		if s.Bot != bots[i] {
+			t.Errorf("seat %d is played by %q, want %q", i+1, s.Bot, bots[i])
+		}
+	}
+	if len(names) != len(bots) {
+		t.Errorf("the bots share a name: %+v", game.Seats)
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for game.MoveSeq < len(bots) && time.Now().Before(deadline) {
+		time.Sleep(100 * time.Millisecond)
+		doJSON(t, "GET", baseURL+"/api/games/"+res.RoomCode, nil, &game)
+	}
+	if game.MoveSeq < len(bots) {
+		t.Errorf("the bots played %d moves", game.MoveSeq)
+	}
+
+	if code := doJSON(t, "POST", baseURL+"/api/bot-matches", map[string]any{
+		"game_def_id": "courtfall", "bots": []string{"random", "random"}, "options": map[string]any{"standard-arena": true},
+	}, &res); code != 200 {
+		t.Fatalf("with options: %d", code)
+	}
+	doJSON(t, "GET", baseURL+"/api/games/"+res.RoomCode, nil, &game)
+	if !strings.Contains(game.GameDefID, "~") {
+		t.Errorf("the options made no table of their own: %q", game.GameDefID)
+	}
+
+	var out map[string]any
+	for _, body := range []map[string]any{
+		{"game_def_id": "test-council", "bots": []string{"random", "random"}},
+		{"game_def_id": "test-council", "bot_a": "random", "bot_b": "random"},
+		{"game_def_id": "test-council", "bots": []string{"random", "random", "random", "ghost"}},
+		{"game_def_id": "courtfall", "bots": []string{"random", "random"}, "options": map[string]any{"nope": true}},
+		{"game_def_id": "solitaire", "bots": []string{"random"}},
+	} {
+		if code := doJSON(t, "POST", baseURL+"/api/bot-matches", body, &out); code != 400 && code != 404 {
+			t.Errorf("%v answered %d", body, code)
+		}
+	}
+}
+
 // Two bots can be set up as the opponents of a game, and then play it out
 // while the creator watches.
 func TestWebLobby_SetupCanStartTwoBotsToWatch(t *testing.T) {

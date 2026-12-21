@@ -75,7 +75,7 @@ var indexEndpoints = []indexEndpoint{
 	{"POST", "/api/games/{code}/seat", "move to an open seat before the game starts: {player_name, seat}"},
 	{"POST", "/api/games/{code}/leave", "give up your seat before the game starts: {player_name}"},
 	{"POST", "/api/games/{code}/remove", "the host clears another seat before the game starts: {player_name, seat}"},
-	{"POST", "/api/bot-matches", "two built-in bots play each other, to watch: {game_def_id, bot_a, bot_b, delay_ms?}"},
+	{"POST", "/api/bot-matches", "built-in bots play each other, one in every seat, to watch: {game_def_id, bots, options?, delay_ms?}"},
 }
 
 func (h *handlers) handleIndex(w http.ResponseWriter, r *http.Request) {

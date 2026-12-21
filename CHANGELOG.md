@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.193.0 - 2026-12-21
+
+### Bingle Core 0.193.0
+- The API can start a game with a bot in every seat, whatever the number of players, for the 3D client to watch
+
 ## 0.192.2 - 2026-12-20
 
 ### Bingle Core 0.192.2

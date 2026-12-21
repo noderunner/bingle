@@ -1023,23 +1023,35 @@
       "type": "object"
     },
     "BotMatchRequest": {
-      "description": "botMatchRequest is POST /bot-matches' body: two built-in bots to play each other in a two-player game.",
+      "description": "botMatchRequest is POST /bot-matches' body: built-in bots to play each other, one in every seat.",
       "properties": {
         "bot_a": {
-          "description": "BotA is the bot that plays seat 1: a bot's id from GET /bots.",
+          "description": "BotA is the bot that plays seat 1 of a game of two seats, when bots is left out: a bot's id from GET /bots.",
           "type": "string"
         },
         "bot_b": {
           "description": "BotB is the bot that plays seat 2, also from GET /bots; it may be the same bot as BotA.",
           "type": "string"
         },
+        "bots": {
+          "description": "Bots names the bot of every seat, in seat order, for a game of any number of seats; it takes the place of bot_a and bot_b.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "delay_ms": {
           "description": "DelayMS is the pause between moves in milliseconds: 0 or omitted means 700, and a value outside 150..10000 is brought to the nearer end.",
           "type": "integer"
         },
         "game_def_id": {
-          "description": "GameDefID is the game to play, from GET /game-defs; it must have two seats.",
+          "description": "GameDefID is the game to play, from GET /game-defs; it must have two seats or more.",
           "type": "string"
+        },
+        "options": {
+          "additionalProperties": {},
+          "description": "Options are the game's setup choices, as in POST /games.",
+          "type": "object"
         }
       },
       "required": [
@@ -6927,9 +6939,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.49.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.50.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.49.0",
+  "x-api-version": "1.50.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
