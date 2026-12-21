@@ -215,6 +215,26 @@ func TestGuest_AnUnknownKey(t *testing.T) {
 	}
 }
 
+// A read never touches the browser's cookie, though the key in it works no more: it may
+// have been sent just before the browser was given another key, and its answer would then
+// clear that one.
+func TestGuest_AReadLeavesTheCookieAlone(t *testing.T) {
+	base := newRESTTestServer(t)
+	for _, path := range []string{"/", "/auth/me", "/api/me/games"} {
+		req, _ := http.NewRequest("GET", base+path, nil)
+		req.Header.Set("X-Bingle-Session", "1")
+		req.AddCookie(&http.Cookie{Name: "bingle_guest", Value: "bgg_replaced-a-moment-ago"})
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != 200 || len(resp.Cookies()) > 0 {
+			t.Errorf("%s: %d, and sets %v", path, resp.StatusCode, resp.Cookies())
+		}
+	}
+}
+
 // A guest key is a credential: it is in no log line, whatever the request.
 func TestGuest_AKeyIsNeverLogged(t *testing.T) {
 	var logs bytes.Buffer

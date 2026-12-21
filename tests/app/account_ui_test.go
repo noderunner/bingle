@@ -251,6 +251,41 @@ func TestAccountUI_AGuestKeyLinkResumesTheGames(t *testing.T) {
 	waitJS(t, phone, "the seat, as the phone's own", `document.querySelector("#seat-1 .badge") && [...document.querySelectorAll("#seat-1 .badge")].some(b => b.textContent === "you") && [...document.querySelectorAll("#seat-1 .badge")].some(b => b.textContent === "guest")`, 15*time.Second)
 }
 
+// The link works in a browser that has been a guest already: it is the link's guest from
+// then on, and has the games of both.
+func TestAccountUI_AGuestKeyLinkInABrowserWithAGuest(t *testing.T) {
+	base := newRESTTestServer(t)
+	laptop := newGuestKey(t, base)
+	var theirs struct {
+		RoomCode string `json:"room_code"`
+	}
+	if code := doJSONAs(t, laptop, "POST", base+"/api/games", map[string]any{"game_def_id": "tic-tac-toe", "player_name": "Lia"}, &theirs); code != 200 {
+		t.Fatalf("create: %d", code)
+	}
+	phone, cancel := newChromedpContext(t, 60*time.Second)
+	defer cancel()
+	if err := runSteps(phone, stepNavigate(base+"/")); err != nil {
+		t.Fatal(err)
+	}
+	var own string
+	if err := runSteps(phone, stepEvalTo(`import("/static/js/api.js").then(m => m.api.createGame({game_def_id: "gomoku", player_name: "Lia"})).then(j => j.room_code)`, &own, awaitPromise)); err != nil {
+		t.Fatal(err)
+	}
+	if err := runSteps(phone, stepNavigate("about:blank"), stepNavigate(base+"/#guest="+laptop)); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, phone, "the reload", `location.hash === "" && performance.getEntriesByType("navigation")[0].type === "reload" && document.readyState === "complete"`, 10*time.Second)
+	if browserGuestKey(t, phone) != laptop {
+		t.Error("the browser is not the link's guest")
+	}
+	for _, room := range []string{theirs.RoomCode, own} {
+		if err := runSteps(phone, stepNavigate(base+"/game/"+room)); err != nil {
+			t.Fatal(err)
+		}
+		waitJS(t, phone, "the seat in "+room+", as the phone's own", `[...document.querySelectorAll("#seat-1 .badge")].some(b => b.textContent === "you")`, 10*time.Second)
+	}
+}
+
 // The profile window moves a guest: a key pasted there brings its seats, and a browser
 // that starts over is told when it gets a key again. A signed-in account has no key to move.
 func TestAccountUI_TheProfileWindowMovesAGuest(t *testing.T) {

@@ -2,6 +2,12 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.192.2 - 2026-12-20
+
+### Bingle Core 0.192.2
+- Le passage d'un invité à un autre appareil fonctionne maintenant dans un navigateur où l'on a déjà joué
+- Un coup joué juste après le vôtre ne disparaît plus du plateau pendant un moment
+
 ## 0.192.1 - 2026-12-06
 
 ### Bingle Core 0.192.1

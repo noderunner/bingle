@@ -141,6 +141,22 @@ const countFetches = `
 	const plainFetch = window.fetch;
 	window.fetch = (...args) => { window.fetching++; return plainFetch(...args).finally(() => window.fetching--); };`
 
+// settled waits until the page has drawn what it has to: nothing it asked the server for is
+// under way (the page must have countFetches), and its document has stood still for a moment.
+// A page that never stands still is looked at after five seconds all the same.
+func settled(t *testing.T, ctx context.Context) {
+	t.Helper()
+	evalStringAwait(t, ctx, `(async () => {
+		const began = performance.now();
+		let changed = began;
+		const watch = new MutationObserver(() => (changed = performance.now()));
+		watch.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+		while (performance.now() - began < 5000 && (window.fetching || performance.now() - changed < 80)) await new Promise((ok) => setTimeout(ok, 10));
+		watch.disconnect();
+		return "ok";
+	})()`)
+}
+
 // waitLive waits until the page's socket has said who is connected, and for the load that
 // may follow it, which would hold nothing.
 func waitLive(t *testing.T, ctx context.Context) {

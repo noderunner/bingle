@@ -35,8 +35,10 @@ later, with one ID either way, so a guest who signs up keeps everything without 
   first request alone and holds the rest until it is answered, or two of them would make two
   guests and the second cookie would orphan a seat bound by the first.
 - **A script** gets a key from `POST /api/guest` and sends it as `Authorization: Bearer`. A bearer
-  key that does not work is `401`; a cookie that does not work is cleared and the browser starts
-  over as a newcomer.
+  key that does not work is `401`; a cookie that does not work counts for nothing and the browser
+  starts over as a newcomer. (Amended 2026-12-20: only a state-changing request clears it. A read
+  did too, and one sent just before the browser took another key, as a link with a guest key makes
+  it do, cleared the new key's cookie.)
 - **Cross-site requests.** A state-changing request proved by the cookie must carry
   `X-Bingle-Session`, which a cross-site form cannot send; `SameSite=Lax` already keeps the cookie
   off a cross-site POST, and the header holds even where it would not. WebSocket upgrades keep the
