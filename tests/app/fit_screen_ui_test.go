@@ -592,13 +592,12 @@ func TestWebFitScreen_TheHistoryShowsTheMoves(t *testing.T) {
 }
 
 // playedAgainstABot creates a game of def for Alice against a random bot and plays the
-// first selection on offer until Alice and the bot have each played an impulse. It gives
-// the room.
+// first selection on offer until Alice and the bot have each played an impulse and pieces of
+// two colors are on the board. It gives the room.
 func playedAgainstABot(t *testing.T, base, def string) string {
 	t.Helper()
 	var created struct {
 		RoomCode string `json:"room_code"`
-		Seat     int    `json:"seat"`
 	}
 	if code := doJSON(t, "POST", base+"/api/games", map[string]any{"game_def_id": def, "player_name": "Alice", "opponent": "random"}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
@@ -606,15 +605,37 @@ func playedAgainstABot(t *testing.T, base, def string) string {
 	room := created.RoomCode
 	for i := 0; i < 50; i++ {
 		var st struct {
-			ImpulseSeat int    `json:"impulse_seat"`
-			Status      string `json:"status"`
-			Ply         int    `json:"ply"`
+			Status string
+			Ply    int
+			State  struct {
+				Cells map[string][]struct{ Color string }
+			}
 		}
 		doJSON(t, "GET", base+"/api/games/"+room+"/state", nil, &st)
-		if st.Status != "active" || st.Ply >= 2 {
+		colors := map[string]bool{}
+		for _, stack := range st.State.Cells {
+			for _, piece := range stack {
+				colors[piece.Color] = true
+			}
+		}
+		if st.Status != "active" || st.Ply >= 2 && len(colors) >= 2 {
 			return room
 		}
-		if st.ImpulseSeat != created.Seat {
+		// The bot may answer the first stone by swapping sides. The board then has one color
+		// until Alice, in the other seat now, has played again.
+		var now struct {
+			ImpulseSeat int `json:"impulse_seat"`
+			Seats       []struct {
+				Seat int
+				Name string
+			}
+		}
+		doJSON(t, "GET", base+"/api/games/"+room, nil, &now)
+		alices := false
+		for _, s := range now.Seats {
+			alices = alices || s.Name == "Alice" && s.Seat == now.ImpulseSeat
+		}
+		if !alices {
 			time.Sleep(100 * time.Millisecond) // the bot's turn
 			continue
 		}
