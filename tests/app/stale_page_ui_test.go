@@ -40,7 +40,7 @@ func TestWebGame_AStalePageCatchesUp(t *testing.T) {
 			for (const fn of long) fn();
 		};
 	})();`
-	if err := runSteps(ctx, stepAddScript(deaf+waiting)); err != nil {
+	if err := runSteps(ctx, stepAddScript(deaf+waiting+countFetches)); err != nil {
 		t.Fatal(err)
 	}
 	var created struct {
@@ -61,6 +61,9 @@ func TestWebGame_AStalePageCatchesUp(t *testing.T) {
 	}
 	openGameAs(t, ctx, base, room, "gomoku", "Bob")
 	waitJS(t, ctx, "Alice's turn", `document.getElementById("impulse-title") && document.getElementById("impulse-title").textContent === "Alice"`, 15*time.Second)
+	// Nothing the page asked for while it opened may still be on its way: an answer that left
+	// the server after Alice's move would tell the page of it, deaf or not.
+	settled(t, ctx)
 	evalBool(t, ctx, `(window.deaf = true, true)`)
 	if code := moveAs(t, alice, base, room, "Alice", "h8"); code != 200 {
 		t.Fatalf("move: %d", code)

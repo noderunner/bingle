@@ -81,20 +81,25 @@ func TestWebCourtfall_PlayThroughSetupIntoTheGame(t *testing.T) {
 // returns the last steps it took.
 func cfPlayByUI(t *testing.T, ctx context.Context, baseURL, room string, done func(cfState) bool) []string {
 	t.Helper()
-	stuck := 0
+	// Patience is by the clock, not by tries: beside other tests, a reply can keep the page
+	// with nothing to click for a few seconds.
+	var stuckSince time.Time
 	var log []string
-	for i := 0; i < 260 && stuck < 40; i++ {
+	for acted := 0; acted < 260 && (stuckSince.IsZero() || time.Since(stuckSince) < 20*time.Second); {
 		var what string
 		if err := runSteps(ctx, stepEvalTo(autoStepJS, &what)); err != nil {
-			t.Fatalf("step %d: %v", i, err)
+			t.Fatalf("after %d steps: %v", acted, err)
 		}
 		log = append(log, what)
 		switch what {
 		case "wait", "stuck":
-			stuck++
+			if stuckSince.IsZero() {
+				stuckSince = time.Now()
+			}
 			time.Sleep(80 * time.Millisecond)
 		default:
-			stuck = 0
+			stuckSince = time.Time{}
+			acted++
 			time.Sleep(60 * time.Millisecond)
 		}
 		st := cfGet(t, baseURL, room)
