@@ -494,6 +494,9 @@ func TestWebGame_TakPlacementAndStackMoveByClicking(t *testing.T) {
 		t.Fatalf("Bob d4: %d %v", code, out)
 	}
 	waitJS(t, ctx, "my turn again", `document.getElementById("status-message").textContent.indexOf("Your turn") === 0`, 10*time.Second)
+	// The status can say so before the board is drawn again: a click on the board about to be
+	// replaced is lost. Bob's stone on d4 means the new one is there.
+	waitJS(t, ctx, "Bob's stone on d4", `document.querySelector('#board .piece[data-position="d4"]') !== null`, 10*time.Second)
 	clickCell(t, ctx, "a1")
 	waitJS(t, ctx, "count picker", `document.querySelectorAll('#count-picker button').length === 2`, 5*time.Second)
 	clickSel(t, ctx, `#count-picker button[data-count="2"]`)

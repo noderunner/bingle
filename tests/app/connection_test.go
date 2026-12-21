@@ -263,6 +263,9 @@ func TestConnection_FollowsThePlayerAroundTheLobby(t *testing.T) {
 
 	joinRoom(t, base, room, "Bob")
 	dialPlaying(t, base, room, "Bob", "player")
+	// The server takes a socket to its seat a moment after the handshake: Bob leaves once his is
+	// there, as the test means him to, and not before it is.
+	waitConnected(t, base, room, 1, 3)
 	if code := doJSON(t, "POST", base+"/api/games/"+room+"/leave", map[string]any{"player_name": "Bob"}, nil); code != 200 {
 		t.Fatalf("leave: %d", code)
 	}
