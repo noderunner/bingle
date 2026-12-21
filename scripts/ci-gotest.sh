@@ -8,7 +8,11 @@
 set -o pipefail
 file=$1
 shift
-go test -json "$@" | tee "$file" | jq --unbuffered -j -R '
+# The garbage collector runs at four times the live heap in place of once, which takes a fifth
+# off the processor's time and stays far within a runner's memory. The lint job runs go vet,
+# over every package and in full, so it is not run again here.
+export GOGC=${GOGC:-400}
+go test -vet=off -json "$@" | tee "$file" | jq --unbuffered -j -R '
   (try fromjson catch null) as $e
   | if $e == null then . + "\n"
     elif ($e.Action == "output" and $e.Test == null) or $e.Action == "build-output" then $e.Output

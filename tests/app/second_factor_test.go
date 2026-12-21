@@ -234,6 +234,8 @@ func (p *proxied) do(method, path string, body any) int {
 // An administrator off this machine must set up a second factor before
 // anything else — and behind a trusted proxy nothing is "this machine".
 func TestSecondFactor_AnAdministratorNeedsOneOffLoopback(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	for _, tc := range []struct {
 		name    string
 		proxy   bool

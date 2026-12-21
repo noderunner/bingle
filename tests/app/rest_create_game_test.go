@@ -230,6 +230,8 @@ func TestPostGames_UnknownGameDefID_Returns404(t *testing.T) {
 // calling Manager" rule, for both a totally empty name and a
 // whitespace-only one.
 func TestPostGames_BlankPlayerName_Returns400(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name       string
 		playerName string

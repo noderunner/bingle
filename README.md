@@ -164,7 +164,7 @@ added).
 
 ```sh
 make build     # bin/bingle
-make test      # go test ./...  (about 6 minutes: it includes browser-driven UI tests)
+make test      # go test ./...  (about two minutes: it includes browser-driven UI tests)
 make test-short  # under a minute: skips the browser tests and the slowest simulations
 make lint      # gofmt + golangci-lint
 make cover     # a coverage report

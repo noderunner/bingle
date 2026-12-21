@@ -222,15 +222,15 @@ func TestSnapshot_IsCachedBetweenScrapes(t *testing.T) {
 // Statements that fail because the database is locked are told apart from
 // statements that fail, and counted on their own. This is the first thing to
 // look at when writes start failing under load.
-//
-// It takes the ten seconds of the DSN's busy_timeout to provoke, so -short
-// skips it.
 func TestStatements_ABusyDatabaseIsCountedOnItsOwn(t *testing.T) {
-	if testing.Short() {
-		t.Skip("provoking SQLITE_BUSY means waiting out the ten-second busy timeout")
-	}
 	st, scrape := newMeasuredStore(t)
 	path := dbPathOf(t, st)
+	// The store waits ten seconds for a lock (its DSN's busy_timeout). Here its one
+	// connection waits a fifth of one, which is as busy and sooner over.
+	st.DB().SetMaxOpenConns(1)
+	if _, err := st.DB().Exec(`PRAGMA busy_timeout = 200`); err != nil {
+		t.Fatal(err)
+	}
 
 	// A second connection that will not wait, holding the write lock.
 	blocker, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(0)&_txlock=immediate")

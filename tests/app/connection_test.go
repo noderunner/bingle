@@ -230,7 +230,7 @@ func TestConnection_JoinedSaysWhoIsConnected(t *testing.T) {
 // A connection that dies silently is found by the ping: nothing closes this
 // socket, it only stops answering, because a client answers pings while reading.
 func TestConnection_ASocketThatStopsAnsweringIsClosed(t *testing.T) {
-	times := config.Connection{PingEvery: 30 * time.Millisecond, PingTimeout: 30 * time.Millisecond, Grace: 20 * time.Millisecond}
+	times := config.Connection{PingEvery: 30 * time.Millisecond, PingTimeout: time.Second, Grace: 20 * time.Millisecond}
 	base := newConnectionServer(t, times)
 	room := newTakRoom(t, base, "gomoku", "Alice")
 	joinRoom(t, base, room, "Bob")

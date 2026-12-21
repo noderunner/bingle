@@ -202,6 +202,13 @@ func withBots(t *testing.T, ctx context.Context, baseURL, def, pace string, extr
 	}
 	openGameAs(t, ctx, baseURL, created.RoomCode, def, "Alice")
 	waitJS(t, ctx, "Alice's impulse", `document.querySelector("#impulse-card.acting") !== null`, 15*time.Second)
+	// A bot whose turn ends where Alice stands would have her asked about it, and the impulse
+	// would be hers again before the other bots had played.
+	evalStringAwait(t, ctx, `(async () => {
+		const { api } = await import("/static/js/api.js");
+		await api.setReactions(document.body.dataset.roomCode, "Alice", { targeted: false, ask_all: false, ask_seats: [] });
+		return "ok";
+	})()`)
 	evalStringAwait(t, ctx, playFirstOption)
 	// The bots answer inside the move's request: their events are all sent once Alice's turn
 	// comes back to her.

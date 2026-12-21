@@ -20,6 +20,7 @@ func TestEveryHeuristicStaysWithinOne(t *testing.T) {
 			continue
 		}
 		t.Run(g.Definition.ID, func(t *testing.T) {
+			t.Parallel()
 			for game := range games {
 				rng := rand.New(rand.NewSource(int64(game) + 1))
 				st, seat := state.InitialState(g), state.FirstSeat(g)

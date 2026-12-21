@@ -21,6 +21,7 @@ import (
 	"github.com/noderunner/bingle/internal/app"
 	"github.com/noderunner/bingle/internal/config"
 	"github.com/noderunner/bingle/tests/testdata"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // patience names the games random play is not expected to win, since it shuffles cards back and
@@ -118,7 +119,7 @@ func newServer(t *testing.T) string {
 	// The fixture install pack is loaded as a server loads one (ADR 0147), so
 	// its games are among those listed and played like any other.
 	packs, _ := testdata.DraughtsPack(t)
-	a, err := app.New(config.Config{DBPath: filepath.Join(t.TempDir(), "apiplay.db"), CapsFile: caps, Packs: packs})
+	a, err := app.New(config.Config{DBPath: testdb.Path(t), CapsFile: caps, Packs: packs})
 	if err != nil {
 		t.Fatalf("app.New: %v", err)
 	}
@@ -267,7 +268,10 @@ func TestEveryGamePlaysToAFinishThroughTheAPI(t *testing.T) {
 		if largeBoards[def.ID] {
 			continue
 		}
-		t.Run(def.ID, func(t *testing.T) { finish(t, base, key, def, nil, def.ID) })
+		t.Run(def.ID, func(t *testing.T) {
+			t.Parallel()
+			finish(t, base, key, def, nil, def.ID)
+		})
 	}
 }
 
@@ -354,7 +358,10 @@ func TestEverySetupPresetPlaysToAFinishThroughTheAPI(t *testing.T) {
 				t.Errorf("preset %s names a game GET /game-defs does not list", name)
 				continue
 			}
-			t.Run(name, func(t *testing.T) { finish(t, base, key, game, preset.Options, name) })
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				finish(t, base, key, game, preset.Options, name)
+			})
 		}
 	}
 	// Setup presets are a private game's (Cthulhu Wars', ADR 0127): a build

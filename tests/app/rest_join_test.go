@@ -319,6 +319,8 @@ func TestPostJoin_UnknownRoomCode_Returns404(t *testing.T) {
 // create in rest_create_game_test.go), for both a totally empty name and a
 // whitespace-only one, and for both role values.
 func TestPostJoin_BlankPlayerName_Returns400(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name       string
 		playerName string

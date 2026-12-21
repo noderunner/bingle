@@ -3,7 +3,6 @@ package session_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"github.com/noderunner/bingle/internal/games/tak"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // fakeClock is a manually advanced time source.
@@ -42,7 +42,7 @@ func (c *fakeClock) Advance(d time.Duration) {
 // at the real current time (the database stamps rows with the real clock).
 func newTimedManager(t *testing.T) (*session.Manager, *fakeClock) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "timed.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -87,7 +87,7 @@ secrecy and the undo guard are in `tests/app/courtfall_rest_test.go`.
 
 ## CI's test timings
 
-Each `go test` of CI's unit, browser and sims jobs writes its `-json` event stream to a file, and the run keeps it for seven days as an artifact (`gotest-unit`, `gotest-browser-1` to `-4`, `gotest-sims`, each a few megabytes) on the run's page, even when the job fails. The job's log still shows what a plain `go test` prints: the package lines and the output of each failed test (`scripts/ci-gotest.sh`). To rank tests by elapsed time from a downloaded file:
+Each `go test` of CI's unit, browser and sims jobs writes its `-json` event stream to a file, and the run keeps it for seven days as an artifact (`gotest-unit`, `gotest-browser-1` to `-7`, `gotest-sims`, each a few megabytes) on the run's page, even when the job fails. The job's log still shows what a plain `go test` prints: the package lines and the output of each failed test (`scripts/ci-gotest.sh`). To rank tests by elapsed time from a downloaded file:
 
 ```sh
 jq -r 'select(.Action=="pass" and .Test) | "\(.Elapsed) \(.Package) \(.Test)"' gotest-unit.json | sort -rn | head -20
@@ -107,6 +107,30 @@ go test ./tests/session/... -race -v      # race detector + verbose output
 
 The concurrency-sensitive tests (`tests/session/make_move_concurrency_test.go`, `tests/app/ws_disconnect_test.go`) are worth running with `-race` after touching `internal/session/manager.go` or `internal/session/hub.go`.
 
+## Tests run side by side
+
+The tests of `tests/app` run at the same time, as many as `go test -parallel` allows (one for each
+CPU). Each has a server and a database of its own, and a browser context of its own: cookies, storage
+and cache that no other test sees, in the one Chrome they share. A test joins in by itself:
+`newTestConfig` and `newChromedpContext`, which give it its server and its page, call `sideBySide`.
+What that asks of a test:
+
+- **Change nothing the process shares**: the environment, a package's variable, the CPUs all bots
+  share. A test that has to calls `alone(t)` first, and nothing runs while it does.
+- **Never sleep and then look, and never look once for what comes a moment later.** With others
+  beside it a page may need longer, and by itself it needs less. Wait for what should be there
+  (`waitJS`), or for the page to have drawn all it has to (`settled`, in a page given `countFetches`).
+- **Leave a limit room.** A clock that a test runs down starts once the page is open, and a limit that
+  something must keep within is a second, not thirty milliseconds.
+- A test that makes its servers only in subtests calls `skipOtherShards(t)` and `sideBySide(t)` itself.
+
+In the other packages the long tests that play every game do the same with `t.Parallel()` in their
+subtests.
+
+**A new database is a copy.** `testdb.Path(t)` (`tests/testdb`) is the file of a new, empty one, copied
+from a schema the process makes once. Making it anew with `store.Open` takes about 50 ms, and hundreds
+of tests start with one. Only a test of the schema itself opens an empty file.
+
 ## Browser tests
 
 The browser-driven tests need a real Chrome/Chromium binary. `chromedp`'s default allocator looks for common names (`chromium`, `google-chrome`, etc.) on `$PATH`.
@@ -124,7 +148,7 @@ chmod +x ~/.local/bin/chromium
 
 Make sure `~/.local/bin` is on your `$PATH`. This is local machine setup only — it's not part of the repo, and CI runners have a real Chrome/Chromium on `PATH` already with no wrapper needed.
 
-The shared helper `newChromedpContext` (`tests/app/browser_test.go`) gives every browser its own uniquely named profile directory and, when a test ends, kills any leftover process holding it and deletes the directory — so the quirk below no longer accumulates across runs on its own.
+The shared helper `newChromedpContext` (`tests/app/browser_test.go`) opens a page in a browser context of its own, in the one browser the tests share: starting a browser for each cost more than most of the tests do. The first test that wants it starts it, and the last one done with it stops it, kills any leftover process holding its profile directory and deletes the directory — so the quirk below no longer accumulates across runs on its own. A test that needs the browser started in a way of its own (`newChromedpContextWith` with flags: the voice tests' made-up microphone) gets one of its own.
 
 ### Writing a browser test
 
@@ -183,9 +207,7 @@ This is purely a local-dev-machine concern with this specific Flatpak setup — 
 for the database directly instead of going through the wrapper in `measure.go` — so every
 statement stays named and counted. If it fails on code you have just written, the fix is to call
 `s.exec` / `s.query` / `s.queryRow` / `s.begin` (or `tx.exec` / `tx.queryRow`) with a statement
-name; [observability.md](observability.md) says how names are chosen. Provoking `SQLITE_BUSY`
-means waiting out the ten-second busy timeout, so that one test is skipped by `-short` and runs in
-`make test` and on CI.
+name; [observability.md](observability.md) says how names are chosen.
 
 ### Known quirk: the ports `tests/httpserve` binds
 
@@ -215,21 +237,21 @@ warm-up handshakes against the TLS port, and the refusal test's dials. `shutdown
 
 `.github/workflows/ci.yml` runs on every push and pull request, and nightly at 06:17 UTC. The
 commands are the same ones described above; they are split across jobs that run at the same time,
-because the runners have two cores and the suite is dominated by two packages:
+because a runner has few cores and the suite is dominated by two packages:
 
 | Job | What it runs | About |
 |---|---|---|
 | `lint` | `gofmt -l`, `go vet ./...`, `golangci-lint run` | |
-| `unit` | `go build ./...`, every package except `tests/app` and `tests/batch`, then the smoke test | ~1 minute of tests |
-| `browser` | `tests/app`, split four ways by `$BINGLE_TEST_SHARD` | ~2 minutes per shard |
-| `sims` | `tests/batch` — short on a pull request, in full on main and nightly | 1 or 6 minutes |
+| `unit` | `go build ./...`, every package the next two jobs leave, then the smoke test | 2 min |
+| `browser` | `tests/app`, split seven ways by `$BINGLE_TEST_SHARD` | 1½ min a shard |
+| `sims` | whole games: `tests/apiplay`, `tests/bots`, `tests/botreport`, and `tests/batch`, short on a pull request, in full on main and nightly | 1 min on a pull request |
 | `container` | the container image and `/healthz` against it | |
 | `ci` | nothing: it is green only when all of the above are | |
 
-Measured on two pinned cores, which is what a free runner gives: `tests/app` takes **494 s**,
-`tests/batch` **367 s**, and all 23 other packages about **50 s together**. So the browser suite is
-split over four runners, the simulations get a runner of their own, and everything else shares one.
-A pull request finishes in the time of its slowest job rather than the sum of all of them.
+A pull request finishes in the time of its slowest job rather than the sum of all of them. The browser
+suite is by far the longest, and its tests fill a runner's processors however many run at once, so it is
+split over seven. More than that would gain little: a runner needs half a minute before its first test,
+and GitHub runs twenty jobs of an account at once.
 
 Two things follow from this that are worth knowing:
 
@@ -238,9 +260,8 @@ Two things follow from this that are worth knowing:
   fixture (`TestATuningSearchOnAStudy`). They measure throughput rather than
   correctness, and they run in full on every push to main and every night. Run them yourself with
   `make test-sims` when touching the bots, the batch runner or the tuner.
-- **Chrome is no longer competing with the bot simulations.** In one job the browser tests and the
-  simulations ran side by side on two cores, which is the condition that made the browser tests
-  flaky; each browser shard now has a runner to itself.
+- **Chrome does not compete with the bot simulations.** Each browser shard has a runner to itself,
+  and the simulations one of their own.
 
 Pushing again to a pull request cancels the run in progress.
 
@@ -258,12 +279,12 @@ Its browser tests share the public helpers of `tests/app`, so `make test-private
 `private_*_test.go` (which git ignores) while it runs. Its own CI does the same against this
 repository.
 
-### Sharding the browser suite
+### Sharding tests/app
 
-`$BINGLE_TEST_SHARD` is `i/n`: the run keeps the browser tests whose name hashes into bucket `i` of
-`n` and skips the others. The check lives in `newChromedpContextWith`, which every browser test
-calls, so a new test joins a shard on its own and the buckets stay even — `tests/app/shard_test.go`
-asserts that they do, and prints the distribution:
+`$BINGLE_TEST_SHARD` is `i/n`: the run keeps the tests whose name hashes into bucket `i` of `n` and
+skips the others. The check lives where a test gets its server or its page (`newTestConfig`,
+`newChromedpContext`), so a new test joins a shard on its own and the buckets stay even —
+`tests/app/shard_test.go` asserts that they do, and prints the distribution:
 
 ```sh
 make test-browser SHARD=2/4            # one shard, as CI runs it
@@ -272,5 +293,5 @@ go test ./tests/app -run TestShardOfIsStableAndBalanced -v
 ```
 
 A test's subtests travel with it, and a malformed spec fails the tests rather than quietly running
-everything. Only the browser tests are sharded; the other tests in `tests/app` are quick and every
-shard runs them.
+everything. A test of `tests/app` with neither a server nor a browser is not sharded: those are quick,
+and every shard runs them.

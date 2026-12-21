@@ -181,7 +181,8 @@ func TestWebGameClock_SetupAndTheSeatStrips(t *testing.T) {
 	evalString(t, ctx, `document.getElementById("clock-handicap").click(); "ok"`)
 	waitJS(t, ctx, "the handicap times", `document.getElementById("clock-handicap-row").hidden === false`, 5*time.Second)
 	evalString(t, ctx, `(function () {
-		var set = function (id, v) { var s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); };
+		// As typing does: "input" marks a box as the player's, so a later redraw of the setup keeps it.
+		var set = function (id, v) { var s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); };
 		set("clock_minutes_1", "3");
 		set("clock_minutes_2", "10");
 		set("clock_increment", "5");

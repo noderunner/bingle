@@ -798,11 +798,11 @@ func TestWebGame_TimedGameShowsCountdownAndEndsOnTime(t *testing.T) {
 		map[string]any{"game_def_id": "tak-3x3", "player_name": "Alice", "move_time_seconds": 4}, &created); code != 200 {
 		t.Fatalf("create: %d", code)
 	}
-	joinRoom(t, baseURL, created.RoomCode, "Bob")
-
 	ctx, cancel := newChromedpContext(t, 40*time.Second)
 	defer cancel()
 	openGameAs(t, ctx, baseURL, created.RoomCode, "tak-3x3", "Alice")
+	// Her time runs from here, with the page open however long that took.
+	joinRoom(t, baseURL, created.RoomCode, "Bob")
 
 	// A countdown appears on the strip of the player to move (Alice).
 	waitJS(t, ctx, "clock on the seat to move", `document.querySelector('#seat-1 [data-clock]') && /^⏱ 0:0[1-4]$/.test(document.querySelector('#seat-1 [data-clock]').textContent)`, 8*time.Second)

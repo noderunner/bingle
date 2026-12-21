@@ -5,7 +5,6 @@ package session_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,12 +15,13 @@ import (
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/tests/testdata/tricks"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // bigTableManager has the Tricks fixture, whose tables seat three to five, and Tak for two seats.
 func bigTableManager(t *testing.T) (*session.Manager, *fakeClock) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "takeover.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

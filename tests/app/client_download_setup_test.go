@@ -79,6 +79,7 @@ func realBuildsDir(t *testing.T) string {
 // in as ana.
 func realClientServer(t *testing.T) (*app.App, string, *browser) {
 	t.Helper()
+	alone(t) // it names its own cache in the environment
 	cfg := newTestConfig(t)
 	cfg.ClientBuilds = realBuildsDir(t)
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())

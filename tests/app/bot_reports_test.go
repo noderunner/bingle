@@ -76,6 +76,7 @@ func waitBotReport(t *testing.T, base, game string) {
 }
 
 func TestBotReports_REST(t *testing.T) {
+	alone(t) // it fills the CPUs every server of this process shares
 	a, base, ana, _ := botReportServer(t)
 	path := base + "/api/bot-reports/tic-tac-toe"
 

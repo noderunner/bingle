@@ -37,7 +37,7 @@ func TestWebGame_TheAutoPlayTimeoutIsSetInTheOptionsWindow(t *testing.T) {
 	var jsErrors []string
 	collectJSErrors(ctx, &mu, &jsErrors)
 	rememberGames(t, ctx, baseURL, "Alice", map[string]string{room: "tic-tac-toe"})
-	if err := runSteps(ctx, stepNavigate(baseURL+"/game/"+room), stepWaitReady("#board-svg")); err != nil {
+	if err := runSteps(ctx, stepNavigate(baseURL+"/game/"+room), stepWaitReady("#board-svg"), stepEval(countAutoPlaySaves)); err != nil {
 		t.Fatal(err)
 	}
 	clickWhenReady(t, ctx, "#open-options")
@@ -81,7 +81,9 @@ func TestWebGame_TheAutoPlayTimeoutIsSetInTheOptionsWindow(t *testing.T) {
 		t.Error("a refused value should leave Set enabled")
 	}
 
-	// What was saved is what a fresh page shows.
+	// What was saved is what a fresh page shows. The page shows a choice before the server has it,
+	// and its first save is what makes this browser the seat's guest: it is let finish.
+	waitJS(t, ctx, "the saves answered", `window.__autoplaySaves === 0`, 15*time.Second)
 	if err := runSteps(ctx, stepNavigate(baseURL+"/game/"+room), stepWaitReady("#board-svg")); err != nil {
 		t.Fatal(err)
 	}

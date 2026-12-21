@@ -41,8 +41,8 @@ func TestEveryGameStaysConsistentInRandomPlay(t *testing.T) {
 		plies = 30
 	}
 	for _, g := range allGames(t) {
-		g := g
 		t.Run(g.Definition.ID, func(t *testing.T) {
+			t.Parallel()
 			// Big boards make every ply expensive; trim their budget.
 			budget := plies
 			if g.Board.Len() > 150 {

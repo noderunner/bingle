@@ -7,7 +7,6 @@ package session_test
 import (
 	"context"
 	"log/slog"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // shutdownLog keeps what the manager logs, and says when Close begins to wait
@@ -103,7 +103,7 @@ func TestShutdown_TheStoreClosesAfterTheCountOfAGameEnding(t *testing.T) {
 	if err := cat.Register(fixtureGameDefID, []byte(fixtureDefJSON), nil); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "shutdown.db")
+	path := testdb.Path(t)
 	st, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)

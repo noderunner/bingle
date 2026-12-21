@@ -213,6 +213,7 @@ func TestABadClientFolderRefusesThePack(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if testing.Short() && (strings.HasPrefix(tc.name, "too many files") || strings.Contains(tc.name, "limit of a folder")) {
 				t.Skip("writes or hashes a lot")
 			}

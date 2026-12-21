@@ -58,7 +58,7 @@ func TestRulesAgreeNativelyAndThroughWasm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = rt.Close(ctx) }()
+	t.Cleanup(func() { _ = rt.Close(ctx) }) // after the games, which outlast this function
 	mod, err := rt.Load(ctx, "draughts", testdata.BuildWasm(t, testdata.DraughtsWasm))
 	if err != nil {
 		t.Fatal(err)
@@ -89,6 +89,7 @@ func TestRulesAgreeNativelyAndThroughWasm(t *testing.T) {
 		}
 		for id, ref := range native {
 			t.Run(name+"/"+id, func(t *testing.T) {
+				t.Parallel()
 				err := difftest.Compare(
 					difftest.Side{Game: ref, Extra: draughtsData},
 					difftest.Side{Game: games[id], Extra: draughtsData}, opt)

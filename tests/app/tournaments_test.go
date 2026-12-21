@@ -303,6 +303,15 @@ func TestTournaments_UI(t *testing.T) {
 	if code := bea.do("POST", "/api/games/"+room+"/resign", map[string]any{"player_name": "bea"}, nil); code != 200 {
 		t.Fatalf("Bea resigns: %d", code)
 	}
+	// The tournament ends a moment after its last game, and its page reads it again only
+	// every half minute: the page is opened once it has ended.
+	var cup struct{ Status string }
+	for deadline := time.Now().Add(15 * time.Second); cup.Status != "finished"; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the tournament is %q after its last game", cup.Status)
+		}
+		ana.do("GET", path, nil, &cup)
+	}
 	clickSel(t, ctx, "#tournament-badge")
 	pollLocation(t, ctx, regexp.MustCompile(`/tournament/[0-9]+$`))
 	waitJS(t, ctx, "the final standings", `document.getElementById("tournament-status") && document.getElementById("tournament-status").textContent === "Finished" && document.querySelector('#tournament-standings tbody tr').dataset.handle === "org"`, 15*time.Second)
@@ -437,6 +446,8 @@ func TestTournaments_TurnMailCanBeTurnedOffInTheGame(t *testing.T) {
 // The games that had no Submit and no test of playing with it: a whole run of turns
 // through the page, pressing Submit whenever it is asked for.
 func TestWebSubmit_TheOtherGamesPlayWithIt(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	for game, step := range map[string]string{"fist": autoStepJS, "fendo": fendoStepJS, "test-tricks": tricksStepJS, "mycelium": autoStepJS} {
 		t.Run(game, func(t *testing.T) {
 			baseURL := newRESTTestServer(t)

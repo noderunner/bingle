@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -306,7 +307,7 @@ func mustListen(ctx context.Context, fn func(ev any)) {
 	}
 }
 
-// closeBrowser closes the browser behind ctx, as a person closing the window would.
+// closeBrowser closes the page behind ctx, as a person closing its window would.
 func closeBrowser(ctx context.Context) error {
 	return chromedp.Cancel(ctx)
 }
@@ -333,16 +334,98 @@ func chromedpContext(t *testing.T, timeout time.Duration, extra ...browserOption
 		t.Skip("browser tests are skipped with -short")
 	}
 	skipOtherShards(t)
-	browser := findBrowser()
-	if browser == "" {
+	sideBySide(t)
+	path := findBrowser()
+	if path == "" {
 		t.Skip("no Chrome or Chromium found on $PATH (set BINGLE_BROWSER to its path): skipping the browser tests")
 	}
+	b, err := useBrowser(path, extra)
+	if err != nil {
+		t.Fatalf("starting the browser: %v", err)
+	}
+	ctx, cancelPage := chromedp.NewContext(b.ctx, chromedp.WithNewBrowserContext())
+	stop := func() {
+		cancelPage()
+		b.leave()
+	}
+	// The page is opened here, before the test's timeout begins: a slow start on a
+	// busy runner then costs the test none of its budget.
+	if err := startBrowser(ctx, cancelPage); err != nil {
+		stop()
+		t.Fatalf("starting the browser: %v", err)
+	}
+	if err := runSteps(ctx, stepAddScript(paceOffScript)); err != nil {
+		stop()
+		t.Fatalf("starting the browser: %v", err)
+	}
+	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
+	return ctx, func() {
+		cancelTimeout()
+		stop()
+	}
+}
+
+// runningBrowser is a browser the tests' pages are in, and how many tests use it.
+type runningBrowser struct {
+	ctx   context.Context
+	stop  func()
+	users int
+}
+
+// browsers holds the one browser that the tests share. Starting a browser costs more
+// than most of them do, and there are hundreds, so each has a context in that one: its own
+// cookies, storage and cache, as a new profile has (WithNewBrowserContext).
+var browsers struct {
+	sync.Mutex
+	shared *runningBrowser
+}
+
+// useBrowser is the browser a test's page goes in: the shared one, which starts with the
+// first test that wants it and ends with the last, or one of the test's own when it needs
+// options (extra). The test leaves it when it is done.
+func useBrowser(path string, extra []browserOption) (*runningBrowser, error) {
+	if len(extra) > 0 {
+		b, err := launchBrowser(path, extra...)
+		if err != nil {
+			return nil, err
+		}
+		b.users = 1
+		return b, nil
+	}
+	browsers.Lock()
+	defer browsers.Unlock()
+	if browsers.shared == nil || browsers.shared.ctx.Err() != nil {
+		b, err := launchBrowser(path)
+		if err != nil {
+			return nil, err
+		}
+		browsers.shared = b
+	}
+	browsers.shared.users++
+	return browsers.shared, nil
+}
+
+// leave says a test is done with the browser, which stops when no other uses it.
+func (b *runningBrowser) leave() {
+	browsers.Lock()
+	defer browsers.Unlock()
+	if b.users--; b.users > 0 {
+		return
+	}
+	b.stop()
+	if browsers.shared == b {
+		browsers.shared = nil
+	}
+}
+
+// launchBrowser starts a browser with a profile of its own and waits until it is up.
+func launchBrowser(path string, extra ...browserOption) (*runningBrowser, error) {
 	dir, err := os.MkdirTemp("", "chromedp-runner-")
 	if err != nil {
-		t.Fatalf("creating browser profile dir: %v", err)
+		return nil, fmt.Errorf("creating the browser's profile folder: %w", err)
 	}
 	opts := append([]chromedp.ExecAllocatorOption{}, chromedp.DefaultExecAllocatorOptions[:]...)
-	opts = append(opts, chromedp.UserDataDir(dir), chromedp.ExecPath(browser))
+	opts = append(opts, chromedp.UserDataDir(dir), chromedp.ExecPath(path))
 	// chromedp talks to the browser through a pipe it hands to the process as
 	// file descriptors 3 and 4, and no longer through a debugging port. A wrapper
 	// script around a Flatpak Chromium (docs/test.md) does not pass them on, so
@@ -354,32 +437,19 @@ func chromedpContext(t *testing.T, timeout time.Duration, extra ...browserOption
 	opts = append(opts, extra...)
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(), opts...)
-	ctx, cancelChrome := chromedp.NewContext(allocCtx)
-
 	// chromedp starts the browser on the first run of ctx, and ties the process to
-	// that context. So the browser starts here, on ctx itself and under a deadline of
-	// its own, before the test's timeout begins: a slow start on a busy runner then
-	// costs the test none of its budget.
-	stopBrowser := func() {
+	// that context.
+	ctx, cancelChrome := chromedp.NewContext(allocCtx)
+	stop := func() {
 		cancelChrome()
 		cancelAlloc()
 		killLeftoverBrowser(dir)
 	}
 	if err := startBrowser(ctx, cancelChrome); err != nil {
-		stopBrowser()
-		t.Fatalf("starting the browser: %v", err)
+		stop()
+		return nil, err
 	}
-	if err := runSteps(ctx, stepAddScript(paceOffScript)); err != nil {
-		stopBrowser()
-		t.Fatalf("starting the browser: %v", err)
-	}
-	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
-
-	cancel := func() {
-		cancelTimeout()
-		stopBrowser()
-	}
-	return ctx, cancel
+	return &runningBrowser{ctx: ctx, stop: stop}, nil
 }
 
 // paceOffScript has a test browser show every move as it comes (the Move Pace

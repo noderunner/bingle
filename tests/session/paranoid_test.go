@@ -10,7 +10,6 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -21,6 +20,7 @@ import (
 	"github.com/noderunner/bingle/internal/logging"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // lyingRuleset is a real ruleset with one thing wrong with it: its Legal
@@ -80,7 +80,7 @@ func (b *logBuf) String() string {
 // made to lie, with paranoid mode on and the log captured.
 func newParanoidManager(t *testing.T, lying bool) (*session.Manager, *logBuf, string, *lyingRuleset) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "paranoid.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

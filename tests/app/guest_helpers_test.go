@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/noderunner/bingle/internal/auth"
 )
@@ -25,18 +26,23 @@ func newGuestKey(t *testing.T, baseURL string) string {
 
 // browserGuestKey is the guest key of the browser behind ctx: the HttpOnly
 // cookie a page cannot read, but the DevTools protocol can. A test that acts
-// over the API for a seat the browser took acts as that browser's guest.
+// over the API for a seat the browser took acts as that browser's guest. The
+// server makes the guest as the page first writes something, and a page may say
+// whose turn it is before that answer is back, so this waits for it.
 func browserGuestKey(t *testing.T, ctx context.Context) string {
 	t.Helper()
 	var key string
-	err := runSteps(ctx, stepCookie("bingle_guest", &key))
-	if err != nil {
-		t.Fatal(err)
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if err := runSteps(ctx, stepCookie("bingle_guest", &key)); err != nil {
+			t.Fatal(err)
+		}
+		if key != "" {
+			return key
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the browser has no guest")
+		}
 	}
-	if key == "" {
-		t.Fatal("the browser has no guest yet")
-	}
-	return key
 }
 
 // setBrowserGuest makes the browser behind ctx the guest whose key is key,

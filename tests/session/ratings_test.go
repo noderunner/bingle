@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/noderunner/bingle/internal/rating"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // ratedWorld is a server's worth of rated play over the classics.
@@ -32,7 +32,7 @@ type ratedWorld struct {
 
 func newRatedWorld(t *testing.T) *ratedWorld {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "rated.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

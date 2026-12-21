@@ -4,13 +4,13 @@ package session_test
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/board"
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // --- fixture game definition -------------------------------------------------
@@ -131,7 +131,7 @@ func createActivateAndMove(t *testing.T, mgr *session.Manager, ctx context.Conte
 
 func TestManagerRehydration_GetState_MatchesPreRestartState(t *testing.T) {
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "test.db")
+	dbPath := testdb.Path(t)
 
 	mgr1, st1 := newRehydrationManagerAt(t, dbPath)
 	roomCode := createActivateAndMove(t, mgr1, ctx)
@@ -200,7 +200,7 @@ func TestManagerRehydration_GetState_MatchesPreRestartState(t *testing.T) {
 
 func TestManagerRehydration_SecondManagerCanMakeNextMove(t *testing.T) {
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "test.db")
+	dbPath := testdb.Path(t)
 
 	mgr1, st1 := newRehydrationManagerAt(t, dbPath)
 	roomCode := createActivateAndMove(t, mgr1, ctx)
@@ -258,7 +258,7 @@ func TestManagerRehydration_SecondManagerCanMakeNextMove(t *testing.T) {
 
 func TestManagerRehydration_MultipleRoomsSurviveIndependently(t *testing.T) {
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "test.db")
+	dbPath := testdb.Path(t)
 
 	mgr1, st1 := newRehydrationManagerAt(t, dbPath)
 

@@ -19,18 +19,22 @@ import (
 	"github.com/noderunner/bingle/internal/store"
 )
 
-// weak keeps a test's bots quick: the ladder itself plays them at the
-// strength players meet.
-var weak = bots.Config{MCTSIterations: 20, MinimaxNodes: 300}
+// weak and short keep a test's games quick: bots that hardly look ahead, and a
+// game still going after so many plies drawn. The ladder itself plays them at
+// the strength players meet, and much longer.
+var weak = bots.Config{MCTSIterations: 10, MCTSPlayoutPlies: 20, MinimaxNodes: 100}
 
-// newLadderWorld is a rated world of three small games, so that a run with
-// weak bots takes a moment.
+const short = 24
+
+// newLadderWorld is a rated world of the three games weak bots get through
+// soonest, so that a run takes a moment (one with Hex in it takes ten times as
+// long: the bots look at every path across the board).
 func newLadderWorld(t *testing.T) *ratedWorld {
 	t.Helper()
 	w := newRatedWorld(t)
 	w.cat = catalog.NewCatalog()
 	for _, mod := range classics.Modules() {
-		if mod.ID == "yavalath" || mod.ID == "hex-11" || mod.ID == "breakthrough" {
+		if mod.ID == "yavalath" || mod.ID == "othello" || mod.ID == "breakthrough" {
 			if err := w.cat.RegisterModule(mod); err != nil {
 				t.Fatal(err)
 			}
@@ -42,7 +46,7 @@ func newLadderWorld(t *testing.T) *ratedWorld {
 }
 
 func newLadder(w *ratedWorld, hold func(context.Context) (func(), error), limit time.Duration) *botladder.Ladder {
-	return botladder.New(w.st, w.cat, hold, botladder.Options{Games: 2, Limit: limit, Strength: weak}, nil)
+	return botladder.New(w.st, w.cat, hold, botladder.Options{Games: 2, Limit: limit, Strength: weak, MaxPlies: short}, nil)
 }
 
 // peoplesRatings is everything about people's ratings a reader can see.
@@ -243,17 +247,17 @@ func TestBotLadderOldestFirst(t *testing.T) {
 	for _, bot := range botladder.Bots {
 		rows = append(rows,
 			store.BotRating{Bot: bot, Family: "breakthrough", FamilyName: "Breakthrough", Rating: 1500, Deviation: 300, Volatility: 0.06, UpdatedAt: now},
-			store.BotRating{Bot: bot, Family: "hex-11", FamilyName: "Hex", Rating: 1500, Deviation: 300, Volatility: 0.06, UpdatedAt: now.Add(-24 * time.Hour)})
+			store.BotRating{Bot: bot, Family: "othello", FamilyName: "Othello", Rating: 1500, Deviation: 300, Volatility: 0.06, UpdatedAt: now.Add(-24 * time.Hour)})
 	}
 	if err := w.st.SetBotRatings(context.Background(), rows); err != nil {
 		t.Fatal(err)
 	}
-	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 1, Limit: 15 * time.Minute, Strength: weak}, nil)
+	l := botladder.New(w.st, w.cat, nil, botladder.Options{Games: 1, Limit: 15 * time.Minute, Strength: weak, MaxPlies: short}, nil)
 	sum, err := l.RunOnce(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := fmt.Sprint(sum.Order); got != "[yavalath hex-11 breakthrough]" {
+	if got := fmt.Sprint(sum.Order); got != "[yavalath othello breakthrough]" {
 		t.Errorf("played in the order %s", got)
 	}
 }

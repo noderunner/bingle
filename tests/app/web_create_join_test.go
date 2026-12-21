@@ -30,17 +30,16 @@ import (
 // room code drawn from roomcode.Alphabet.
 var gamePageURLPattern = regexp.MustCompile(`/game/([` + regexp.QuoteMeta(roomcode.Alphabet) + `]{6})$`)
 
-// newChromedpContext returns a chromedp context using the default
-// ExecAllocator (auto-detecting a "chromium"/"google-chrome" binary on
-// $PATH, per docs/history/plan.md section 6.11) bounded by an overall timeout, plus
-// the cancel function the caller must defer to clean up the browser, the
-// allocator and the timeout.
+// newChromedpContext returns the context of a page, in a browser context of its
+// own (cookies, storage and cache no other test sees) of the one Chrome or
+// Chromium the tests share, bounded by an overall timeout, plus the cancel
+// function the caller must defer to close the page and end the timeout.
 //
-// Each browser gets its own uniquely named user-data directory so that, on
-// setups where cancelling the context does not terminate the real Chrome
-// process tree (the Flatpak-wrapper quirk described in docs/test.md),
-// cancel can still find and kill exactly this test's leftovers and delete
-// its profile directory, instead of leaking a browser per test.
+// The browser is found on $PATH (findBrowser) and has a uniquely named user-data
+// directory, so that, on setups where closing it does not terminate the real
+// Chrome process tree (the Flatpak-wrapper quirk described in docs/test.md), the
+// last test done with it still finds and kills exactly its leftovers and deletes
+// the directory, instead of leaking a browser (closeBrowser).
 func newChromedpContext(t *testing.T, timeout time.Duration) (context.Context, context.CancelFunc) {
 	t.Helper()
 	return newChromedpContextWith(t, timeout)

@@ -212,6 +212,8 @@ func TestMCPJoinGame_SeatsFull_IsToolLevelError(t *testing.T) {
 // "blank/whitespace required string args get the same pre-call 400-
 // equivalent rejection REST uses."
 func TestMCPJoinGame_BlankPlayerName_IsToolLevelError(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name       string
 		playerName string

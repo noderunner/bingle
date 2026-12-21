@@ -31,6 +31,7 @@ func TestEveryGameAgreesWithItself(t *testing.T) {
 	for _, g := range one.List() {
 		id := g.Definition.ID
 		t.Run(id, func(t *testing.T) {
+			t.Parallel()
 			other, ok := two.Get(id)
 			if !ok {
 				t.Fatalf("%s is in one catalog only", id)

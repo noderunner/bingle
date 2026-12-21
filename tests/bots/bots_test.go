@@ -71,6 +71,7 @@ func TestTacticalAndMCTSTakeAnImmediateWin(t *testing.T) {
 }
 
 func TestTacticalAndMCTSBlockAnImmediateLoss(t *testing.T) {
+	t.Parallel()
 	g := tak5(t)
 	st, seat := position(t, g, mustBlock)
 	for _, b := range []bots.Bot{bots.NewTactical(2), bots.NewMinimax(bots.MinimaxOptions{Seed: 2}), bots.NewMCTS(bots.MCTSOptions{Seed: 2, Budget: 300 * time.Millisecond})} {
@@ -188,6 +189,7 @@ func TestMinimaxIsDeterministicForASeed(t *testing.T) {
 }
 
 func TestMinimaxBeatsRandomAndTacticalOnSmallTak(t *testing.T) {
+	t.Parallel()
 	cat := catalog.NewCatalog()
 	if err := cat.RegisterModule(tak.Module()); err != nil {
 		t.Fatal(err)
@@ -240,6 +242,7 @@ func TestMinimaxBeatsRandomAndTacticalOnSmallTak(t *testing.T) {
 // The connection term of the heuristic is what lets minimax build roads: with
 // it, the bot clearly beats the material-only variant on small Tak.
 func TestMinimaxConnectivityTermHelpsOnTak(t *testing.T) {
+	t.Parallel()
 	cat := catalog.NewCatalog()
 	if err := cat.RegisterModule(tak.Module()); err != nil {
 		t.Fatal(err)

@@ -182,6 +182,12 @@ func TestAPlayersAllowances(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The runner takes the first up and waits with it: the queue below is counted without it.
+	for deadline := time.Now().Add(20 * time.Second); m.Waiting() > 0; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the runner has not taken the first batch up")
+		}
+	}
 	a2, err := m.Start(ann, "", hex9(2))
 	if err != nil {
 		t.Fatal(err)

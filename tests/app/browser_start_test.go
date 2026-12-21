@@ -22,6 +22,8 @@ func TestBrowserStart_ASlowStartSpendsNoneOfTheTestsTimeout(t *testing.T) {
 		t.Skip("no Chrome or Chromium found on $PATH (set BINGLE_BROWSER to its path): skipping the browser tests")
 	}
 	const delay, timeout = 3 * time.Second, 2 * time.Second
+	skipOtherShards(t)
+	alone(t) // it names its own browser in the environment
 
 	wrapper := filepath.Join(t.TempDir(), "slow-browser")
 	script := fmt.Sprintf("#!/bin/sh\nsleep %d\nexec %q \"$@\"\n", int(delay/time.Second), real)

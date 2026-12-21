@@ -5,7 +5,6 @@ package session_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/board"
@@ -13,6 +12,7 @@ import (
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // --- fixture: general rejection-path game (win_condition: none) -------------
@@ -133,7 +133,7 @@ func newRejectionTestManager(t *testing.T, gameDefID, defJSON string, cb callbac
 		t.Fatalf("fixture setup: catalog.Register(%q) error = %v, want nil", gameDefID, err)
 	}
 
-	dbPath := filepath.Join(t.TempDir(), "test.db")
+	dbPath := testdb.Path(t)
 	st, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatalf("fixture setup: store.Open(%q) error = %v, want nil", dbPath, err)

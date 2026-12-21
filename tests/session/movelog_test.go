@@ -7,7 +7,6 @@ package session_test
 import (
 	"context"
 	"log/slog"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,13 +16,14 @@ import (
 	"github.com/noderunner/bingle/internal/logging"
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // newLoggedManager returns a manager over Tak and Courtfall with its log
 // captured at the given level.
 func newLoggedManager(t *testing.T, level slog.Level, debug session.DebugOptions) (*session.Manager, *logBuf) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "movelog.db"))
+	st, err := store.Open(testdb.Path(t))
 	if err != nil {
 		t.Fatal(err)
 	}

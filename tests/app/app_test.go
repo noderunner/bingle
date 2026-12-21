@@ -11,6 +11,7 @@ import (
 	"github.com/noderunner/bingle/internal/config"
 	"github.com/noderunner/bingle/internal/store"
 	"github.com/noderunner/bingle/tests/testdata"
+	"github.com/noderunner/bingle/tests/testdb"
 )
 
 // registerFixtures adds the games only the tests use (see tests/testdata) to
@@ -24,17 +25,22 @@ func registerFixtures(t testing.TB, a *app.App) {
 	}
 }
 
-// newTestConfig returns a config.Config pointing at a fresh, unique SQLite
-// file under a per-call temp directory, so each call to app.New in these
-// tests gets its own isolated store.
 // testCapsFile is the tests' capabilities: the defaults, with limits no test
 // reaches (every test client shares one address).
 var testCapsFile, _ = filepath.Abs("testdata/capabilities.yaml")
 
+// newTestConfig returns a config.Config pointing at a fresh, unique SQLite
+// file under a per-call temp directory, so each call to app.New in these
+// tests gets its own isolated store.
+//
+// Nearly every test of the package starts here, so this is also where a test is
+// skipped when it belongs to another shard, and lets the others run beside it.
 func newTestConfig(t *testing.T) config.Config {
 	t.Helper()
+	skipOtherShards(t)
+	sideBySide(t)
 	return config.Config{
-		DBPath:   filepath.Join(t.TempDir(), "test.db"),
+		DBPath:   testdb.Path(t),
 		CapsFile: testCapsFile,
 	}
 }

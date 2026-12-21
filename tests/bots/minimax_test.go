@@ -67,6 +67,7 @@ func (p minimaxPosition) evaluate(t *testing.T, opts bots.MinimaxOptions) bots.E
 // The same seed and budget give the same move, scores, positions and depth,
 // in each game (#478).
 func TestMinimaxGivesTheSameMoveForTheSameSeedAndBudget(t *testing.T) {
+	t.Parallel()
 	for id, list := range minimaxPositions(t) {
 		for i, p := range list {
 			opts := bots.MinimaxOptions{Seed: int64(i + 3), NodeBudget: 3000}
@@ -83,6 +84,7 @@ func TestMinimaxGivesTheSameMoveForTheSameSeedAndBudget(t *testing.T) {
 // replaced, and a search deep enough to finish both ways finds the same best
 // score with its alternatives best first (#478).
 func TestMinimaxReachesDeeperOnTheSameBudget(t *testing.T) {
+	t.Parallel()
 	var deeper, shallower int
 	for id, list := range minimaxPositions(t) {
 		for i, p := range list {

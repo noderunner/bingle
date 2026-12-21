@@ -344,6 +344,8 @@ func TestMCPCreateGame_UnknownGameDefID_IsToolLevelError(t *testing.T) {
 // args get the same pre-call 400-equivalent rejection REST uses"), not a
 // transport error and not a successful call.
 func TestMCPCreateGame_BlankPlayerName_IsToolLevelError(t *testing.T) {
+	skipOtherShards(t)
+	sideBySide(t)
 	cases := []struct {
 		name       string
 		playerName string
