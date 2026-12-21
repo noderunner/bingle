@@ -508,17 +508,21 @@ func TestWebDirectCall_LeavesTheGamesVoiceChat(t *testing.T) {
 	// The game's call has let her go, and the page says why.
 	clickSel(t, ctx, "#friends-dialog .dialog-close")
 	waitJS(t, ctx, "out of the game's call", `document.getElementById("voice-join") !== null && document.getElementById("voice-join").getAttribute("aria-pressed") !== "true"`, 20*time.Second)
-	var call struct {
-		Peers []struct {
-			Name string `json:"name"`
-		} `json:"peers"`
-	}
-	doJSON(t, "GET", baseURL+"/api/games/"+room+"/voice", nil, &call)
-	for _, p := range call.Peers {
-		if p.Name == "Ana" {
-			t.Errorf("Ana is still in the game's call: %+v", call.Peers)
+	// The page may say so before the server has her leave: ask it until it agrees.
+	waitFor(t, "Ana out of the game's call on the server", func() bool {
+		var call struct {
+			Peers []struct {
+				Name string `json:"name"`
+			} `json:"peers"`
 		}
-	}
+		doJSON(t, "GET", baseURL+"/api/games/"+room+"/voice", nil, &call)
+		for _, p := range call.Peers {
+			if p.Name == "Ana" {
+				return false
+			}
+		}
+		return true
+	})
 }
 
 // A ring made while the one rung has no socket open still reaches them: it

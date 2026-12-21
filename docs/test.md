@@ -242,9 +242,9 @@ because a runner has few cores and the suite is dominated by two packages:
 | Job | What it runs | About |
 |---|---|---|
 | `lint` | `gofmt -l`, `go vet ./...`, `golangci-lint run` | |
-| `unit` | `go build ./...`, every package the next two jobs leave, then the smoke test | UNIT |
-| `browser` | `tests/app`, split seven ways by `$BINGLE_TEST_SHARD` | BROWSER |
-| `sims` | whole games: `tests/apiplay`, `tests/bots`, `tests/botreport`, and `tests/batch`, short on a pull request, in full on main and nightly | SIMS |
+| `unit` | `go build ./...`, every package the next two jobs leave, then the smoke test | 2 min |
+| `browser` | `tests/app`, split seven ways by `$BINGLE_TEST_SHARD` | 1½ min a shard |
+| `sims` | whole games: `tests/apiplay`, `tests/bots`, `tests/botreport`, and `tests/batch`, short on a pull request, in full on main and nightly | 1 min on a pull request |
 | `container` | the container image and `/healthz` against it | |
 | `ci` | nothing: it is green only when all of the above are | |
 

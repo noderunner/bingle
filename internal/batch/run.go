@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/cpu"
@@ -340,10 +341,12 @@ func writeBatchRepro(kind repro.Kind, game *catalog.CompiledGame, spec Spec, rec
 // batchMetrics is the registry the worker count is reported to. It is a
 // package-level handle, like the bots' node counters, so that Run's signature
 // stays what every caller and test already passes; a nil one records nothing.
-var batchMetrics *metrics.Metrics
+// It is atomic because tests start several servers at once, each of which
+// sets it.
+var batchMetrics atomic.Pointer[metrics.Metrics]
 
 // SetMetrics hands this package the registry to record into.
-func SetMetrics(m *metrics.Metrics) { batchMetrics = m }
+func SetMetrics(m *metrics.Metrics) { batchMetrics.Store(m) }
 
 // Run plays the batch, calling sink with every finished game (from several
 // goroutines, in no particular order) and progress with the number of games
@@ -358,8 +361,9 @@ func Run(ctx context.Context, cat *catalog.Catalog, spec Spec, sink func(Record)
 	done := 0
 	// How many games a batch plays at once, so a server that feels slow
 	// while a batch runs says why.
-	batchMetrics.SetBatchWorkers(spec.Workers)
-	defer batchMetrics.SetBatchWorkers(0)
+	m := batchMetrics.Load()
+	m.SetBatchWorkers(spec.Workers)
+	defer m.SetBatchWorkers(0)
 	for w := 0; w < spec.Workers; w++ {
 		wg.Add(1)
 		go func() {
