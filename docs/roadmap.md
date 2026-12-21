@@ -109,7 +109,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started · ➖ deliberately out of s
 | ✅ | Stack inspector, carried-piece display | hover a square to see a stack bottom-to-top; carried pieces shown while moving |
 | ✅ | Replay and deep links | auto-play replay; `#move=N` links to a position |
 | ✅ | Import games | PTN / move lists into review rooms (`POST /games/import`, `import_game`, lobby card) |
-| ✅ | Watch bots play | `POST /bot-matches`; paced bot-vs-bot rooms with live spectators |
+| ✅ | Watch bots play | `POST /bot-matches`; paced rooms with a bot in every seat with live spectators |
 | ✅ | Hints | `POST …/hint`, `suggest_move`: minimax or MCTS suggestion (win rate for MCTS), never against a human |
 | ✅ | Play from here | start a new game (bot or friend) from any analysis position |
 | ✅ | Puzzles | lobby card; positions with a proven forced win |

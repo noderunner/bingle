@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.193.0 - 2026-12-21
+
+### Bingle Core 0.193.0
+- A API pode iniciar uma partida com um bot em cada lugar, seja qual for o número de jogadores, para assistir no cliente 3D
+
 ## 0.192.2 - 2026-12-20
 
 ### Bingle Core 0.192.2

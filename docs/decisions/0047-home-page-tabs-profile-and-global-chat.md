@@ -1,6 +1,7 @@
 # 0047. The home page: tabs, top-bar icons, a profile page and a global chat
 
-Status: accepted (2026-10-25)
+Status: accepted (2026-10-25). Amended 2026-12-21: `POST /api/bot-matches` takes a bot for every seat of a game of any
+size (`bots`), with its setup `options`; the web page still offers *Two bots* for two seats only.
 
 ## Context
 

@@ -8,7 +8,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/noderunner/bingle/internal/bots"
 	"github.com/noderunner/bingle/internal/cpu"
+	"github.com/noderunner/bingle/internal/engine/catalog"
+	"github.com/noderunner/bingle/internal/engine/dsl"
 	"github.com/noderunner/bingle/internal/engine/state"
 	"github.com/noderunner/bingle/internal/metrics"
 	"github.com/noderunner/bingle/internal/session/roomcode"
@@ -31,32 +34,28 @@ var runningBotMatches atomic.Int32
 // BotMatchOptions describes a bot-versus-bot room to watch.
 type BotMatchOptions struct {
 	GameDefID string
-	// BotA plays seat 1 and BotB seat 2 (two-seat games only).
+	// BotA plays seat 1 and BotB seat 2 (two-seat games only), when Bots is empty.
 	BotA, BotB string
+	// Bots names the bot of every seat, in seat order.
+	Bots []string
+	// Options are the game's setup choices, as CreateOptions.Options.
+	Options map[string]any
 	// Delay is the pause between moves (default 700 ms).
 	Delay time.Duration
 }
 
-// StartBotMatch creates a room in which two built-in bots play each other at
+// StartBotMatch creates a room in which built-in bots hold every seat and play at
 // a watchable pace. Spectators follow it like any game; the match stops when
 // it ends, after a long idle spell with nobody watching, or at the move cap.
 func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (CreateGameResult, error) {
-	opts.GameDefID = m.catalog.Pin(opts.GameDefID)
-	compiled, ok := m.catalog.Get(opts.GameDefID)
-	if !ok {
-		return CreateGameResult{}, fmt.Errorf("%w: %q", ErrGameDefNotFound, opts.GameDefID)
-	}
-	if err := m.offered(opts.GameDefID); err != nil {
+	create := CreateOptions{GameDefID: opts.GameDefID, Options: opts.Options}
+	compiled, err := m.chooseGame(&create)
+	if err != nil {
 		return CreateGameResult{}, err
 	}
-	seats := compiled.Definition.Seats
-	if len(seats) != 2 {
-		return CreateGameResult{}, fmt.Errorf("session: bot matches need a two-player game")
-	}
-	botA, okA := m.bots.Get(strings.TrimSpace(opts.BotA))
-	botB, okB := m.bots.Get(strings.TrimSpace(opts.BotB))
-	if !okA || !okB {
-		return CreateGameResult{}, fmt.Errorf("%w: %q / %q", ErrUnknownBot, opts.BotA, opts.BotB)
+	seated, err := m.matchBots(compiled, opts)
+	if err != nil {
+		return CreateGameResult{}, err
 	}
 	delay := opts.Delay
 	if delay == 0 {
@@ -87,15 +86,13 @@ func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (Crea
 	if err != nil {
 		return CreateGameResult{}, err
 	}
-	nameA, nameB := botA.Label(), botB.Label()
-	if nameA == nameB {
-		nameA, nameB = nameA+" 1", nameB+" 2"
-	}
+	seats := compiled.Definition.Seats
+	names := matchNames(seated, seats)
 
 	var game store.Game
 	var createErr error
 	for attempt := 0; attempt < maxCreateGameAttempts; attempt++ {
-		game, _, createErr = m.store.CreateGameAt(ctx, roomcode.New(), opts.GameDefID, string(boardJSON), nameA, seats[0].Color, seats[0].Seat)
+		game, _, createErr = m.store.CreateGameAt(ctx, roomcode.New(), create.GameDefID, string(boardJSON), names[0], seats[0].Color, seats[0].Seat)
 		if createErr == nil {
 			break
 		}
@@ -103,16 +100,22 @@ func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (Crea
 	if createErr != nil {
 		return CreateGameResult{}, createErr
 	}
-	if err := m.store.SetPlayerBot(ctx, game.ID, seats[0].Seat, botA.ID()); err != nil {
+	if err := m.store.SetPlayerBot(ctx, game.ID, seats[0].Seat, seated[0].ID()); err != nil {
 		return CreateGameResult{}, err
 	}
-	first := firstSeat
-	if _, err := m.store.AddBotPlayer(ctx, game.ID, seats[1].Seat, nameB, seats[1].Color, botB.ID(), "active", &first); err != nil {
-		return CreateGameResult{}, err
-	}
-
+	// The start is recorded before the last seat is filled, which starts the game.
 	if customStart {
 		if err := m.store.SetInitialPosition(ctx, game.ID, string(boardJSON), firstSeat); err != nil {
+			return CreateGameResult{}, err
+		}
+	}
+
+	for i := 1; i < len(seats); i++ {
+		status, turn := game.Status, (*int)(nil)
+		if i == len(seats)-1 {
+			status, turn = "active", &firstSeat
+		}
+		if _, err := m.store.AddBotPlayer(ctx, game.ID, seats[i].Seat, names[i], seats[i].Color, seated[i].ID(), status, turn); err != nil {
 			return CreateGameResult{}, err
 		}
 	}
@@ -120,16 +123,60 @@ func (m *Manager) StartBotMatch(ctx context.Context, opts BotMatchOptions) (Crea
 	started = true
 	if !m.detach(func(ctx context.Context) {
 		defer runningBotMatches.Add(-1)
-		m.autoplay(ctx, game.RoomCode, delay)
+		m.autoplay(ctx, game.RoomCode, delay, len(seats)*maxBotPlies)
 	}) {
 		runningBotMatches.Add(-1)
 	}
 	return CreateGameResult{RoomCode: game.RoomCode, Seat: 0, Status: "active"}, nil
 }
 
-func (m *Manager) autoplay(ctx context.Context, roomCode string, delay time.Duration) {
+// matchBots returns the bot of each seat, in seat order.
+func (m *Manager) matchBots(compiled *catalog.CompiledGame, opts BotMatchOptions) ([]bots.Bot, error) {
+	seats := compiled.Definition.Seats
+	ids := opts.Bots
+	if len(ids) == 0 {
+		if len(seats) != 2 {
+			return nil, fmt.Errorf("session: bot_a and bot_b are for a two-player game: name a bot for each of the %d seats in bots", len(seats))
+		}
+		ids = []string{opts.BotA, opts.BotB}
+	}
+	if len(seats) < 2 {
+		return nil, fmt.Errorf("session: a bot match needs a game of two seats or more")
+	}
+	if len(ids) != len(seats) {
+		return nil, fmt.Errorf("session: this game has %d seats: name a bot for each (got %d)", len(seats), len(ids))
+	}
+	out := make([]bots.Bot, len(ids))
+	for i, id := range ids {
+		b, ok := m.bots.Get(strings.TrimSpace(id))
+		if !ok {
+			return nil, fmt.Errorf("%w: %q", ErrUnknownBot, id)
+		}
+		out[i] = b
+	}
+	return out, nil
+}
+
+// matchNames names the players of a bot match: by bot at a table of two, numbered
+// when both are the same, and by seat and bot at a larger one.
+func matchNames(seated []bots.Bot, seats []dsl.SeatDef) []string {
+	names := make([]string, len(seated))
+	for i, b := range seated {
+		if len(seats) > 2 {
+			names[i] = botName(b, seats[i], len(seats))
+			continue
+		}
+		names[i] = b.Label()
+		if seated[0].Label() == seated[1].Label() {
+			names[i] = fmt.Sprintf("%s %d", b.Label(), i+1)
+		}
+	}
+	return names
+}
+
+func (m *Manager) autoplay(ctx context.Context, roomCode string, delay time.Duration, maxPlies int) {
 	var unwatchedSince time.Time
-	for i := 0; i < 2*maxBotPlies; i++ {
+	for i := 0; i < maxPlies; i++ {
 		select {
 		case <-ctx.Done():
 			return
