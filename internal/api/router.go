@@ -303,6 +303,8 @@ func NewWSHandler(mgr *session.Manager) http.HandlerFunc {
 
 type handlers struct {
 	mgr *session.Manager
+	// defs are the descriptions of the games in the list (gamedefs.go).
+	defs definitions
 	// clientDownloads are the downloads of a client with a setup file in it,
 	// waiting to be made (clientdownload.go).
 	clientDownloads downloadTickets

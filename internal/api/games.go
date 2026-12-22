@@ -196,12 +196,6 @@ func (h *handlers) handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *handlers) handleListGameDefs(w http.ResponseWriter, r *http.Request) {
-	defs := h.mgr.ListGameDefs(r.Context())
-
-	writeJSON(w, http.StatusOK, wire.GameDefs(defs))
-}
-
 // getGameResponse is GET /games/{code}'s 200 response body, from
 // session.StateSnapshot — deliberately omits board_state/move_seq, which
 // live at GET /games/{code}/state instead.
