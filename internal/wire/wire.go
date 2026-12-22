@@ -150,6 +150,11 @@ type GameDef struct {
 	// that a list to choose from leaves out. Games of it already made play on,
 	// so it is still listed to name them.
 	Withdrawn bool `json:"withdrawn,omitempty"`
+	// Digest is the SHA-256 of what GET /game-defs/{id} answers, which is also
+	// its ETag: a client that keeps something made from a game's description
+	// need not ask for it again while the digest is the same. The REST list
+	// alone has it.
+	Digest string `json:"digest,omitempty"`
 }
 
 // GameDefs converts the manager's list of games.

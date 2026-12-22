@@ -16,15 +16,6 @@ import (
 	"github.com/noderunner/bingle/internal/wire"
 )
 
-func (h *handlers) handleGameDef(w http.ResponseWriter, r *http.Request) {
-	info, err := h.mgr.GameInfo(chi.URLParam(r, "id"))
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, info)
-}
-
 // The web page's appearance file (ADR 0124): no other client needs it.
 func (h *handlers) handleGameWeb(w http.ResponseWriter, r *http.Request) {
 	data, err := h.mgr.WebFile(chi.URLParam(r, "id"))
