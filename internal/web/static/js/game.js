@@ -1191,9 +1191,10 @@ function tokenSteps(b, pos, piece) {
 		for (const o of opts) {
 			if (o.kind === "piece" && o.value === piece) {
 				const p = [...path, { kind: "piece", value: piece }];
-				if (!hasPos && trialBuilder(b, p).options().some((x) => x.kind === "pos" && x.value === pos)) {
-					p.push({ kind: "pos", value: pos });
-				}
+				const areas = hasPos ? [] : trialBuilder(b, p).options().filter((x) => x.kind === "pos");
+				if (areas.some((x) => x.value === pos)) p.push({ kind: "pos", value: pos });
+				// The area after such an action's unit is where it stands: this one is not meant.
+				else if (areas.length && [...b.gestures, ...path].some((st) => st.kind === "action" && (tokenActions().through || []).includes(st.value))) continue;
 				return p;
 			}
 			if (o.kind === "pos" && o.value === pos && !hasPos) queue.push([...path, { kind: "pos", value: pos }]);

@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.193.2 - 2026-12-23
+
+### Bingle Core 0.193.2
+- On a map, when you must give up units, only units you may choose light up
+
 ## 0.193.1 - 2026-12-21
 
 ### Bingle Core 0.193.1
