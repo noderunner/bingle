@@ -436,6 +436,7 @@ var routes = func() []route {
 		r("POST", `/api/games/[^/]+/[^/]+`, CapPlay, ""),
 		r("PUT", `/api/games/[^/]+/[^/]+`, CapPlay, ""),
 		r("POST", `/api/(envs|matches)(/.*)?`, CapPlay, ""),
+		r("POST", `/api/game-defs/[^/]+/arrange`, CapPlay, ""),
 		r("", `/mcp(/.*)?`, CapPlay, ""),
 	}
 }()

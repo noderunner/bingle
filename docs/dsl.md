@@ -786,6 +786,9 @@ definition: `catalog.Module{ID, Definition, Rules: courtfall.New()}`. `actions` 
   the selection, like everything `Apply` returns;
 * names the faction each seat plays (`SeatFaction`, `state.FactionOfSeat`),
   for a badge's `seat.faction`, when its seats play factions;
+* may let positions be laid by hand (`state.Arranger`, ADR 0187): it says what may be put, taken, set and fought in
+  a position (`ArrangeKit`), makes one change (`Arrange`), says which selection declares a fight (`Fight`) and when
+  nothing is under way (`AtRest`). Every position it returns passes its own `Validate`. A declared game of pieces on a board needs nothing for it;
 * may hide information (`Redact`, `RedactMove`, `Determinize`), forbid
   taking moves back across chance (`CanTakeBack`), publish a fixed action
   space and its own observation planes, and give search bots a heuristic.

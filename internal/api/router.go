@@ -112,6 +112,7 @@ func (h *handlers) mountGameDefs(r chi.Router) {
 	r.Get("/game-defs", h.handleListGameDefs)
 	r.Get("/game-defs/{id}", h.handleGameDef)
 	r.Get("/game-defs/{id}/setup-catalog", h.handleSetupCatalog)
+	r.Post("/game-defs/{id}/arrange", h.handleArrange)
 	r.Get("/setup-profiles", h.handleSetupProfiles)
 	r.Post("/setup-profiles", h.handleSaveSetupProfile)
 	r.Delete("/setup-profiles/{id}", h.handleDeleteSetupProfile)

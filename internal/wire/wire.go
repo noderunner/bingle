@@ -150,6 +150,9 @@ type GameDef struct {
 	// that a list to choose from leaves out. Games of it already made play on,
 	// so it is still listed to name them.
 	Withdrawn bool `json:"withdrawn,omitempty"`
+	// Arranges says positions of the game may be laid by hand (POST
+	// /game-defs/{id}/arrange).
+	Arranges bool `json:"arranges,omitempty"`
 	// Digest is the SHA-256 of what GET /game-defs/{id} answers, which is also
 	// its ETag: a client that keeps something made from a game's description
 	// need not ask for it again while the digest is the same. The REST list
@@ -165,7 +168,7 @@ func GameDefs(defs []session.GameDefSummary) []GameDef {
 			ID: d.ID, Name: d.Name, SeatsRequired: d.SeatsRequired, Description: d.Description,
 			BoardWidth: d.BoardWidth, BoardHeight: d.BoardHeight, Family: d.Family,
 			Version: d.Version, Designers: d.Designers, Publisher: d.Publisher, Prototype: d.Prototype, Tutorials: d.Tutorials,
-			Private: d.Private, Clients: d.Clients, Withdrawn: d.Withdrawn,
+			Private: d.Private, Clients: d.Clients, Withdrawn: d.Withdrawn, Arranges: d.Arranges,
 		}
 	}
 	return out
