@@ -173,8 +173,14 @@ async function updateBlurb() {
 
 let setupOpen = false;
 
+/** The page's tabs are away while a game is set up: All games leads back to them. */
+function showHomeTabs() {
+	document.getElementById("home-tabs").hidden = setupOpen && !document.getElementById("panel-games").hidden;
+}
+
 function openSetup() {
 	setupOpen = true;
+	showHomeTabs();
 	document.getElementById("gallery-view").hidden = true;
 	document.getElementById("game-setup").hidden = false;
 	const select = document.getElementById("game_def_id");
@@ -305,6 +311,7 @@ async function renderSetupActive() {
 
 function closeSetup() {
 	setupOpen = false;
+	showHomeTabs();
 	showSetupTab("new");
 	document.getElementById("game-setup").hidden = true;
 	document.getElementById("gallery-view").hidden = false;
@@ -1588,6 +1595,7 @@ function showTab(name, { focus = false } = {}) {
 		document.getElementById("panel-" + t).hidden = !on;
 		if (on && focus) tab.focus();
 	}
+	showHomeTabs();
 	if (name === "chat" && chat) {
 		chat.seen();
 		chat.focus();

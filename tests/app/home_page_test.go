@@ -78,8 +78,30 @@ func TestHomePage_SetupAppearsAfterPickingAGame(t *testing.T) {
 	clickSel(t, ctx, `.game-card[data-family="hex-11"]`)
 	waitJS(t, ctx, "setup", `!document.getElementById("game-setup").hidden && document.getElementById("gallery-view").hidden`, 5*time.Second)
 	waitJS(t, ctx, "title and preview", `document.getElementById("setup-title").textContent.indexOf("Hex") === 0 && document.querySelector("#setup-preview svg")`, 10*time.Second)
+	// The page's own tabs are away meanwhile; the setup's stay.
+	shows := func(id string) bool {
+		return evalBool(t, ctx, fmt.Sprintf(`document.getElementById(%q).checkVisibility()`, id))
+	}
+	if shows("home-tabs") || !shows("setup-tab-new") {
+		t.Error("the setup should show its own tabs and not the page's")
+	}
 	clickSel(t, ctx, "#setup-back")
 	waitJS(t, ctx, "gallery", `document.getElementById("game-setup").hidden && !document.getElementById("gallery-view").hidden`, 5*time.Second)
+	if !shows("home-tabs") {
+		t.Error("the page's tabs did not come back with the gallery")
+	}
+	// A link to a game and to another tab shows that tab, so the tabs are there to leave it by.
+	if err := runSteps(ctx, stepNavigate(baseURL+"/?game=hex-11#puzzles"), stepWaitVisible("#panel-puzzles")); err != nil {
+		t.Fatal(err)
+	}
+	waitJS(t, ctx, "the setup behind it", `!document.getElementById("game-setup").hidden`, 5*time.Second)
+	if !shows("home-tabs") {
+		t.Error("the page's tabs are away while another tab shows")
+	}
+	clickSel(t, ctx, "#tab-games")
+	if shows("home-tabs") {
+		t.Error("the page's tabs show over the setup")
+	}
 }
 
 // A different fun fact turns up now and then when the page is loaded again.
