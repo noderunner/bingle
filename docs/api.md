@@ -218,9 +218,10 @@ that account.
 | `POST /tournaments/{id}/leave` | `{handle?}` | the caller leaves, or the organiser removes `handle`; in a running tournament that forfeits their games (below) |
 | `POST /tournaments/{id}/start` | | closes the entries and plays round 1. The organiser's. A real-time tournament starts by itself, and answers 409 |
 | `POST /tournaments/{id}/abandon` | | ends it, and its games with no result. The organiser's; an administrator may do all the organiser may |
-| `GET /game-defs` | | `[{id, name, seats_required, description, board_width, board_height, family, version, designers?, publisher?, tutorials?, private?, clients?, withdrawn?, digest}]` (`withdrawn` marks a game no longer offered for a new game, which a list to choose from leaves out: it stays listed to name the games already made of it, which play on, and making a new one by any endpoint answers `400`, ADR 0177; `version` is the game's semantic version: below 1.0.0 is a beta, unless `prototype` is set, when each version of the rules is listed as a game of the family and `version` says which: ADR 0098; `tutorials` how many tutorials are offered with this game; `private` marks a game built from the private overlay: ADR 0140; `clients` names the clients other than the web page it has files for, below; `digest` is the `ETag` of the game's description, next, so a client that keeps what it made from one asks again only when it is another) |
+| `GET /game-defs` | | `[{id, name, seats_required, description, board_width, board_height, family, version, designers?, publisher?, tutorials?, private?, clients?, withdrawn?, arranges?, digest}]` (`arranges` says positions of the game may be laid by hand, by `POST /game-defs/{id}/arrange`, below; `withdrawn` marks a game no longer offered for a new game, which a list to choose from leaves out: it stays listed to name the games already made of it, which play on, and making a new one by any endpoint answers `400`, ADR 0177; `version` is the game's semantic version: below 1.0.0 is a beta, unless `prototype` is set, when each version of the rules is listed as a game of the family and `version` says which: ADR 0098; `tutorials` how many tutorials are offered with this game; `private` marks a game built from the private overlay: ADR 0140; `clients` names the clients other than the web page it has files for, below; `digest` is the `ETag` of the game's description, next, so a client that keeps what it made from one asks again only when it is another) |
 | `GET /game-defs/{id}` | | full description, its SHA-256 as its strong `ETag` (`If-None-Match` answers `304`) (`start` is the starting position, of a fixed sample for a game set up anew at each table: it never changes (ADR 0164); `preview`, when the game starts empty, a sample game in play for pictures; `sample_view`, for a game whose table is not a board, a game in progress in the shape of a state's `ext.view`): `rules`, `notation_help`, `board` (positions with layout, regions, borders, and `boards?`, each board's `positions` for a game played on several side by side, as Alice chess is: the rules see one board, and a client draws each as its own), `pieces`, `extra_colors?` (the colors a piece may have that no seat plays, in the definition's order: a client that paints an unknown color by seat paints these after the seats', ADR 0154), `pools`, `actions`, `opening`, `win_rules`, `endings?` (the game's own end reasons, or `reason:detail`, as the words that follow "won" or "a draw": `{"count": "on rings"}`; the platform's reasons are not in it, ADR 0150), `goals?` (the regions each seat must connect, as data: `[{seat?, type: connect, regions?, of?, touch?, tag?, piece?}]`, Hex's `{seat: 1, type: "connect", regions: [["top", "bottom"]]}`; a client skips a type it does not know), `scores`, `default_clock_minutes?`, `private?`, `clients?` and `withdrawn?` (as in the list) |
 | `GET /game-defs/{id}/setup-catalog` | | what the setup page's picker draws, for a game whose description says `setup_catalog: true`: `{tabs:[{id, label, items:[{kind, id, name, option, value?, group?, budget?, …}]}], presets:[{id, name, game_def_id, options}], swaps?}`. An item's `option` and `value` are what to send in `options` to choose it; `404` for any other game |
+| `POST /game-defs/{id}/arrange` | `{options?, position?, seat?, changes?: [{do, …}], play?}` | `{game_def_id, position, state, seat, kit, moves?}`: a position laid by hand ([below](#a-position-laid-by-hand)), for a game the list says `arranges` of (`400` for any other, and for a change that cannot be made, in words for the player). Nothing is kept on the server. Needs `play` |
 | `GET /setup-profiles?family=` | | `{profiles:[{id, name, owner, mine, shared, game_def_id, options}]}`: the caller's own saved setups for that family of games, then up to 100 that others shared. Open to guests |
 | `POST /setup-profiles` | `{name, game_def_id, options, shared}` | an account saves a setup, replacing its own of the same name (any case). `name` up to 40 characters; `options` must make a game of `game_def_id`, else `400`. `403` for a guest; `409` past 30 per family |
 | `DELETE /setup-profiles/{id}` | | `204`. The owner's to do, or an administrator's (signed in by hand) for a shared one. `403` for a guest, `404` for anyone else |
@@ -536,6 +537,38 @@ that appear as buttons.
 | `POST /games/{code}/hint` | `{player_name, at_ply?, moves?, bot?}`: a bot's choice (default: `minimax` where piece counts matter — Tak, Othello, draughts — otherwise `mcts`) for the current position, or after `at_ply` moves + a variation → `{notation, gestures, impulse_seat, bot, win_rate?, alternatives?}` (MCTS reports its estimated chance of winning, 0–1, and the best few moves; minimax only the move). Only for players, and only against bots or after the game (`409` otherwise) |
 | `POST /games/{code}/draw` | `{player_name, action: offer\|cancel\|accept\|decline}`: offer a draw to a human opponent, in a game of two seats; accepting ends the game (`end_reason: agreement`); any move withdraws an offer. `409` for nonsensical requests (no offer to answer, bot opponent, a game of more than two seats, where an offer stored before can still be cancelled or declined). The offer is `draw_offer_seat` in game/state responses. |
 | `POST /games/{code}/simulate` | `{moves:[notation…], at_ply?}`: apply a line to the current or a past position without changing the game; returns the resulting `state`, `impulse_seat`, `game_ended`, `legal_moves` (each with `captures`, `converts` and `converts_to`, as in `selections`) and, for Tak, the position as `tps` |
+
+## A position laid by hand
+
+`POST /game-defs/{id}/arrange` changes a position and answers with the one it makes
+([ADR 0187](decisions/0187-a-position-is-laid-by-hand-on-the-server.md)), for a client that lets somebody try
+things out: put any piece anywhere, see a fight played, start a game from there. The server keeps nothing: the
+client holds the position between requests, and may write it to a file.
+
+- `position` is the whole document. Send it back to change it further, or as `start_state`, with `seat` as
+  `start_seat`, to `POST /games`. Without one the game's start is changed (`options` as for a new game; the answer's
+  `game_def_id` is the game they make, whose id later requests name). `state` is the same position as a table shows
+  it, to draw. Draw `state` and keep `position`: the one a table sees may lack what the rules need.
+- `kit` is what may be changed next: `things` (`{id, label, color?, piece?, badge?, group?, left?}`: a piece, or a
+  badge of the game's legend; `left` is how many more may be put), `settings` (`{id, label, group?, seat?, value,
+  most}`: what a seat has that is not on the board; one of 0 or 1 is had or not) and `fights` (`{id, label, at,
+  seat}`: those the pieces allow where they stand).
+- `changes` are made in order, all or none, at most 200:
+
+| `do` | with | |
+|---|---|---|
+| `put` | `thing`, `color?`, `at` | one more of it there |
+| `take` | `thing`, `color?`, `at` | one fewer |
+| `move` | `thing`, `color?`, `at`, `to` | one goes there |
+| `clear` | | everything is taken off the board |
+| `set` | `setting`, `value` | |
+| `turn` | `seat` | it is that seat's turn |
+| `fight` | `fight` | it is declared, and waits for its first choice. The last change of a request |
+| `rest` | | what is under way is laid aside |
+
+- `play` plays the `fight` out, each choice made at random among those a bot would think of, and lays the position to
+  rest after it. `moves` are the selections made, the one that declared the fight first, as the `move` events of a
+  socket (below), `seq` from 1, for a client to show as it shows a game's.
 
 ## Agent and archive helpers
 

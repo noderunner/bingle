@@ -185,6 +185,223 @@
       ],
       "type": "object"
     },
+    "ArrangeChange": {
+      "description": "ArrangeChange is one change to a position laid by hand.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "do": {
+          "type": "string"
+        },
+        "fight": {
+          "description": "Fight names an ArrangeFightDef.",
+          "type": "string"
+        },
+        "seat": {
+          "type": "integer"
+        },
+        "setting": {
+          "description": "Setting names an ArrangeSetting.",
+          "type": "string"
+        },
+        "thing": {
+          "description": "Thing and Color name an ArrangeThing.",
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ArrangeFightDef": {
+      "description": "ArrangeFightDef is a fight that may begin where the pieces stand.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "seat": {
+          "description": "Seat attacks.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "at",
+        "seat"
+      ],
+      "type": "object"
+    },
+    "ArrangeKit": {
+      "description": "ArrangeKit is what may be changed of a position laid by hand, as it stands.",
+      "properties": {
+        "fights": {
+          "items": {
+            "$ref": "#/$defs/ArrangeFightDef"
+          },
+          "type": "array"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/ArrangeSetting"
+          },
+          "type": "array"
+        },
+        "things": {
+          "items": {
+            "$ref": "#/$defs/ArrangeThing"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "things"
+      ],
+      "type": "object"
+    },
+    "ArrangeRequest": {
+      "description": "arrangeRequest is POST /game-defs/{id}/arrange's body (ADR 0187).",
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/ArrangeChange"
+          },
+          "type": "array"
+        },
+        "options": {
+          "additionalProperties": {},
+          "description": "Options are a new game's setup options; the answer names the game they make.",
+          "type": "object"
+        },
+        "play": {
+          "description": "Play has the fight that the last change began played out, each choice made at random among those the rules allow. The answer has the moves, the fight's declaration first.",
+          "type": "boolean"
+        },
+        "position": {
+          "description": "Position is the one to change, as an earlier answer had it; without one, the game's start."
+        },
+        "seat": {
+          "description": "Seat is the seat whose turn it is, for a game whose position does not say.",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ArrangeSetting": {
+      "description": "ArrangeSetting is a number that goes with the position and is not on the board: something a seat has, or (Seat 0) the game. One of 0 or 1 is something it has or has not.",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "most": {
+          "type": "integer"
+        },
+        "seat": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "value",
+        "most"
+      ],
+      "type": "object"
+    },
+    "ArrangeThing": {
+      "description": "ArrangeThing may be put at a position: a piece, or something else that the game marks one with.",
+      "properties": {
+        "badge": {
+          "type": "string"
+        },
+        "color": {
+          "description": "Color is whose it is, empty for nobody's.",
+          "type": "string"
+        },
+        "group": {
+          "description": "Group is a heading to list it under.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "left": {
+          "description": "Left is how many more may be put; absent where there is no end of them.",
+          "type": "integer"
+        },
+        "piece": {
+          "description": "Piece is the kind of piece it is; Badge, for what is no piece, the key of the game's legend (display.badges) a position that has it is marked with.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Arranged": {
+      "description": "Arranged is a position laid by hand.",
+      "properties": {
+        "game_def_id": {
+          "type": "string"
+        },
+        "kit": {
+          "$ref": "#/$defs/ArrangeKit"
+        },
+        "moves": {
+          "description": "Moves are the selections played, the one that declared a fight and those of Play, as a game's socket would have told of them.",
+          "items": {
+            "$ref": "#/$defs/MoveEventData"
+          },
+          "type": "array"
+        },
+        "position": {
+          "description": "Position is the whole of it, to keep, to change further and to start a game from (start_state, with Seat as start_seat). State is the same as a client draws it: as everybody at a table would see it, with what the game works out for its clients."
+        },
+        "seat": {
+          "type": "integer"
+        },
+        "state": {}
+      },
+      "required": [
+        "game_def_id",
+        "position",
+        "state",
+        "seat",
+        "kit"
+      ],
+      "type": "object"
+    },
     "BadgeEventData": {
       "description": "BadgeEventData is the wire form of a \"badge\" event.",
       "properties": {
@@ -3379,6 +3596,10 @@
     "GameDef": {
       "description": "GameDef is one entry of the list of games.",
       "properties": {
+        "arranges": {
+          "description": "Arranges says positions of the game may be laid by hand (POST /game-defs/{id}/arrange).",
+          "type": "boolean"
+        },
         "board_height": {
           "type": "integer"
         },
@@ -6943,9 +7164,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.51.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.52.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.51.0",
+  "x-api-version": "1.52.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
@@ -7290,6 +7511,14 @@
       },
       "response": {
         "$ref": "#/$defs/OKResponse"
+      }
+    },
+    "POST /api/game-defs/{id}/arrange": {
+      "request": {
+        "$ref": "#/$defs/ArrangeRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/Arranged"
       }
     },
     "POST /api/games": {

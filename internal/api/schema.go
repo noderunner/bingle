@@ -39,6 +39,7 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api/game-defs", response: reflect.TypeFor[[]wire.GameDef]()},
 	{route: "GET /api/game-defs/{id}", response: reflect.TypeFor[session.GameInfo]()},
 	{route: "GET /api/game-defs/{id}/guide", media: "text/markdown"},
+	{route: "POST /api/game-defs/{id}/arrange", request: reflect.TypeFor[arrangeRequest](), response: reflect.TypeFor[session.Arranged]()},
 	{route: "GET /api/game-defs/{id}/clients/{client}", response: reflect.TypeFor[session.ClientIndex]()},
 	{route: "GET /api/game-defs/{id}/clients/{client}/files/{path}", media: "application/octet-stream"},
 	// The bingle-3d client itself (ADR 0151), on a server that offers it.

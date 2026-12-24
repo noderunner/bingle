@@ -2,6 +2,8 @@ package session
 
 import (
 	"context"
+
+	"github.com/noderunner/bingle/internal/engine/state"
 )
 
 // GameDefSummary describes one registered game definition, matching the REST
@@ -30,6 +32,8 @@ type GameDefSummary struct {
 	Clients []string
 	// Withdrawn marks a game no longer offered for a new game.
 	Withdrawn bool
+	// Arranges says its positions may be laid by hand (ADR 0187).
+	Arranges bool
 }
 
 // ListGameDefs returns a summary of every game definition registered in m's
@@ -54,6 +58,7 @@ func (m *Manager) ListGameDefs(ctx context.Context) []GameDefSummary {
 			Private:       cg.Private,
 			Clients:       clientNames(cg),
 			Withdrawn:     m.catalog.Withdrawn(cg.Definition.ID),
+			Arranges:      state.Arranges(cg),
 		}
 		if _, list, err := m.TutorialsFor(cg.Definition.ID); err == nil {
 			summaries[i].Tutorials = len(list)

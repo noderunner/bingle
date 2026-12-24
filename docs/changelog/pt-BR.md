@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.194.0 - 2026-12-24
+
+### Bingle Core 0.194.0
+- A API permite montar uma posição à mão, peça por peça, e simular um combate, para a sala de testes do cliente 3D
+
 ## 0.193.2 - 2026-12-23
 
 ### Bingle Core 0.193.2

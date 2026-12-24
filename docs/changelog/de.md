@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.194.0 - 2026-12-24
+
+### Bingle Core 0.194.0
+- Über die API lässt sich eine Stellung von Hand aufbauen, Figur für Figur, und ein Kampf durchspielen, für den Testraum des 3D-Clients
+
 ## 0.193.2 - 2026-12-23
 
 ### Bingle Core 0.193.2
