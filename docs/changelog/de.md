@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.194.2 - 2026-12-27
+
+### Bingle Core 0.194.2
+- Auf einer Karte wird die Einheit eines Spielers, die ein anderer bewegen oder wählen darf, mit einem Klick auf sie gewählt, und die Auswahl sagt, wem sie gehört
+
 ## 0.194.1 - 2026-12-24
 
 ### Bingle Core 0.194.1
