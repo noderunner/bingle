@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.194.2 - 2026-12-27
+
+### Bingle Core 0.194.2
+- On a map, a player's unit that another may move or choose is chosen by a click on it, and the choice says whose it is
+
 ## 0.194.1 - 2026-12-24
 
 ### Bingle Core 0.194.1

@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.194.2 - 2026-12-27
+
+### Bingle Core 0.194.2
+- Em um mapa, a unidade de um jogador que outro pode mover ou escolher é escolhida com um clique nela, e a opção diz de quem ela é
+
 ## 0.194.1 - 2026-12-24
 
 ### Bingle Core 0.194.1

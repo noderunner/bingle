@@ -815,7 +815,8 @@ function withoutQueued(cells) {
 	const out = { ...cells };
 	for (const { from, piece } of queuedUnits()) {
 		const stack = [...(out[from] || [])];
-		const i = stack.findLastIndex((pc) => pc.piece === plainPiece(piece) && pc.color === color);
+		const [kind, whose] = namedPiece(piece);
+		const i = stack.findLastIndex((pc) => pc.piece === plainPiece(kind) && pc.color === (whose || color));
 		if (i >= 0) stack.splice(i, 1);
 		out[from] = stack;
 	}
@@ -1349,19 +1350,34 @@ function moveQueueDisplay() {
 	return wrap;
 }
 
+/** [kind, color] of a piece as a move names it: another seat's may say whose ("kind@color"). */
+function namedPiece(piece) {
+	const [kind, color = ""] = String(piece).split("@");
+	return [kind, color];
+}
+
+/** What the moves call this token: its kind, or "kind@color" where they name another seat's piece so. */
+function tokenName(piece, color) {
+	if (color === colorOf(actingSeat())) return piece;
+	const theirs = `${piece}@${color}`;
+	return activeBuilder().moves.some((m) => (m.gestures || []).some((g) => g.kind === "piece" && g.value === theirs)) ? theirs : piece;
+}
+
 function tokenOk(pos, piece, color) {
 	const acting = actingSeat();
 	if (!acting || inAnalysis()) return false;
 	const mine = colorOf(acting);
-	if (color === mine && queueMoves().length && (S.moveQueue || queueTakes(pos, piece))) return queueTakes(pos, piece);
+	const name = tokenName(piece, color);
+	const named = name !== piece;
+	if ((color === mine || named) && queueMoves().length && (S.moveQueue || queueTakes(pos, name))) return queueTakes(pos, name);
 	if (S.moveQueue) return false;
-	if (color !== mine) {
+	if (color !== mine && !named) {
 		// Another seat's unit may be chosen only when the rules say so, and never
 		// when we have the same kind here.
 		const stack = currentCells()[pos] || [];
 		if (stack.some((pc) => pc.piece === piece && pc.color === mine)) return false;
 	}
-	const path = tokenSteps(activeBuilder(), pos, piece);
+	const path = tokenSteps(activeBuilder(), pos, name);
 	// A tutorial takes only the token its step points at.
 	if (path && S.tut) return tutorialAllowsPath(path);
 	return path !== null;
@@ -1373,10 +1389,12 @@ function plainPiece(piece) {
 
 function pieceLook(piece) {
 	const onGate = isHeld(piece);
-	const def = S.info.pieces.find((p) => p.type === plainPiece(piece));
-	const label = def ? def.label : plainPiece(piece);
+	const [kind, whose] = namedPiece(plainPiece(piece));
+	const def = S.info.pieces.find((p) => p.type === kind);
+	const owner = whose ? S.info.seats.find((s) => s.color === whose) : null;
+	const label = (def ? def.label : kind) + (owner ? ` (${seatLabel(owner.seat)})` : "");
 	const held = onGate ? (page().heldLabel ? page().heldLabel(label) : tr("game.holding_place", { unit: label })) : label;
-	return { label: held, shape: def ? def.shape : "disc", color: def ? def.color : "", onGate };
+	return { label: held, shape: def ? def.shape : "disc", color: (def && def.color) || whose, onGate };
 }
 
 /** A unit's card is laid over the corner farthest from the click: "nw", "ne", "sw" or "se". */
@@ -1400,12 +1418,13 @@ function onToken(pos, piece, color, ev) {
 	if (tokenOk(pos, piece, color)) {
 		// A unit that is a legal choice is picked up, and its card opens too.
 		S.unitInfo = { pos, piece: kind, color, onGate, corner };
-		if (color === colorOf(actingSeat()) && queueTakes(pos, piece)) {
-			addToQueue(pos, piece);
+		const name = tokenName(piece, color);
+		if ((color === colorOf(actingSeat()) || name !== piece) && queueTakes(pos, name)) {
+			addToQueue(pos, name);
 			return;
 		}
 		const b = activeBuilder();
-		for (const st of tokenSteps(b, pos, piece)) b.push(st.kind, st.value);
+		for (const st of tokenSteps(b, pos, name)) b.push(st.kind, st.value);
 		afterBuilderChange();
 		return;
 	}
