@@ -152,7 +152,6 @@ async function updateBlurb() {
 	renderSetupHead(d);
 	if (!document.getElementById("setup-active").hidden) renderSetupActive();
 	renderSetupTutorials(d);
-	updateImportMode(d);
 	updateBotMatch(d);
 	try {
 		const info = await gameInfo(id);
@@ -160,6 +159,7 @@ async function updateBlurb() {
 		// Another game may have been chosen while its details were on their way:
 		// drawing this one now would leave the picture of a game no longer chosen.
 		if (select.value !== id) return;
+		updateImportMode(seatBySeat(info) ? null : d);
 		renderSeatChoices(info);
 		renderSetupPreview(id, info);
 		offerDealHistory(info);
@@ -511,6 +511,9 @@ async function importFromLog(err) {
 	}
 }
 
+/** Whether the seats are set up one by one: three or more of them, or two that play a faction each. */
+const seatBySeat = (info) => info.seats.length > 2 || (info.options || []).some((o) => o.kind === "seat-choice");
+
 function renderSeatChoices(info) {
 	const host = document.getElementById("seat-choices");
 	if (!host || !info || !(info.seats || []).length) return;
@@ -531,9 +534,9 @@ function renderSeatChoices(info) {
 		);
 	});
 	host.classList.toggle("many", info.seats.length > 2);
-	// A table of three or more gathers in a lobby by default.
+	// A table of three or more, or of factions, gathers in a lobby by default.
 	const lobbyBox = document.getElementById("lobby");
-	if (lobbyBox && lobbyBox.dataset.touched !== "1") lobbyBox.checked = info.seats.length > 2;
+	if (lobbyBox && lobbyBox.dataset.touched !== "1") lobbyBox.checked = seatBySeat(info);
 	renderSlots(info);
 	renderSetupOptions(info);
 	renderClockField(info);
@@ -982,7 +985,7 @@ function renderSetupOptions(info) {
 	const field = document.getElementById("setup-options");
 	if (!field) return;
 	for (const old of [...field.children].slice(1)) old.remove();
-	const boxes = info.seats.length > 2 ? [] : boolOptions(info);
+	const boxes = seatBySeat(info) ? [] : boolOptions(info);
 	for (const node of boxes) field.append(node);
 	field.hidden = boxes.length === 0;
 }
@@ -993,7 +996,7 @@ function renderSlots(info) {
 	const opp = document.getElementById("opponent-choices");
 	const oppField = opp ? opp.closest(".field") : null;
 	const seatField = document.getElementById("seat-choices")?.closest(".field");
-	const many = info.seats.length > 2;
+	const many = seatBySeat(info);
 	syncPoolLobby();
 	if (!many) {
 		document.querySelector(".other-options > .swap-cards")?.remove();

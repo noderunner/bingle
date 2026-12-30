@@ -338,7 +338,7 @@ selects one).
 **A picture behind a map.** A game whose look names `board.art` (in `web.yaml`, per variant) draws it behind its areas (`image.map-art`, `svg.has-art`): the areas are then transparent, there only to be clicked and lit up. The same element is used on every redraw, so a move does not make it flash. Its look's `data.ice_glyphs` draws `.ice-glyphs` over it, with the layer `#opt-layer-ice` in the game options (`bingle.layer.ice`). `data.glyph_marks` puts an area's Desecrate glyph where the board prints it (`.area-glyph-badge.printed`, no disc); elsewhere it stands in a round badge beside the name. The glyphs' shapes are in `cw-map-glyphs.js`, generated.
 
 **Setup options.** A game's `bool` options are check boxes: under the seats for a
-table of three or more (`#slots-field`) and in a field
+table of three or more, or of factions (`#slots-field`), and in a field
 of the game's own for a game of two (`#setup-options`, hidden when the game has
 none). The **pie rule** (`#option-pie-rule`) is one of these: it starts ticked
 for a game normally played with it (Hex, Gomoku) and unticked for a game that

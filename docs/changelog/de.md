@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.194.3 - 2026-12-30
+
+### Bingle Core 0.194.3
+- Ein Spiel für zwei, in dem die Spieler Fraktionen wählen, wird jetzt Platz für Platz eingerichtet, wie an einem größeren Tisch
+
 ## 0.194.2 - 2026-12-27
 
 ### Bingle Core 0.194.2
