@@ -110,7 +110,7 @@ clients/
 
 - A client's name is lower-case words joined by dashes, as a pack's is; at most 8 clients.
 - A path is at most 200 bytes, each part of it letters, digits, dots, dashes and underscores.
-- At most 64 MiB a file, 512 MiB and 4,096 files a client. An empty folder is refused.
+- At most 64 MiB a file, 1 GiB and 4,096 files a client. An empty folder is refused.
 - The kinds, by extension, each held to its signature or, for text, to UTF-8 without a NUL:
 
   | Kind | Extensions | Sent as |

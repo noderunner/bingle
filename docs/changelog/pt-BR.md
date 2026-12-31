@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.194.4 - 2026-12-31
+
+### Bingle Core 0.194.4
+- Os arquivos de um jogo para o cliente 3D agora podem chegar a 1 GiB, o dobro de antes
+
 ## 0.194.3 - 2026-12-30
 
 ### Bingle Core 0.194.3

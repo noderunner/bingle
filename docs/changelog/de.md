@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.194.4 - 2026-12-31
+
+### Bingle Core 0.194.4
+- Die Dateien eines Spiels für den 3D-Client dürfen jetzt zusammen 1 GiB groß sein, doppelt so viel wie bisher
+
 ## 0.194.3 - 2026-12-30
 
 ### Bingle Core 0.194.3

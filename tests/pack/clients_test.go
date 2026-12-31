@@ -242,6 +242,32 @@ func TestABadClientFolderRefusesThePack(t *testing.T) {
 	}
 }
 
+// The server takes as large a folder as bingle-3d does of one look, 1 GiB
+// (MAX_BYTES in its src/downloads/check.rs): a lower limit here would refuse
+// files the client would draw with.
+func TestAClientFolderOfAsMuchAsBingle3dTakesIsAccepted(t *testing.T) {
+	if testing.Short() {
+		t.Skip("writes and hashes 1 GiB")
+	}
+	t.Parallel()
+	const takes, file = 1 << 30, 64 << 20
+	dir := t.TempDir()
+	for i := range takes / file {
+		glb(t, dir, fmt.Sprintf("models/big-%d.glb", i), file)
+	}
+	files, err := clientfiles.FromFS(os.DirFS(dir), "bingle-3d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := int64(0)
+	for _, f := range files.Files {
+		total += f.Size
+	}
+	if total != takes {
+		t.Errorf("%d bytes listed, want %d", total, takes)
+	}
+}
+
 // A module's embedded folder lists as the same folder does in a pack, and
 // opens only what it lists.
 func TestAnEmbeddedClientFolderListsAsAPacks(t *testing.T) {

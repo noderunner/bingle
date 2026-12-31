@@ -234,8 +234,8 @@ every game shares and fetches the rest.
   client decides how they look. A look in a pack is still the client's, written in the client's format by whoever
   made the pack. The server only keeps it and delivers it.
 - **What the server checks without reading them**: no link at all, as anywhere in a pack, so no path or link
-  leaves the folder; a size limit per file, per folder and on the number of files (64 MiB, 512 MiB and 4,096 a
-  client, and at most 8 clients a pack: phase 5); paths of at most 200 bytes, each part letters, digits, dots,
+  leaves the folder; a size limit per file, per folder and on the number of files (64 MiB, 1 GiB and 4,096 a
+  client, and at most 8 clients a pack: phase 5, the folder's raised from 512 MiB on 2026-12-31, below); paths of at most 200 bytes, each part letters, digits, dots,
   dashes and underscores, so that any system can name the file and a URL carries it as it is; and a list of
   kinds it will serve at all: TOML, JSON, plain text and Markdown, binary glTF, KTX2, PNG, JPEG and Ogg, each
   sniffed where its format has a signature (a binary glTF's header must also say version 2 and its own length),
@@ -602,3 +602,34 @@ folder. To drop both removes the pack loader and `BINGLE_PACKS` too, and marks t
 A pack bridges neither `HiddenInfo` nor `UndoGuard`, so the selections query (ADR 0142, amended) sends the position
 after a complete move for a pack's game: it is never "secret" and always "can take back". A pack's game is therefore
 one with no roll or draw inside it; a pack that needs chance must wait for `UndoGuard` to be bridged.
+
+## Amended 2026-12-31: a client's folder may come to 1 GiB
+
+**The limit on one client's files goes from 512 MiB to 1 GiB** (`clientfiles.MaxBytes`), for a pack's folder and an
+embedded one alike. The 512 MiB was a default that no real folder had come near. One of the overlay's games now has
+511 MiB of files for bingle-3d, and a few more models would be refused. bingle-3d takes 1 GiB of one game's look, so
+the server now takes as much and no more. 64 MiB a file and 4,096 files a client stand, and so does the
+rest of *Every client's files*.
+
+**What a full folder costs**, measured on one Intel Core Ultra 9 275HX with folders of 2 MiB files, already in the
+system's file cache:
+
+| | 512 MiB | 1 GiB |
+|---|---|---|
+| hashing it as the server starts | 0.2 s | 0.4 s |
+| the server answers, with the Draughts fixture as a pack (1.4 s with no client folder) | 1.7 s | 1.9 s |
+| one client fetches all of it over loopback, in ranges of 1 MiB | 0.3 s | 0.6 s |
+| the transfer alone at 100 Mbit/s, reckoned | 43 s | 86 s |
+| the transfer alone at 5 Mbit/s, reckoned | 14 min | 29 min |
+
+- **Start-up** waits for the hash, so a slower machine waits longer: about two seconds at the 500 MB/s of phase 5,
+  and as long as the disk takes to read it when it is not in the cache. A pack may have 8 clients, each up to the limit.
+- **Memory does not grow with the folder.** With eight clients fetching the whole folder at once, the server's
+  working set peaked at 149 MiB for 1 GiB and at 137 MiB for 512 MiB.
+- **Bandwidth is the real cost.** Anyone who can reach the server may fetch the files, signed in or not (question 6),
+  and nothing limits how often. A player fetches a file once and keeps it by its hash, but bingle-3d keeps 2 GiB in
+  all, so two full looks fill that.
+- **An embedded folder is in the binary**, so it is in every build, image and update of it. A binary with 1 GiB
+  embedded links, with 2.1 GiB of memory. **Go's linker refuses one with over 2 GB of read-only data**, so the
+  embedded folders of all the games together must stay under that whatever this limit says. A pack's folder is on the
+  disk and has no such ceiling.
