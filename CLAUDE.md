@@ -77,6 +77,18 @@ git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(
   [docs/decisions/](docs/decisions/README.md) or a plan in [docs/history/](docs/history/README.md),
   or an ambiguity would change the work materially, comment and label `needs-decision`. No PR.
 - Label `blocked` when it waits on another issue, PR or an unimplemented plan.
+- **When you come across what looks like a bug outside your task, open an issue for it, without asking,
+  and carry on.** A suspicion is enough: do not fix it on your branch, and do not leave it as a line in
+  your summary.
+  - Search the issues first, closed ones too. If one covers it, comment there if you have something to add.
+  - Open it in the repository whose code is at fault: this one, `bingle-3d`, or the private overlay for
+    anything about one of its games. Set `BINGLE_GH_REMOTE` to that repository's URL for the call
+    (`ghapp api POST "/repos/$R/issues"`): with another's, the labels are silently dropped.
+  - Say what happens and what should, where (`file:line`), how to reproduce it, and what you have not
+    confirmed. Label it `bug`, and never `agent`: the maintainer decides which issues are taken up.
+  - An issue here is public, so the rules on secrets and host paths hold for it. **A suspected
+    vulnerability never goes in one**: tell the maintainer instead.
+  - List the issues you opened when you report on your task.
 - Label `no-changelog` (or honour it) when the change is documentation or CI only: then skip the
   changelog entry and the version bump.
 - The maintainer also keeps `bingle_tasks.md` (untracked) for themed batches of work. Issues are
