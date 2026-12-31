@@ -16,7 +16,8 @@ version, designers[], publisher   the implementation's semver (raise it with eve
 prototype                     the rules are not final: version names the rules and is part of the id
                               (family-version), see *Prototypes* below
 family, variants[]            group sibling games / derive them from this document
-options[]                     setup choices a creator makes (bool, seat-choice, multi-choice, book-swap)
+options[]                     setup choices a creator makes (bool, seat-choice, multi-choice,
+                              book-swap, area-choice)
 pie_rule                      standard | optional: the game can be played with the pie rule, and
                               the creator chooses (the catalog brings the box, and the swap
                               action for a game on the generic engine — a ruleset offers the
@@ -665,12 +666,20 @@ options:
     choices:
       - {id: shrivel, label: Shriveling}
       # …
+  - id: slime-tokens
+    label: Slime Tokens
+    kind: area-choice
+    slots:
+      - {id: no-slimes, label: No Slimes Allowed}
+      - {id: slimes, label: Slimes}
 ```
 
 Options describe the choices of a creator for clients: `bool` is a check box,
 `seat-choice` a list per seat (each `choices[].id` at most once, `color` is the
 seat color it brings), `book-swap` a list of `choices` for every `slots[]`
-entry whose cult (the slot's `id`) sits at the table. The values travel in the create call (`options`) and
+entry whose cult (the slot's `id`) sits at the table, `area-choice` a position of
+the board for each of `slots[]`: `{"no-slimes": "europe", "slimes": "asia"}`,
+all of them or none. The values travel in the create call (`options`) and
 are turned into a **derived game**, `<id>~<suffix>`, by the game's
 `catalog.Deriver` — a ruleset implements `Derive`/`FromSuffix` and returns a
 merge patch of this document; see
