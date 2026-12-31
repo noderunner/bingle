@@ -191,8 +191,9 @@ type OptionDef struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 	// Kind is "bool" (a check box), "seat-choice" (each seat picks one of
-	// Choices, no two the same), "multi-choice" (any number of Choices) or
-	// "book-swap" (a cult picks one of Choices to replace its Slot).
+	// Choices, no two the same), "multi-choice" (any number of Choices),
+	// "book-swap" (a cult picks one of Choices to replace its Slot) or
+	// "area-choice" (each of Slots lies on a position of the board).
 	Kind string `json:"kind"`
 	// Text explains the option.
 	Text string `json:"text,omitempty"`
@@ -200,7 +201,8 @@ type OptionDef struct {
 	Choices []OptionChoice `json:"choices,omitempty"`
 	// Slots (kind "book-swap") are the things a choice may replace, each in
 	// the cult named by its ID: the page offers a Choice for every Slot whose
-	// cult is at the table.
+	// cult is at the table. Those of an "area-choice" are what the creator lays
+	// on the board: its value is a map from each Slot's ID to a position's.
 	Slots []OptionChoice `json:"slots,omitempty"`
 	// Default is the value when nothing is chosen: a bool, or for a
 	// seat-choice the choice ids per seat.
