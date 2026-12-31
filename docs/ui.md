@@ -796,7 +796,9 @@ per page of the game's guide (see ADR 0026), plus a client-side *Controls* tab:
   emphasis, lists, tables with alignment, callouts, collapsible sections,
   columns, keycaps, code, images and inline piece icons;
 * a *On this page* table of contents beside long pages and a search box that
-  looks through every page, listing hits as *Tab › Heading* with a snippet;
+  looks through every page, listing hits as *Tab › Heading* with a snippet.
+  It finds what is folded away too (`::: details`): a hit opens the part it is
+  in and goes there, as a link to a heading in one does;
 * games without their own guide get one *Rules* page built from the definition;
   the abstract games ship one *Rules* tab with the full rules and diagrams
   (ADR 0053).

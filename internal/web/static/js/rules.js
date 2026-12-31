@@ -103,6 +103,33 @@ function badgesPage(family) {
 	return h("div", {}, h("h1", {}, t("settings.badges")), intro, shelf);
 }
 
+/** Opens the folded parts that a place in the rules lies in, its own among them. */
+function unfold(el) {
+	for (let part = el && el.closest("details"); part; part = part.parentElement.closest("details")) part.open = true;
+}
+
+function goTo(el) {
+	if (!el) return;
+	unfold(el);
+	el.scrollIntoView({ block: "start" });
+}
+
+const flat = (text) => text.replace(/\s+/g, " ").trim();
+
+/** The innermost folded part with the first match of a search among a section's elements; null where that is in plain sight. */
+function foldedMatch(els, q) {
+	const has = (el) => flat(el.textContent).toLowerCase().includes(q);
+	const first = els.find(has);
+	if (!first) return null;
+	if (!first.matches("details")) {
+		const plain = first.cloneNode(true);
+		for (const part of plain.querySelectorAll("details")) part.remove();
+		if (has(plain)) return null;
+	}
+	const parts = [first, ...first.querySelectorAll("details")].filter((el) => el.matches("details") && has(el));
+	return parts.find((el) => ![...el.querySelectorAll("details")].some(has)) || null;
+}
+
 export async function showRules(info, { tab } = {}) {
 	const old = document.getElementById("rules-dialog");
 	if (old) old.remove();
@@ -198,8 +225,7 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 		store.set(KEY + info.id, id);
 		body.scrollTop = 0;
 		if (anchor) {
-			const el = document.getElementById(`rules-${id}-md-${anchor}`);
-			if (el) el.scrollIntoView({ block: "start" });
+			goTo(document.getElementById(`rules-${id}-md-${anchor}`));
 		}
 		if (focus) tabs.get(id).focus();
 	};
@@ -221,10 +247,7 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 			// A picture the game draws itself, such as its map (ADR 0124: the server draws none).
 			figure: (name) => (info.page && info.page.guideFigure ? gameDrawn(info.page.guideFigure(name, info)) : null),
 			onTab: (id, anchor) => activate(id, anchor, false),
-			onAnchor: (id) => {
-				const el = document.getElementById(`rules-${page.id}-md-${id}`);
-				if (el) el.scrollIntoView({ block: "start" });
-			},
+			onAnchor: (id) => goTo(document.getElementById(`rules-${page.id}-md-${id}`)),
 		});
 		headings.set(page.id, rendered.headings);
 		const panel = h("section", { class: "rules-panel", id: panelId, role: "tabpanel", "aria-labelledby": tabId, hidden: true });
@@ -243,8 +266,7 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 								href: "#" + hd.id,
 								onclick: (ev) => {
 									ev.preventDefault();
-									const el = document.getElementById(`rules-${page.id}-md-${hd.id}`);
-									if (el) el.scrollIntoView({ block: "start" });
+									goTo(document.getElementById(`rules-${page.id}-md-${hd.id}`));
 								},
 							},
 							hd.text
@@ -293,18 +315,18 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 	const sections = [];
 	for (const page of pages) {
 		const panel = panels.get(page.id);
-		let current = { page, heading: page.title, id: "", text: [] };
+		let current = { page, heading: page.title, id: "", els: [] };
 		sections.push(current);
 		for (const el of panel.querySelector(".md").children) {
 			if (/^H[1-6]$/.test(el.tagName)) {
-				current = { page, heading: el.textContent, id: el.id, text: [] };
+				current = { page, heading: el.textContent, id: el.id, els: [] };
 				sections.push(current);
 			} else {
-				current.text.push(el.textContent);
+				current.els.push(el);
 			}
 		}
 	}
-	for (const sec of sections) sec.body = sec.text.join(" ").replace(/\s+/g, " ").trim();
+	for (const sec of sections) sec.body = flat(sec.els.map((el) => el.textContent).join(" "));
 
 	const clearResults = () => {
 		results.hidden = true;
@@ -355,10 +377,9 @@ function build(dlg, info, pages, { tablist, body, search, initial }) {
 							search.value = "";
 							clearResults();
 							activate(sec.page.id);
-							if (sec.id) {
-								const el = document.getElementById(sec.id);
-								if (el) el.scrollIntoView({ block: "start" });
-							}
+							const part = foldedMatch(sec.els, q);
+							unfold(part);
+							goTo(sec.heading.toLowerCase().includes(q) ? document.getElementById(sec.id) : part || document.getElementById(sec.id));
 						},
 					},
 					h("span", { class: "rules-hit-where" }, `${sec.page.title} › ${sec.heading}`),
