@@ -48,7 +48,9 @@ git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(
 
 ## Branches, pushes and merges
 
-- Work on a branch and open a pull request. **Never merge.** The maintainer merges.
+- Work on a branch and open a pull request. **Never merge unless the maintainer tells you to.**
+- **Told to merge when CI passes, merge as soon as the pull request's checks are green.** Do not wait
+  for a GitHub release to finish first: every merge into `bingle-3d` starts one, and it takes far longer.
 - **Commit locally as usual, then push with `go run ./scripts/ghapp push <branch>`, never with
   `git push`.** `main` takes only signed commits, and unsigned commits on a pull request's branch
   block its squash merge. An app cannot sign what it pushes with git: GitHub signs only the commits
@@ -82,9 +84,19 @@ git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(
 
 ## Before pushing
 
-- `make test` and `make lint` pass — see [docs/test.md](docs/test.md) for the groups and the
-  shards. With the private overlay checked out at `internal/games/private` (ADR 0127), `make
-  test-private` runs the suite with its games too: do so when touching a shared interface they use.
+- `make lint` passes, and so do the tests you chose for the change.
+- **Do not run the whole suite** (`make test`, `make test-private`, `go test ./...`), whatever
+  [docs/test.md](docs/test.md) and CONTRIBUTING.md say of it: CI runs it on the pull request. Run the
+  tests most likely to meet the code paths you changed, **fewer than 500 for a pull request**: those of
+  the package you changed and of what calls it, by the groups in docs/test.md. `tests/app` alone has
+  over 800, so choose from it by name, and count a choice before running it:
+
+  ```sh
+  go test -list 'Chat|Friends' ./tests/app | grep -c '^Test'     # how many
+  go test -run 'Chat|Friends' ./tests/app
+  ```
+- When you touch a shared interface that the private overlay's games use (ADR 0127), and it is checked
+  out at `internal/games/private`, some of the 500 are its tests: its own `CLAUDE.md` says how.
 - A test covers the change. For a bug, one that fails before the fix.
 - `CHANGELOG.md` gets an entry, written for the people who play rather than for developers. Keep it
   short: one line per change that says what changed, not how or why ("Simplified Recent Changes UI",
