@@ -25,10 +25,10 @@ import (
 
 // The limits of one client's files, enforced on what is really read.
 const (
-	MaxFileBytes = 64 << 20  // one file
-	MaxBytes     = 512 << 20 // every file of one client
-	MaxFiles     = 4096      // files of one client
-	maxPath      = 200       // a path inside a client's folder, in bytes
+	MaxFileBytes = 64 << 20 // one file
+	MaxBytes     = 1 << 30  // every file of one client
+	MaxFiles     = 4096     // files of one client
+	maxPath      = 200      // a path inside a client's folder, in bytes
 )
 
 // kind is a kind of file a client may have: the type it is sent as,
