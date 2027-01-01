@@ -58,6 +58,13 @@ good examples). Every game needs:
   `//go:build !no_<package>` and an `init` that calls `registry.Register` (see `internal/games/registry`);
 - a place in the cross-game test battery (`tests/allgames` picks up every registered game by itself).
 
+In a Go ruleset, mind what a selection names in `Piece`. Where a client finds a `piece` with a `to` and no
+`from`, it may show that piece at `to` before the move is sent. So:
+
+- for a piece put down, name its kind, by its id in the definition's `pieces`;
+- for a card, an ability or anything else used on a position, name that by an id which no kind of piece has:
+  a client shows nothing for it.
+
 ## Conduct
 
 Be kind and assume good faith. Disagree about the code, not the person.
