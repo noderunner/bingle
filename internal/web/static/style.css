@@ -49,12 +49,14 @@
 	--piece-orange-fill: #e8923a;
 	--piece-purple-fill: #9b6bd6;
 	--piece-sand-fill: #b0a56a;
+	--piece-crimson-fill: #b80f3a;
 	--piece-teal-fill: #2aa6ae;
 	--piece-brown-fill: #ea8bab; /* the Tcho-Tcho, the only seats of this color id: pink on the table */
 	--piece-grey-fill: #a3a19b;
 	--piece-orange-stroke: #6b3a0a;
 	--piece-purple-stroke: #34185e;
 	--piece-sand-stroke: #4c4620;
+	--piece-crimson-stroke: #45051a;
 	--piece-teal-stroke: #0c4347;
 	--piece-brown-stroke: #6b2743;
 	--piece-grey-stroke: #45433f;
@@ -511,6 +513,7 @@ dialog ul { padding-inline-start: 1.2rem; }
 .cell-bg.edge-orange { fill: color-mix(in srgb, var(--piece-orange-fill) 55%, var(--board-light)); }
 .cell-bg.edge-purple { fill: color-mix(in srgb, var(--piece-purple-fill) 55%, var(--board-light)); }
 .cell-bg.edge-sand { fill: color-mix(in srgb, var(--piece-sand-fill) 55%, var(--board-light)); }
+.cell-bg.edge-crimson { fill: color-mix(in srgb, var(--piece-crimson-fill) 55%, var(--board-light)); }
 .cell-bg.edge-teal { fill: color-mix(in srgb, var(--piece-teal-fill) 55%, var(--board-light)); }
 .cell-bg.edge-grey { fill: color-mix(in srgb, var(--piece-grey-fill) 55%, var(--board-light)); }
 .cell-bg.edge-brown { fill: color-mix(in srgb, var(--piece-brown-fill) 55%, var(--board-light)); }
@@ -563,12 +566,14 @@ dialog ul { padding-inline-start: 1.2rem; }
 .piece.color-orange .piece-body, .ghost-piece.color-orange .piece-body { fill: var(--piece-orange-fill); stroke: var(--piece-orange-stroke); }
 .piece.color-purple .piece-body, .ghost-piece.color-purple .piece-body { fill: var(--piece-purple-fill); stroke: var(--piece-purple-stroke); }
 .piece.color-sand .piece-body, .ghost-piece.color-sand .piece-body { fill: var(--piece-sand-fill); stroke: var(--piece-sand-stroke); }
+.piece.color-crimson .piece-body, .ghost-piece.color-crimson .piece-body { fill: var(--piece-crimson-fill); stroke: var(--piece-crimson-stroke); }
 .piece.color-teal .piece-body, .ghost-piece.color-teal .piece-body { fill: var(--piece-teal-fill); stroke: var(--piece-teal-stroke); }
 .piece.color-brown .piece-body, .ghost-piece.color-brown .piece-body { fill: var(--piece-brown-fill); stroke: var(--piece-brown-stroke); }
 .piece.color-grey .piece-body, .ghost-piece.color-grey .piece-body { fill: var(--piece-grey-fill); stroke: var(--piece-grey-stroke); }
 .piece.color-orange .piece-detail, .ghost-piece.color-orange .piece-detail { stroke: var(--piece-orange-stroke); }
 .piece.color-purple .piece-detail, .ghost-piece.color-purple .piece-detail { stroke: var(--piece-purple-stroke); }
 .piece.color-sand .piece-detail, .ghost-piece.color-sand .piece-detail { stroke: var(--piece-sand-stroke); }
+.piece.color-crimson .piece-detail, .ghost-piece.color-crimson .piece-detail { stroke: var(--piece-crimson-stroke); }
 .piece.color-teal .piece-detail, .ghost-piece.color-teal .piece-detail { stroke: var(--piece-teal-stroke); }
 .piece.color-brown .piece-detail, .ghost-piece.color-brown .piece-detail { stroke: var(--piece-brown-stroke); }
 .piece.color-grey .piece-detail, .ghost-piece.color-grey .piece-detail { stroke: var(--piece-grey-stroke); }
@@ -586,6 +591,7 @@ dialog ul { padding-inline-start: 1.2rem; }
 .swatch.color-orange { background: var(--piece-orange-fill); border-color: var(--piece-orange-stroke); }
 .swatch.color-purple { background: var(--piece-purple-fill); border-color: var(--piece-purple-stroke); }
 .swatch.color-sand { background: var(--piece-sand-fill); border-color: var(--piece-sand-stroke); }
+.swatch.color-crimson { background: var(--piece-crimson-fill); border-color: var(--piece-crimson-stroke); }
 .swatch.color-teal { background: var(--piece-teal-fill); border-color: var(--piece-teal-stroke); }
 .swatch.color-brown { background: var(--piece-brown-fill); border-color: var(--piece-brown-stroke); }
 .swatch.color-grey { background: var(--piece-grey-fill); border-color: var(--piece-grey-stroke); }
@@ -949,6 +955,7 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 .slot-row .swatch.color-orange { background: var(--piece-orange-fill); }
 .slot-row .swatch.color-purple { background: var(--piece-purple-fill); }
 .slot-row .swatch.color-sand { background: var(--piece-sand-fill); }
+.slot-row .swatch.color-crimson { background: var(--piece-crimson-fill); }
 .slot-row .swatch.color-teal { background: var(--piece-teal-fill); }
 .slot-row .swatch.color-brown { background: var(--piece-brown-fill); }
 .slot-row .swatch.color-grey { background: var(--piece-grey-fill); }
@@ -996,6 +1003,7 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 .token.color-orange .piece-body { fill: url(#tg-orange); }
 .token.color-purple .piece-body { fill: url(#tg-purple); }
 .token.color-sand .piece-body { fill: url(#tg-sand); }
+.token.color-crimson .piece-body { fill: url(#tg-crimson); }
 .token.color-teal .piece-body { fill: url(#tg-teal); }
 .token.color-brown .piece-body { fill: url(#tg-brown); }
 .token.color-black .piece-body { fill: url(#tg-black); }
@@ -1027,6 +1035,7 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 .log-actor .swatch.color-orange { background: var(--piece-orange-fill); }
 .log-actor .swatch.color-purple { background: var(--piece-purple-fill); }
 .log-actor .swatch.color-sand { background: var(--piece-sand-fill); }
+.log-actor .swatch.color-crimson { background: var(--piece-crimson-fill); }
 .log-actor .swatch.color-teal { background: var(--piece-teal-fill); }
 .log-actor .swatch.color-brown { background: var(--piece-brown-fill); }
 .log-actor .swatch.color-grey { background: var(--piece-grey-fill); }
@@ -1064,6 +1073,7 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 .log-fac.color-orange { color: #b35a0a; }
 .log-fac.color-purple { color: #6d3fb3; }
 .log-fac.color-sand { color: #7a6f30; }
+.log-fac.color-crimson { color: #a10d33; }
 .log-fac.color-teal { color: #14757d; }
 .log-fac.color-brown { color: #b0406c; }
 .log-fac.color-white { color: #5a6f80; }
@@ -1075,6 +1085,7 @@ kbd { font: 600 0.8em ui-monospace, Menlo, Consolas, monospace; border: 1px soli
 	.log-fac.color-orange { color: #ffb066; }
 	.log-fac.color-purple { color: #c9a8ff; }
 	.log-fac.color-sand { color: #dcd28f; }
+	.log-fac.color-crimson { color: #ff9db3; }
 	.log-fac.color-teal { color: #7fdde4; }
 	.log-fac.color-brown { color: #f5a9c4; }
 	.log-fac.color-white { color: #cfe0ee; }
@@ -1163,6 +1174,7 @@ dialog.help-dialog li { margin: 0.35rem 0; }
 .auto-pass-option .swatch.color-orange { background: var(--piece-orange-fill); }
 .auto-pass-option .swatch.color-purple { background: var(--piece-purple-fill); }
 .auto-pass-option .swatch.color-sand { background: var(--piece-sand-fill); }
+.auto-pass-option .swatch.color-crimson { background: var(--piece-crimson-fill); }
 .auto-pass-option .swatch.color-teal { background: var(--piece-teal-fill); }
 .auto-pass-option .swatch.color-brown { background: var(--piece-brown-fill); }
 .auto-pass-option .swatch.color-grey { background: var(--piece-grey-fill); }
@@ -1228,6 +1240,7 @@ dialog.help-dialog li { margin: 0.35rem 0; }
 .chat-who.color-orange { color: #b35a0a; }
 .chat-who.color-purple { color: #6d3fb3; }
 .chat-who.color-sand { color: #7a6f30; }
+.chat-who.color-crimson { color: #a10d33; }
 .chat-who.color-teal { color: #14757d; }
 .chat-who.color-brown { color: #b0406c; }
 .chat-who.color-white { color: #5a6f80; }
@@ -1286,6 +1299,7 @@ dialog.help-dialog li { margin: 0.35rem 0; }
 	.chat-who.color-orange { color: #ffb066; }
 	.chat-who.color-purple { color: #c9a8ff; }
 	.chat-who.color-sand { color: #dcd28f; }
+	.chat-who.color-crimson { color: #ff9db3; }
 	.chat-who.color-teal { color: #7fdde4; }
 	.chat-who.color-brown { color: #f5a9c4; }
 	.chat-who.color-white { color: #cfe0ee; }

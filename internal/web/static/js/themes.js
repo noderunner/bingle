@@ -184,6 +184,7 @@ const SYNTH = {
 		teal: stone("#2aa6ae", { glow: "#39d4dd", glowSize: 4 }),
 		brown: stone("#ff6fa8", { glow: "#ff8fc0", glowSize: 3 }),
 		grey: stone("#9a94b8", { glow: "#c8c0f0", glowSize: 4 }),
+		crimson: stone("#b3124f", { glow: "#e0266e", glowSize: 4 }),
 	},
 };
 
@@ -205,6 +206,7 @@ const CELTIC = {
 		teal: stone("#2aa6ae"),
 		brown: stone("#d9769a"),
 		grey: stone("#94968f"),
+		crimson: stone("#8f0f3f"),
 	},
 };
 
@@ -226,6 +228,7 @@ const SOLSTICE = {
 		teal: stone("#2aa6ae"),
 		brown: stone("#d9769a"),
 		grey: stone("#a39c90"),
+		crimson: stone("#a30d3c"),
 	},
 };
 
@@ -247,6 +250,7 @@ const BAZAAR = {
 		teal: stone("#2aa6ae"),
 		brown: stone("#d9769a"),
 		grey: stone("#a8a39a"),
+		crimson: stone("#960e40"),
 	},
 };
 
@@ -268,6 +272,7 @@ const ABYSS = {
 		teal: stone("#2aa6ae", { glow: "#55c8d0", glowSize: 3 }),
 		brown: stone("#e89ab5"),
 		grey: stone("#9fb0bc", { glow: "#c0d4e0", glowSize: 3 }),
+		crimson: stone("#b8123f", { glow: "#e0305c", glowSize: 3 }),
 	},
 };
 
@@ -289,6 +294,7 @@ const GEMS = {
 		teal: stone("#2aa6ae", { hi: "#b8f0f4", lo: "#0f474c", rim: "#c8f4f7", glow: "#b47aff", glowSize: 2.5 }),
 		brown: stone("#c47a96", { hi: "#f0c0d2", lo: "#4a1f30", rim: "#f5d5e2" }),
 		grey: stone("#a8a8b4", { hi: "#eeeef6", lo: "#45454f", rim: "#f0f0f8", glow: "#b47aff", glowSize: 2.5 }),
+		crimson: stone("#8f0a3a", { hi: "#f08aa6", lo: "#3e0216", rim: "#f6b8c8", glow: "#d0265a", glowSize: 2.5 }),
 	},
 };
 
@@ -879,7 +885,7 @@ export function stoneMarks(shape, color, size) {
 			break;
 		}
 		case "celtic": {
-			const name = { red: "fehu", yellow: "sowilo", orange: "kenaz", white: "othala", blue: "isa", black: "algiz", green: "berkano", purple: "mannaz", brown: "ansuz", teal: "laguz", sand: "dagaz", grey: "hagalaz" }[color] || "fehu";
+			const name = { red: "fehu", yellow: "sowilo", orange: "kenaz", white: "othala", blue: "isa", black: "algiz", green: "berkano", purple: "mannaz", brown: "ansuz", teal: "laguz", sand: "dagaz", grey: "hagalaz", crimson: "tiwaz" }[color] || "fehu";
 			const hh = r * 1.1;
 			const d = runePath(name, -hh / 4, -hh / 2, hh);
 			const sw = f1(Math.max(1.4, size * 0.055));

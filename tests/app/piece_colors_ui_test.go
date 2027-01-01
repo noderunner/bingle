@@ -21,7 +21,7 @@ func TestWebEveryPaletteColorDrawsItsPieces(t *testing.T) {
 		const { THEMES, installThemes } = await import("/static/js/themes.js");
 		installThemes();
 		const { COLOR_WORDS: colors } = await import("/static/js/paint.js");
-		if (colors.length !== 12) return "paint.js knows " + colors.length + " color words";
+		if (colors.length !== 13) return "paint.js knows " + colors.length + " color words";
 		const fill = (c) => {
 			const icon = pieceIcon("disc", c, 28);
 			document.body.append(icon);
