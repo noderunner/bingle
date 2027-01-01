@@ -118,9 +118,10 @@ func TestPhoneUI_TheCallsPanelAndTheGameListsFitTheScreen(t *testing.T) {
 	openOnPhone(t, ctx, base, "Alice", map[string]string{room: "test-council", waiting.RoomCode: "tic-tac-toe"}, room)
 
 	clickSel(t, ctx, `#m-nav [data-group="chat"]`)
-	clickSel(t, ctx, "#voice-join")
+	clickWhenReady(t, ctx, "#voice-join")
 	waitJS(t, ctx, "in the call", `document.getElementById("voice-join").getAttribute("aria-pressed") === "true"`, 10*time.Second)
-	clickSel(t, ctx, "#voice-join")
+	// The microphone is lit a moment before it can be pressed again.
+	clickWhenReady(t, ctx, "#voice-join")
 	waitJS(t, ctx, "the call's panel", `!document.getElementById("voice-pop").hidden`, 5*time.Second)
 	inside := `(function (el) { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth && r.bottom <= innerHeight; })(%s)`
 	if !evalBool(t, ctx, fmt.Sprintf(inside, `document.getElementById("voice-pop")`)) {
