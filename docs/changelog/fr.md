@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.194.7 - 2027-01-01
+
+### Bingle Core 0.194.7
+- Un tour de plusieurs choix est maintenant enregistré en une seule fois, jamais en partie
+
 ## 0.194.6 - 2026-12-31
 
 ### Bingle Core 0.194.6

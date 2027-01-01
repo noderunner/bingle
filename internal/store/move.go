@@ -96,15 +96,43 @@ type Move struct {
 // layer concern, e.g. when a second player joins). Returns store.ErrNotFound
 // if gameID doesn't exist.
 func (s *Store) RecordMove(ctx context.Context, gameID int64, in MoveInput) (Move, error) {
+	moves, err := s.RecordMoves(ctx, gameID, []MoveInput{in})
+	if err != nil {
+		return Move{}, err
+	}
+	return moves[0], nil
+}
+
+// RecordMoves is RecordMove for the selections of one impulse, in order: one
+// transaction holds them all, so nobody reads a part of the impulse and a
+// failure leaves none of it (ADR 0114).
+func (s *Store) RecordMoves(ctx context.Context, gameID int64, ins []MoveInput) ([]Move, error) {
 	tx, err := s.begin(ctx, "RecordMove")
 	if err != nil {
-		return Move{}, fmt.Errorf("begin transaction: %w", err)
+		return nil, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	moves := make([]Move, 0, len(ins))
+	for _, in := range ins {
+		move, err := recordMove(ctx, tx, gameID, in)
+		if err != nil {
+			return nil, err
+		}
+		moves = append(moves, move)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit transaction: %w", err)
+	}
+
+	return moves, nil
+}
+
+func recordMove(ctx context.Context, tx *Tx, gameID int64, in MoveInput) (Move, error) {
 	var currentMoveSeq, currentPly int
 	var currentStatus string
-	err = tx.queryRow(ctx, "RecordMove.readSeq", `SELECT move_seq, status, ply FROM games WHERE id = ?`, gameID).
+	err := tx.queryRow(ctx, "RecordMove.readSeq", `SELECT move_seq, status, ply FROM games WHERE id = ?`, gameID).
 		Scan(&currentMoveSeq, &currentStatus, &currentPly)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Move{}, ErrNotFound
@@ -181,10 +209,6 @@ func (s *Store) RecordMove(ctx context.Context, gameID int64, in MoveInput) (Mov
 	move, err := scanMoveByID(ctx, tx, "RecordMove.readMove", moveID)
 	if err != nil {
 		return Move{}, fmt.Errorf("reading back inserted move: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return Move{}, fmt.Errorf("commit transaction: %w", err)
 	}
 
 	return move, nil

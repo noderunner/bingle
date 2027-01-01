@@ -27,9 +27,11 @@ const (
 	playedForPlayer         // played by a tactical bot when their Auto-Play Timeout ran out
 )
 
-// moveInProgress is a selection on its way through applyAndRecordAs: each
+// moveInProgress is a selection on its way through applyAndRecordAll: each
 // step reads what the steps before it filled in.
 type moveInProgress struct {
+	game           store.Game      // as the selection finds it
+	before         *moveInProgress // the impulse's selection before it, not recorded yet; nil for the first
 	auto, autoPlay bool
 	// reaction: the move answers a reaction of its seat (known from the position before it).
 	reaction bool
@@ -74,31 +76,79 @@ type moveInProgress struct {
 }
 
 func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, mv state.Selection, how moveHow) (MoveOutcome, error) {
+	outcomes, err := m.applyAndRecordAll(ctx, compiled, game, player, []state.Selection{mv}, how)
+	if err != nil {
+		return MoveOutcome{}, err
+	}
+	return outcomes[0], nil
+}
+
+// applyAndRecordAll is applyAndRecordAs for the selections of one impulse. All
+// are worked out, then recorded in one transaction, and only then announced:
+// nobody reads a part of the impulse, and a failure leaves none of it.
+func (m *Manager) applyAndRecordAll(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, sels []state.Selection, how moveHow) ([]MoveOutcome, error) {
 	ctx, funnel := trace.Start(ctx, "session.ApplyMove")
 	funnel.Set("game", gameFamily(compiled))
 	defer funnel.End()
 
-	mp := &moveInProgress{auto: how == passedForPlayer, autoPlay: how == playedForPlayer}
-	if err := m.applySelection(ctx, compiled, game, player, mv, mp); err != nil {
-		return MoveOutcome{}, err
-	}
-	if err := m.settleResult(ctx, compiled, game, player, mp); err != nil {
-		return MoveOutcome{}, err
-	}
-	if err := encodeMove(compiled, mp); err != nil {
-		return MoveOutcome{}, err
-	}
-	if err := m.moveDetails(compiled, mp); err != nil {
-		return MoveOutcome{}, err
-	}
-	if err := m.chargeClock(game, player, how, mp); err != nil {
-		return MoveOutcome{}, err
+	var mps []*moveInProgress
+	var before *moveInProgress
+	for _, mv := range sels {
+		mp := &moveInProgress{game: game, before: before, auto: how == passedForPlayer, autoPlay: how == playedForPlayer}
+		if err := m.workOut(ctx, compiled, player, mv, how, mp); err != nil {
+			return nil, err
+		}
+		mps = append(mps, mp)
+		before, game = mp, mp.gameAfter()
 	}
 
-	move, err := m.recordMove(ctx, game, player, mp)
+	moves, err := m.recordMoves(ctx, player, mps)
 	if err != nil {
-		return MoveOutcome{}, err
+		return nil, err
 	}
+	outcomes := make([]MoveOutcome, len(mps))
+	for i, mp := range mps {
+		m.announceMove(ctx, compiled, player, moves[i], mp)
+		outcomes[i] = mp.outcome(player, moves[i])
+	}
+	return outcomes, nil
+}
+
+// workOut does everything for a selection that comes before it is recorded.
+func (m *Manager) workOut(ctx context.Context, compiled *catalog.CompiledGame, player store.Player, mv state.Selection, how moveHow, mp *moveInProgress) error {
+	if err := m.applySelection(ctx, compiled, mp.game, player, mv, mp); err != nil {
+		return err
+	}
+	if err := m.settleResult(ctx, compiled, mp.game, player, mp); err != nil {
+		return err
+	}
+	if err := encodeMove(compiled, mp); err != nil {
+		return err
+	}
+	if err := m.moveDetails(compiled, mp); err != nil {
+		return err
+	}
+	return m.chargeClock(mp.game, player, how, mp)
+}
+
+// gameAfter is the game as the selection leaves it, for the impulse's next one:
+// what reading it back would give, but for updated_at, as a clock has a later
+// mark of its own.
+func (mp *moveInProgress) gameAfter() store.Game {
+	game := mp.game
+	game.BoardState = string(mp.newStateJSON)
+	game.MoveSeq++
+	game.Ply = mp.plies
+	game.ImpulseSeat = &mp.result.NextImpulseSeat
+	if mp.clockJSON != nil {
+		game.Clock = *mp.clockJSON
+	}
+	return game
+}
+
+// announceMove tells everyone of a recorded selection.
+func (m *Manager) announceMove(ctx context.Context, compiled *catalog.CompiledGame, player store.Player, move store.Move, mp *moveInProgress) {
+	game := mp.game
 	if len(mp.factsJSON) > 0 {
 		m.wakeBadges()
 	}
@@ -114,7 +164,6 @@ func (m *Manager) applyAndRecordAs(ctx context.Context, compiled *catalog.Compil
 		m.publishState(ctx, game.RoomCode, "swap")
 	}
 	m.moveDone(ctx, compiled, game, player, move, mp)
-	return mp.outcome(player, move), nil
 }
 
 func (m *Manager) applySelection(ctx context.Context, compiled *catalog.CompiledGame, game store.Game, player store.Player, mv state.Selection, mp *moveInProgress) error {
@@ -157,7 +206,9 @@ func (m *Manager) settleResult(ctx context.Context, compiled *catalog.CompiledGa
 	locked := state.Guarded(compiled) && !state.CanTakeBack(compiled, bs, result.NewState)
 	// What the same seat decides straight after a roll is part of it: nobody
 	// takes back a choice made on seeing the die.
-	if state.Guarded(compiled) && !locked && game.MoveSeq > 0 {
+	if state.Guarded(compiled) && !locked && mp.before != nil {
+		locked = mp.before.locked
+	} else if state.Guarded(compiled) && !locked && game.MoveSeq > 0 {
 		if prev, err := m.store.ListMoves(ctx, game.ID, game.MoveSeq-1); err == nil && len(prev) == 1 && prev[0].Seat == player.Seat && prev[0].Locked {
 			locked = true
 		}
@@ -263,11 +314,31 @@ func (m *Manager) chargeClock(game store.Game, player store.Player, how moveHow,
 	return nil
 }
 
-func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.Player, mp *moveInProgress) (store.Move, error) {
+func (m *Manager) recordMoves(ctx context.Context, player store.Player, mps []*moveInProgress) ([]store.Move, error) {
+	ins := make([]store.MoveInput, len(mps))
+	for i, mp := range mps {
+		ins[i] = mp.input(player)
+	}
+	recorded, err := m.store.RecordMoves(ctx, mps[0].game.ID, ins)
+	if err != nil {
+		for _, mp := range mps {
+			m.mx.Move(mp.family, metrics.MoveFailed, mp.applyTook)
+		}
+		return nil, err
+	}
+	for i, mp := range mps {
+		if mp.asks {
+			m.reactions.set(recorded[i].ID, mp.reaction)
+		}
+	}
+	return recorded, nil
+}
+
+func (mp *moveInProgress) input(player store.Player) store.MoveInput {
 	result, auto, autoPlay, locked, endsImpulse := mp.result, mp.auto, mp.autoPlay, mp.locked, mp.endsImpulse
 	newStateJSON, moveJSON, factsJSON, capturedStr, capturesStr := mp.newStateJSON, mp.moveJSON, mp.factsJSON, mp.capturedStr, mp.capturesStr
-	clockJSON, pieSwap, family, applyTook := mp.clockJSON, mp.pieSwap, mp.family, mp.applyTook
-	recorded, err := m.store.RecordMove(ctx, game.ID, store.MoveInput{
+	clockJSON, pieSwap := mp.clockJSON, mp.pieSwap
+	return store.MoveInput{
 		Seat:                player.Seat,
 		Color:               player.Color,
 		From:                string(result.Move.From),
@@ -291,15 +362,7 @@ func (m *Manager) recordMove(ctx context.Context, game store.Game, player store.
 		SwapSeats:           pieSwap,
 		EndsImpulse:         endsImpulse,
 		Facts:               string(factsJSON),
-	})
-	if err != nil {
-		m.mx.Move(family, metrics.MoveFailed, applyTook)
-		return store.Move{}, err
 	}
-	if mp.asks {
-		m.reactions.set(recorded.ID, mp.reaction)
-	}
-	return recorded, nil
 }
 
 func (m *Manager) moveAsShown(compiled *catalog.CompiledGame, game store.Game, mp *moveInProgress) {
