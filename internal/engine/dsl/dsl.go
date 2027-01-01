@@ -202,7 +202,8 @@ type OptionDef struct {
 	// Slots (kind "book-swap") are the things a choice may replace, each in
 	// the cult named by its ID: the page offers a Choice for every Slot whose
 	// cult is at the table. Those of an "area-choice" are what the creator lays
-	// on the board: its value is a map from each Slot's ID to a position's.
+	// on the board: its value is a map from each Slot's ID to a position's, or
+	// to a list of them where the Slot has a Max.
 	Slots []OptionChoice `json:"slots,omitempty"`
 	// Default is the value when nothing is chosen: a bool, or for a
 	// seat-choice the choice ids per seat.
@@ -213,8 +214,12 @@ type OptionDef struct {
 type OptionChoice struct {
 	// Recommended (a Slot of a book-swap) is the id of the Choice that suits it best.
 	Recommended string `json:"recommended,omitempty"`
-	ID          string `json:"id"`
-	Label       string `json:"label"`
+	// Max (a Slot of an area-choice) is how many positions the Slot may lie on
+	// at the most, each once: its value is then a list of at least one of them,
+	// or a position alone. Without it a Slot lies on one.
+	Max   int    `json:"max,omitempty"`
+	ID    string `json:"id"`
+	Label string `json:"label"`
 	// Color is the seat color the choice brings with it.
 	Color string `json:"color,omitempty"`
 	Text  string `json:"text,omitempty"`
