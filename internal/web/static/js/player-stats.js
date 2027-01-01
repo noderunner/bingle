@@ -7,6 +7,7 @@
 // scripts, resultsSection above all, which any game's report ends with.
 
 import { api } from "./api.js";
+import { lineChart } from "./charts.js";
 import { h, clear, gameDrawn, gameEnding } from "./util.js";
 import { t, lang } from "./i18n.js";
 
@@ -59,6 +60,11 @@ export const statsColumns = (...parts) => h("div", { class: "player-stats-column
 /** A part of a section under a smaller heading. */
 export const statsPart = (title, ...children) => h("div", {}, h("h4", {}, title), ...children);
 
+const legend = (series) => h("div", { class: "legend" }, series.map((x) => h("span", {}, h("i", { style: `background:${x.paint()}` }), x.label)));
+
+// A picture under its legend, and the table behind it for whoever cannot see it.
+const chart = (legend, picture, table) => h("div", { class: "player-stats-chart" }, h("div", { "aria-hidden": "true" }, legend, picture), h("details", {}, h("summary", {}, t("stats.as_table")), table));
+
 /**
  * A chart of counts, a bar for each with the number at its end, and the table behind it for whoever cannot see it.
  * rows are [label, count, …], a count for each series; series is [{label, paint(row)}], named over the chart where
@@ -66,23 +72,42 @@ export const statsPart = (title, ...children) => h("div", {}, h("h4", {}, title)
  */
 export function statsBars(series, rows, table) {
 	const most = Math.max(1, ...rows.flatMap(([, ...counts]) => counts));
-	return h(
-		"div",
-		{ class: "player-stats-chart" },
+	return chart(
+		series.length > 1 ? legend(series) : null,
 		h(
 			"div",
-			{ "aria-hidden": "true" },
-			series.length > 1 ? h("div", { class: "legend" }, series.map((x) => h("span", {}, h("i", { style: `background:${x.paint()}` }), x.label))) : null,
-			h(
-				"div",
-				{ class: "player-stats-bars" },
-				rows.flatMap(([label, ...counts]) => [
-					h("span", {}, label),
-					h("div", {}, counts.map((n, i) => h("div", { title: `${label} · ${series[i].label}: ${number(n)}` }, h("i", { style: `inline-size:${(n / most) * 100}%; background:${series[i].paint(label)}` }), h("b", {}, number(n))))),
-				])
-			)
+			{ class: "player-stats-bars" },
+			rows.flatMap(([label, ...counts]) => [
+				h("span", {}, label),
+				h("div", {}, counts.map((n, i) => h("div", { title: `${label} · ${series[i].label}: ${number(n)}` }, h("i", { style: `inline-size:${(n / most) * 100}%; background:${series[i].paint(label)}` }), h("b", {}, number(n))))),
+			])
 		),
-		h("details", {}, h("summary", {}, t("stats.as_table")), table)
+		table
+	);
+}
+
+/**
+ * A chart of averages by round, a line for each series with the table behind it: series is [{label, paint(), points}],
+ * points [[round, average, games], …] with how many games the average is of. A round that few games reached is in the
+ * table alone, since a line through it would tell of those games and not of the player's.
+ */
+export function statsLines(series) {
+	const drawn = series.filter((x) => x.points.length);
+	const rounds = [...new Set(drawn.flatMap((x) => x.points.map(([round]) => round)))].sort((a, b) => a - b);
+	const often = ({ points }) => points.filter(([, , games]) => games * 7 >= Math.max(...points.map((p) => p[2])));
+	return chart(
+		legend(drawn),
+		lineChart(drawn.map((x) => ({ label: x.label, color: x.paint(), points: often(x) })), { width: 340, height: 220, xLabel: t("game.round") }),
+		statsTable(
+			[t("game.round"), ...drawn.flatMap((x) => [x.label, `${x.label} · ${t("stats.games")}`])],
+			rounds.map((round) => [
+				number(round),
+				...drawn.flatMap((x) => {
+					const p = x.points.find(([r]) => r === round);
+					return p ? [number(p[1]), number(p[2])] : ["–", number(0)];
+				}),
+			])
+		)
 	);
 }
 

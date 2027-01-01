@@ -1410,6 +1410,7 @@ button.deal-seed { font: inherit; font-variant-numeric: tabular-nums; padding: 0
 .player-stats-section h3 + .player-stats-figures { margin-top: 0; }
 .player-stats-section table.data { width: auto; min-width: min(100%, 30rem); }
 .player-stats-section tbody th { font-size: inherit; font-weight: 400; color: inherit; white-space: normal; }
+.player-stats-section thead th { white-space: normal; vertical-align: bottom; }
 .player-stats-figures { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
 .player-stats-figures > div { display: flex; flex-direction: column-reverse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.8rem; min-width: 6.5rem; }
 .player-stats-figures dt { color: var(--muted); font-size: 0.85rem; }
@@ -1421,10 +1422,13 @@ button.deal-seed { font: inherit; font-variant-numeric: tabular-nums; padding: 0
 .player-stats-bars > div > div { display: flex; align-items: center; gap: 0.4rem; padding-inline-end: 2.5rem; }
 .player-stats-bars i { flex: none; min-inline-size: 1px; block-size: 0.95rem; border-start-end-radius: 4px; border-end-end-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
 .player-stats-bars b { flex: none; font-variant-numeric: tabular-nums; }
+/* Its lines: as large on a phone as beside each other, and the rounds left to right in every language. */
+.player-stats-chart svg.chart { inline-size: 21rem; max-inline-size: 100%; direction: ltr; }
 .player-stats-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 2rem; }
 .player-stats-columns h4 { margin: 0.8rem 0 0.2rem; }
-.player-stats-section .player-stats-columns table.data { min-width: 0; }
-.player-stats-chart summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.player-stats-columns > div { max-inline-size: 100%; }
+.player-stats-section .player-stats-columns table.data, .player-stats-section details table.data { min-width: 0; }
+.player-stats-section summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
 .player-stats-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-inline-end: 0.4rem; vertical-align: -1px; border: 1px solid var(--border); }
 .delta.up { color: var(--accent); font-weight: 700; }
 .delta.down { color: var(--danger); font-weight: 700; }

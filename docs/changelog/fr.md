@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le serveur, le moteur et le client web) et chaque jeu ont leur propre version, et chaque entrée dit lesquels ont changé. Les entrées antérieures à la 0.124.0 ne sont qu’en anglais.
 
+## 0.196.0 - 2027-01-01
+
+### Bingle Core 0.196.0
+- Les statistiques peuvent désormais montrer le déroulement de vos parties manche par manche, pour les jeux qui le conservent
+
 ## 0.195.0 - 2027-01-01
 
 ### Bingle Core 0.195.0
