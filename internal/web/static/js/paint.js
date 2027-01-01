@@ -20,12 +20,12 @@ import { h } from "./util.js";
 import { t, lang } from "./i18n.js";
 
 /** The color words the page has a paint for, the stylesheet's and every board theme's. */
-export const COLOR_WORDS = Object.freeze(["white", "black", "red", "yellow", "orange", "green", "blue", "purple", "teal", "sand", "brown", "grey"]);
+export const COLOR_WORDS = Object.freeze(["white", "black", "red", "yellow", "orange", "green", "blue", "purple", "teal", "sand", "brown", "grey", "crimson"]);
 
 const KNOWN = new Set(COLOR_WORDS);
 
 /** The words lent to colors the page does not know, in the order seats get them: the most unlike first, white and black last. */
-const BY_SEAT = ["red", "blue", "green", "yellow", "purple", "orange", "teal", "brown", "grey", "sand", "white", "black"];
+const BY_SEAT = ["red", "blue", "green", "yellow", "purple", "orange", "teal", "brown", "grey", "sand", "crimson", "white", "black"];
 
 /** A name (a color's, a tint's, a badge's) as a word of a class or an id: lowercase letters and digits. */
 export function classWord(name) {
