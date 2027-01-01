@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.194.8 - 2027-01-01
+
+### Bingle Core 0.194.8
+- Leaving a voice chat while still joining it now really leaves it, and closes the microphone
+
 ## 0.194.7 - 2027-01-01
 
 ### Bingle Core 0.194.7

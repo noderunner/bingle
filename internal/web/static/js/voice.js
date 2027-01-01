@@ -41,6 +41,7 @@ const V = {
 	me: { name: null, seat: 0 },
 	joined: false,
 	joining: false,
+	attempt: 0, // counts joins and leavings: a join whose number has passed was left meanwhile
 	muted: false,
 	deafened: false,
 	pttHeld: false,
@@ -489,17 +490,22 @@ async function join() {
 		return;
 	}
 	if (V.joined || V.joining || !V.me.name || !V.me.seat) return;
+	const mine = ++V.attempt;
+	const left = () => V.attempt !== mine; // asked after every wait: Leave works while joining
 	V.joining = true;
 	V.error = "";
 	paint();
 	try {
-		V.local = await openMicrophone();
-		await listDevices();
-		try {
-			V.ice = (await api.rtcConfig()).ice_servers || [];
-		} catch (_) {
-			V.ice = [];
+		const mic = await openMicrophone();
+		if (left()) {
+			for (const track of mic.getTracks()) track.stop();
+			return;
 		}
+		V.local = mic;
+		await listDevices();
+		const ice = await iceServers();
+		if (left()) return;
+		V.ice = ice;
 		V.audioCtx = V.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
 		if (V.audioCtx.state === "suspended") V.audioCtx.resume().catch(() => {});
 		V.joined = true; // before the server knows us: offers may arrive at once
@@ -508,8 +514,10 @@ async function join() {
 		// The socket first: the others offer the moment they hear we are in, and a message
 		// for a seat nobody listens for is lost.
 		await untracked(openSocket);
+		if (left()) return;
 		const code = V.code;
 		const r = await api.setVoice(code, V.me.name, true);
+		if (left()) return;
 		untracked(() => {
 			V.beat = window.setInterval(() => {
 				const code = V.code;
@@ -521,16 +529,18 @@ async function join() {
 		});
 		syncRoster(code, r.peers);
 	} catch (err) {
+		if (left()) return;
 		teardown();
 		V.error = err instanceof ApiError ? err.message : micError(err);
 	} finally {
-		V.joining = false;
+		if (!left()) V.joining = false;
 		paint();
 	}
 }
 
 function teardown() {
-	V.joined = false;
+	V.attempt++;
+	V.joined = V.joining = false;
 	closeSocket();
 	if (V.beat) window.clearInterval(V.beat);
 	if (V.meter) window.clearInterval(V.meter);
