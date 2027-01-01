@@ -165,7 +165,7 @@ pieces:
 
 * A color is a name, never paint ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)).
   The web page paints the color words `white`, `black`, `red`, `blue`, `green`,
-  `yellow`, `orange`, `purple`, `teal`, `sand`, `brown`, `grey` and `crimson` as they say,
+  `yellow`, `orange`, `purple`, `teal`, `sand`, `brown`, `grey`, `crimson` and `jade` as they say,
   and any other color by seat: in the order of the seats that play it, then of
   `extra_colors`, each gets the paint of a word the game does not play, so two
   such colors never look the same. What a screen reader hears is still the
