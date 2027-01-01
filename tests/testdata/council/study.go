@@ -2,6 +2,7 @@ package council
 
 import (
 	"encoding/json"
+	"fmt"
 	"sort"
 
 	"github.com/noderunner/bingle/internal/batch"
@@ -18,7 +19,7 @@ func init() { batch.RegisterStudy(ID, Study{}) }
 // Study is the fixture's batch.Study.
 type Study struct{}
 
-var _ batch.Study = Study{}
+var _ batch.PlayerStudy = Study{}
 
 // Table seats the houses picked (with the option "court"), as a derived game.
 func (Study) Table(base string, picks []string, options []string) (string, error) {
@@ -174,4 +175,47 @@ func (Study) Score(rec batch.Record, pick string) (bool, map[string]float64, boo
 		}
 	}
 	return false, nil, false
+}
+
+// Summary is the claims a seat ended with.
+type Summary struct {
+	Claims int `json:"claims"`
+}
+
+// Summary keeps how many claims a seat had.
+func (Study) Summary(game *catalog.CompiledGame, metrics json.RawMessage, seat int) (json.RawMessage, error) {
+	var m Metrics
+	if err := json.Unmarshal(metrics, &m); err != nil {
+		return nil, err
+	}
+	if seat < 1 || seat > len(m.Claims) {
+		return nil, fmt.Errorf("council: no seat %d", seat)
+	}
+	return json.Marshal(Summary{Claims: m.Claims[seat-1]})
+}
+
+// PlayerReport is the fixture's report on one player.
+type PlayerReport struct {
+	Claims int `json:"claims"`
+	// Most is the game with the most claims, with its room where it may be told.
+	Most struct {
+		Claims int    `json:"claims"`
+		Room   string `json:"room,omitempty"`
+	} `json:"most"`
+}
+
+// PlayerReport adds the claims up.
+func (Study) PlayerReport(games []batch.PlayerGame) (json.RawMessage, error) {
+	var r PlayerReport
+	for _, g := range games {
+		var s Summary
+		if err := json.Unmarshal(g.Summary, &s); err != nil {
+			return nil, err
+		}
+		r.Claims += s.Claims
+		if s.Claims > r.Most.Claims {
+			r.Most.Claims, r.Most.Room = s.Claims, g.Room
+		}
+	}
+	return json.Marshal(r)
 }

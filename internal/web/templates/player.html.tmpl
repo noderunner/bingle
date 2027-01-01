@@ -31,6 +31,12 @@
 			<h2>{{t .Lang "settings.ratings"}}</h2>
 			<div class="table-scroll"><table class="data"><thead><tr><th>{{t .Lang "settings.game"}}</th><th>{{t .Lang "settings.rating"}}</th><th>{{t .Lang "settings.won"}}</th><th>{{t .Lang "settings.drawn"}}</th><th>{{t .Lang "settings.lost"}}</th></tr></thead><tbody id="player-ratings"></tbody></table></div>
 		</section>
+
+		<section class="card" id="player-stats-box" hidden>
+			<h2>{{t .Lang "setup.stats"}}</h2>
+			<label class="player-stats-filter"><span>{{t .Lang "settings.game"}}</span><select id="player-stats-game"></select></label>
+			<div id="player-stats"></div>
+		</section>
 	</main>
 
 	<footer class="site-footer"><sub title="{{t .Lang "footer.version" "brand" brandFooter}}"><bdi>{{brandFooter}} v{{engineVersion}}</bdi> · <bdi>{{t .Lang "footer.license"}}</bdi> · <a href="https://github.com/noderunner/bingle" target="_blank" rel="noopener noreferrer">GitHub</a>{{with discordURL}} · <a href="{{.}}" target="_blank" rel="noopener noreferrer">Discord</a>{{end}}</sub></footer>

@@ -26,13 +26,16 @@ type ratedWorld struct {
 	cat   *catalog.Catalog
 	m     *session.Manager
 	clock *fakeClock
+	// path is the database's file, for a test that changes a row by hand.
+	path string
 	// seconds is the clock of the games it starts, when it matters.
 	seconds int
 }
 
 func newRatedWorld(t *testing.T) *ratedWorld {
 	t.Helper()
-	st, err := store.Open(testdb.Path(t))
+	path := testdb.Path(t)
+	st, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +49,7 @@ func newRatedWorld(t *testing.T) *ratedWorld {
 	m := session.NewManager(st, cat)
 	clock := &fakeClock{now: time.Now()}
 	m.SetClock(clock.Now)
-	return &ratedWorld{t: t, st: st, cat: cat, m: m, clock: clock}
+	return &ratedWorld{t: t, st: st, cat: cat, m: m, clock: clock, path: path}
 }
 
 // player is a request context signed in as an account, with its handle.
@@ -416,6 +419,7 @@ func TestRated_ARatingOutlivesItsGames(t *testing.T) {
 	ana, bea := w.account("ana"), w.account("bea")
 	w.decisive(ana, bea)
 	before, _ := w.rating(ana)
+	w.m.RecordSummaries(context.Background()) // what retention waits for (ADR 0188)
 	if n, err := w.st.DeleteInactiveGames(context.Background(), time.Now().Add(time.Hour)); err != nil || n == 0 {
 		t.Fatalf("retention removed %d: %v", n, err)
 	}

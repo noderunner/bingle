@@ -9,6 +9,7 @@ import { rulesIcon } from "./ui-icons.js";
 import { mountAnalysis, openBotGuide } from "./analysis.js";
 import { mountRatings } from "./ratings.js";
 import { mountTournaments } from "./tournaments.js";
+import { drawsPlayerStats, mountPlayerStats } from "./player-stats.js";
 import { renderBoard } from "./render.js";
 import { seatKey } from "./paint.js";
 import { showRules as openRules } from "./rules.js";
@@ -163,6 +164,7 @@ async function updateBlurb() {
 		renderSeatChoices(info);
 		renderSetupPreview(id, info);
 		offerDealHistory(info);
+		offerPlayerStats(info);
 		if (!document.getElementById("setup-deals").hidden) renderSetupDeals();
 	} catch (_) {
 		/* the default First/Second choice stays */
@@ -190,7 +192,7 @@ function openSetup() {
 
 // ---- the games of the chosen game ---------------------------------------------
 
-const SETUP_TABS = { new: "setup-layout", tutorials: "setup-tutorials-panel", practice: "setup-practice", active: "setup-active", deals: "setup-deals", tester: "setup-tester" };
+const SETUP_TABS = { new: "setup-layout", tutorials: "setup-tutorials-panel", practice: "setup-practice", active: "setup-active", stats: "setup-stats", deals: "setup-deals", tester: "setup-tester" };
 
 function showSetupTab(which) {
 	for (const [id, panel] of Object.entries(SETUP_TABS)) {
@@ -198,8 +200,36 @@ function showSetupTab(which) {
 		document.getElementById(panel).hidden = id !== which;
 	}
 	if (which === "active") renderSetupActive();
+	if (which === "stats") renderSetupStats();
 	if (which === "deals") renderSetupDeals();
 	if (which === "tester") renderTester();
+}
+
+/**
+ * "Player Stats" is offered to a signed-in player for a game whose page
+ * script draws them: their own report (ADR 0188).
+ */
+function offerPlayerStats(info) {
+	if (!drawsPlayerStats(info)) return offerSetupTab("stats", false);
+	whoAmI().then(
+		(me) => {
+			if (document.getElementById("game_def_id").value !== info.id) return;
+			offerSetupTab("stats", me.kind === "account");
+			if (!document.getElementById("setup-stats").hidden) renderSetupStats();
+		},
+		() => offerSetupTab("stats", false)
+	);
+}
+
+let setupStats = null;
+
+async function renderSetupStats() {
+	const select = document.getElementById("game_def_id");
+	const id = select.value;
+	const [me, info] = await Promise.all([whoAmI(), gameInfo(id)]);
+	if (select.value !== id || !drawsPlayerStats(info) || me.kind !== "account") return;
+	setupStats ||= mountPlayerStats(document.getElementById("setup-stats"), me.handle);
+	setupStats.show(info);
 }
 
 /**

@@ -47,6 +47,7 @@
 						<button type="button" role="tab" class="tab" id="setup-tab-tutorials" aria-controls="setup-tutorials-panel" aria-selected="false" hidden>{{t .Lang "setup.tutorials"}}</button>
 						<button type="button" role="tab" class="tab" id="setup-tab-practice" aria-controls="setup-practice" aria-selected="false" hidden>{{t .Lang "setup.practice"}}</button>
 						<button type="button" role="tab" class="tab" id="setup-tab-active" aria-controls="setup-active" aria-selected="false">{{t .Lang "setup.active"}}</button>
+						<button type="button" role="tab" class="tab" id="setup-tab-stats" aria-controls="setup-stats" aria-selected="false" hidden>{{t .Lang "setup.stats"}}</button>
 						<button type="button" role="tab" class="tab" id="setup-tab-deals" aria-controls="setup-deals" aria-selected="false" hidden>{{t .Lang "setup.deals"}}</button>
 						<button type="button" role="tab" class="tab" id="setup-tab-tester" aria-controls="setup-tester" aria-selected="false" hidden>{{t .Lang "setup.tester"}}</button>
 					</div>
@@ -61,6 +62,7 @@
 		</section>
 					</div>
 					<div role="tabpanel" id="setup-tester" aria-labelledby="setup-tab-tester" hidden></div>
+					<div role="tabpanel" id="setup-stats" aria-labelledby="setup-tab-stats" hidden></div>
 					<div role="tabpanel" id="setup-deals" aria-labelledby="setup-tab-deals" hidden>
 						<table class="data deal-history" id="setup-deals-table" hidden>
 							<thead><tr><th scope="col">{{t .Lang "setup.seed"}}</th><th scope="col">{{t .Lang "setup.score"}}</th><th scope="col">{{t .Lang "setup.played"}}</th></tr></thead>

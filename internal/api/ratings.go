@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/noderunner/bingle/internal/auth"
+	"github.com/noderunner/bingle/internal/session"
 )
 
 func (h *handlers) handleRatedFamilies(w http.ResponseWriter, r *http.Request) {
@@ -48,6 +49,20 @@ func (h *handlers) handlePlayerRatings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ratings": list})
+}
+
+// handlePlayerStats is for anybody (ADR 0188): a guest reads what an account
+// does, and only the player themselves are told their games' rooms.
+func (h *handlers) handlePlayerStats(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	stats, err := h.mgr.PlayerStats(r.Context(), chi.URLParam(r, "handle"), session.PlayerStatsQuery{
+		GameDefID: q.Get("game_def_id"), Faction: q.Get("faction"), Opponents: q.Get("opponents"),
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, stats)
 }
 
 // handlePlayerBadges is for accounts only (ADR 0130). The holder also sees the

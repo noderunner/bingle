@@ -87,7 +87,7 @@ that each translation puts in the same values and has the same markup as English
 - The profile window and the profile page.
 - The top bar and its windows: Active Games, Join Game, Friends (with direct messages and calls), the call's panel,
   Help, and moving a guest to another device; the turn-mail settings; "3 min ago"; the footer of every page.
-- The main page: the gallery, a game's setup (every option of Create Game, tutorials, deal history, active games),
+- The main page: the gallery, a game's setup (every option of Create Game, tutorials, deal history, active games, a player's statistics),
   the puzzles, and the fun facts (`fact.*`).
 - The main page's other tabs (Analysis, Ratings, Tournaments, Global Chat), a tournament's page and the shelf of
   badges. Dates and times follow the page's language (`lang` from `i18n.js`), not the browser's.

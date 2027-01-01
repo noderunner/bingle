@@ -194,6 +194,18 @@ func (s *Store) GetGame(ctx context.Context, roomCode string) (Game, error) {
 	return g, nil
 }
 
+// GameByID is GetGame by the game's id.
+func (s *Store) GameByID(ctx context.Context, id int64) (Game, error) {
+	g, err := scanGameByID(ctx, s, "GameByID", id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Game{}, ErrNotFound
+	}
+	if err != nil {
+		return Game{}, fmt.Errorf("scanning games row (id=%d): %w", id, err)
+	}
+	return g, nil
+}
+
 // SetInitialPosition records that a game began from a custom position: the
 // position document and the seat that moves first from it. It does not
 // touch board_state; callers create the game with the same document.
@@ -461,10 +473,12 @@ func nullInt64ToIntPtr(n sql.NullInt64) *int {
 
 // DeleteInactiveGames removes every game whose last activity is before
 // cutoff, with its players and moves (ON DELETE CASCADE), and returns how
-// many games went.
+// many games went. A finished game stays until it has been read for its
+// players' statistics, which outlive it (ADR 0188).
 func (s *Store) DeleteInactiveGames(ctx context.Context, cutoff time.Time) (int64, error) {
 	res, err := s.exec(ctx, "DeleteInactiveGames", `DELETE FROM games WHERE updated_at < ?
-		AND tournament_id NOT IN (SELECT id FROM tournaments WHERE status = 'running')`, cutoff.UTC().Format("2006-01-02 15:04:05"))
+		AND tournament_id NOT IN (SELECT id FROM tournaments WHERE status = 'running')
+		AND NOT (status = 'finished' AND summary_status = '')`, cutoff.UTC().Format("2006-01-02 15:04:05"))
 	if err != nil {
 		return 0, fmt.Errorf("deleting inactive games: %w", err)
 	}

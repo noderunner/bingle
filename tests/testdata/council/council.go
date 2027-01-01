@@ -723,6 +723,15 @@ func (rs *Ruleset) SeatFactionOptions(game *catalog.CompiledGame, seat int, key 
 	return opts, nil
 }
 
+// SeatFaction is the house seat plays (state.FactionOfSeat).
+func (rs *Ruleset) SeatFaction(game *catalog.CompiledGame, seat int) string {
+	seats, _ := table(game)
+	if seat < 1 || seat > len(seats) {
+		return ""
+	}
+	return seats[seat-1]
+}
+
 // PlayersChooseFactions: at a table with a pool, each player picks their house.
 func (rs *Ruleset) PlayersChooseFactions(game *catalog.CompiledGame) bool { return len(pool(game)) > 0 }
 

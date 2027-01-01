@@ -104,6 +104,10 @@ func Open(dbPath string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate sqlite schema: %w", err)
 	}
+	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_games_summary_due ON games(id) WHERE status = 'finished' AND summary_status = ''`); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate sqlite schema: %w", err)
+	}
 	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_games_badges_due ON games(id) WHERE facts_seq > badges_seq`); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate sqlite schema: %w", err)
@@ -310,6 +314,10 @@ var columnMigrations = []struct{ table, column, ddl string }{
 	// lasting counts (ADR 0130; see CountPending). '' for a game still going,
 	// a tutorial, a voided or retired game, or one that ended before counting.
 	{"games", "count_status", "TEXT NOT NULL DEFAULT ''"},
+	// summary_status: whether a finished game has been read for its players'
+	// statistics (ADR 0188; see SummaryDone). '' for one not read yet, as every
+	// game that ended before there were any is.
+	{"games", "summary_status", "TEXT NOT NULL DEFAULT ''"},
 	// facts_seq, badges_seq: the last move of a game that reported facts, and
 	// the last the during-badges worker looked at (ADR 0130). A game whose
 	// facts_seq is past its badges_seq has badges to check.

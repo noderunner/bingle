@@ -5811,6 +5811,32 @@
       ],
       "type": "object"
     },
+    "PlayerReport": {
+      "description": "PlayerReport is a player's statistics in one family.",
+      "properties": {
+        "factions": {
+          "description": "Factions are those played in any of the player's games, whatever the filters: what the report may be narrowed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "family": {
+          "type": "string"
+        },
+        "results": {
+          "$ref": "#/$defs/PlayerResults"
+        },
+        "stats": {
+          "description": "Stats is the game's own part of the report, whose fields its page script draws; left out where the filters leave no game."
+        }
+      },
+      "required": [
+        "family",
+        "results"
+      ],
+      "type": "object"
+    },
     "PlayerRequest": {
       "description": "playerRequest is the body of the actions that only name the player: undo, resign, start, leave and auto-play-impulse.",
       "properties": {
@@ -5820,6 +5846,122 @@
       },
       "required": [
         "player_name"
+      ],
+      "type": "object"
+    },
+    "PlayerResults": {
+      "description": "PlayerResults is what a report says of any game: how often its player won, and as and against whom. Each list has the most played first.",
+      "properties": {
+        "endings": {
+          "items": {
+            "$ref": "#/$defs/StatsTally"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "factions": {
+          "items": {
+            "$ref": "#/$defs/StatsTally"
+          },
+          "type": "array"
+        },
+        "favorites": {
+          "description": "Favorites is every faction played, whatever faction the report is narrowed to; Factions only those it is narrowed to.",
+          "items": {
+            "$ref": "#/$defs/StatsTally"
+          },
+          "type": "array"
+        },
+        "games": {
+          "type": "integer"
+        },
+        "longest_streak": {
+          "type": "integer"
+        },
+        "opponents": {
+          "description": "Opponents counts a game once for each kind of opponent at its table.",
+          "items": {
+            "$ref": "#/$defs/StatsTally"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "players": {
+          "items": {
+            "$ref": "#/$defs/StatsTally"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "streak": {
+          "description": "Streak is the games won in a row up to the last one, and LongestStreak the most there have been.",
+          "type": "integer"
+        },
+        "won": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "games",
+        "won",
+        "players",
+        "opponents",
+        "endings",
+        "streak",
+        "longest_streak"
+      ],
+      "type": "object"
+    },
+    "PlayerStats": {
+      "description": "PlayerStats is what there is of a player's statistics: the games they have some in, the most played first, and the report of the one asked for.",
+      "properties": {
+        "games": {
+          "items": {
+            "$ref": "#/$defs/PlayerStatsGame"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "report": {
+          "$ref": "#/$defs/PlayerReport"
+        }
+      },
+      "required": [
+        "games"
+      ],
+      "type": "object"
+    },
+    "PlayerStatsGame": {
+      "description": "PlayerStatsGame is a game family a player has statistics in.",
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "game_def_id": {
+          "description": "GameDefID is the family's own game, to ask for its report by.",
+          "type": "string"
+        },
+        "games": {
+          "description": "Games is how many finished games they count.",
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "family",
+        "game_def_id",
+        "name",
+        "games"
       ],
       "type": "object"
     },
@@ -6734,6 +6876,27 @@
       ],
       "type": "object"
     },
+    "StatsTally": {
+      "description": "StatsTally counts the games of one kind: played as a faction, against a bot, with so many at the table, ended one way.",
+      "properties": {
+        "games": {
+          "type": "integer"
+        },
+        "key": {
+          "description": "Key is the faction's, the bot's name (\"\" for people), the number of players or the end_reason.",
+          "type": "string"
+        },
+        "won": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "games",
+        "won"
+      ],
+      "type": "object"
+    },
     "SuitDef": {
       "description": "SuitDef is one suit: how it is named and its pip. What a client paints it in is the client's (ADR 0154: the web page's web.yaml), and whether it is red or black, where the rules ask, is its place in suit_order (ADR 0122).",
       "properties": {
@@ -7172,9 +7335,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.54.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.55.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.54.0",
+  "x-api-version": "1.55.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
@@ -7358,6 +7521,11 @@
     "GET /api/me/games": {
       "response": {
         "$ref": "#/$defs/OwnGamesResponse"
+      }
+    },
+    "GET /api/players/{handle}/stats": {
+      "response": {
+        "$ref": "#/$defs/PlayerStats"
       }
     },
     "GET /api/rtc/config": {

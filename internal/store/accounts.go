@@ -187,8 +187,10 @@ func (s *Store) CreateAccount(ctx context.Context, a NewAccount) (int64, error) 
 // becomeAccount turns a guest's principal into the account's: the guest's
 // seats, games and lines are the account's from now on, without a rewrite.
 func becomeAccount(ctx context.Context, tx *Tx, principalID string, accountID int64) error {
-	_, err := tx.exec(ctx, "becomeAccount", `UPDATE principals SET kind = ?, account_id = ? WHERE id = ?`, KindAccount, accountID, principalID)
-	return err
+	if _, err := tx.exec(ctx, "becomeAccount", `UPDATE principals SET kind = ?, account_id = ? WHERE id = ?`, KindAccount, accountID, principalID); err != nil {
+		return err
+	}
+	return reopenSummariesOf(ctx, tx, principalID)
 }
 
 // AccountByHandle finds an account by its handle, in any case.
@@ -473,6 +475,10 @@ func (s *Store) MergePrincipal(ctx context.Context, from, into string) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	// Before the seats move, while they still say whose they were.
+	if err := reopenSummariesOf(ctx, tx, from); err != nil {
+		return err
+	}
 	for _, q := range []string{
 		`UPDATE players SET principal_id = ? WHERE principal_id = ?`,
 		`UPDATE games SET owner_principal_id = ? WHERE owner_principal_id = ?`,

@@ -165,6 +165,7 @@ func (h *handlers) mountOpenGamesAndRatings(r chi.Router) {
 	r.Get("/rated-games", h.handleRatedGames)
 	r.Post("/rated-games/{code}/remove", h.handleRemoveRatedGame)
 	r.Get("/players/{handle}/badges", h.handlePlayerBadges)
+	r.Get("/players/{handle}/stats", h.handlePlayerStats)
 	r.Get("/badges", h.handleBadges)
 }
 

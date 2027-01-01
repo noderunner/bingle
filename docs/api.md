@@ -388,6 +388,7 @@ the same two accounts in one game family, change nothing.
 | `GET /ratings` | `{games: [{family, name, players}]}`: the games with a leaderboard |
 | `GET /ratings/{family}?limit=` | `{family, players: [{rank, handle, rating, provisional?, games}]}`, highest first, at most 100 |
 | `GET /players/{handle}/badges` | `{badges: [{badge, name, description, family, game, awarded_at, room?, hidden?, against}]}`, oldest first, one per way each badge was earned (`against`: `people` or `bots`), for accounts only (`403` for a guest). Others see those shown to everyone; the account itself also sees those waiting for their game to end (`hidden`) and the `room` each was earned in ([badges.md](badges.md)) |
+| `GET /players/{handle}/stats?game_def_id=&faction=&opponents=` | `{games, report?}`, for anybody, a guest too ([ADR 0188](decisions/0188-a-players-statistics-are-summaries-of-their-games.md)): `games` is `[{family, game_def_id, name, games}]`, those the account has statistics in, the most played first. With `game_def_id`, `report` is `{family, factions?, results, stats?}` over its finished games of that family, narrowed to one `faction` and to `opponents` (`people`: a person at another seat; `bots`: bots at every other). `factions` are those there are to narrow by. `results` is `{games, won, favorites?, factions?, players, opponents, endings, streak, longest_streak}`, each list of `{key, games, won}`, the most played first: `favorites` by faction whatever `faction` says, `opponents` by the bot's name, or `""` for people, who are never named. `stats` is the game's own part, drawn by its page script; any `room` in it is there only for the account itself, while the game is kept. `404` for no such account or game, or a game that keeps no statistics; `400` for another `opponents` |
 | `GET /badges` | `{badges: [{badge, name, description, platform?, family?, game?, kind, bot?, bots?, when}]}`: every badge there is to earn, the platform's first, then each game's by its name, for anybody. `kind` is `player`, `rated` or `bot`, `bot` naming a bot badge's weakest bot; `bots` says a player badge is also earned, as its bots award, in a game with a bot at a seat; `family` and `game` are a game's badge's, or a platform badge's that names one ([badges.md](badges.md)) |
 | `GET /bot-ratings` | `{games: [{family, name, bots: [{rank, bot, label, rating, provisional?, games, won, drawn, lost}]}]}`: the bot ladder ([ADR 0160](decisions/0160-a-bot-ladder.md)), Tactical, Minimax and MCTS in each game they have played for it, the highest first. It is apart from people's ratings: no bot is in the routes above, and no person here |
 | `GET /players/{handle}/ratings` | `{ratings: [{family, name, rating, provisional?, games, won, drawn, lost, listed}]}`: others see only the `listed` ones (5 rated games against at least 3 opponents); the account itself sees all |
@@ -643,7 +644,8 @@ bundled Python client.
 
 Bot-versus-bot games run in the background and measured (see ADR 0034). Any game can be batched;
 a game whose family registers a practice study (`batch.Study`, [ADR 0126](decisions/0126-a-game-describes-its-own-practice.md))
-also picks per seat, measures more than the outcome and adds its own part to the report. Cthulhu Wars'
+also picks per seat, measures more than the outcome and adds its own part to the report. Where the study is a
+`batch.PlayerStudy` too, its players have statistics at `GET /players/{handle}/stats`. Cthulhu Wars'
 picks a cult per seat, has the option `hp` (the High Priests) and reports per cult.
 
 | Route | |
