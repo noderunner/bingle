@@ -5552,6 +5552,10 @@
         "label": {
           "type": "string"
         },
+        "max": {
+          "description": "Max (a Slot of an area-choice) is how many positions the Slot may lie on at the most, each once: its value is then a list of at least one of them, or a position alone. Without it a Slot lies on one.",
+          "type": "integer"
+        },
         "recommended": {
           "description": "Recommended (a Slot of a book-swap) is the id of the Choice that suits it best.",
           "type": "string"
@@ -5590,7 +5594,7 @@
           "type": "string"
         },
         "slots": {
-          "description": "Slots (kind \"book-swap\") are the things a choice may replace, each in the cult named by its ID: the page offers a Choice for every Slot whose cult is at the table. Those of an \"area-choice\" are what the creator lays on the board: its value is a map from each Slot's ID to a position's.",
+          "description": "Slots (kind \"book-swap\") are the things a choice may replace, each in the cult named by its ID: the page offers a Choice for every Slot whose cult is at the table. Those of an \"area-choice\" are what the creator lays on the board: its value is a map from each Slot's ID to a position's, or to a list of them where the Slot has a Max.",
           "items": {
             "$ref": "#/$defs/OptionChoice"
           },
@@ -7164,9 +7168,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.52.1. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.53.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.52.1",
+  "x-api-version": "1.53.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

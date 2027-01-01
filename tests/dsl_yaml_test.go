@@ -94,6 +94,23 @@ func TestLoadYAML_ConvertsAndParses(t *testing.T) {
 	}
 }
 
+// TestLoadYAML_ASlotSaysHowManyPositionsItTakes: a client reads from the
+// description whether a slot of an area-choice lies on one position or on several.
+func TestLoadYAML_ASlotSaysHowManyPositionsItTakes(t *testing.T) {
+	src := minimalYAML + "options:\n  - id: marks\n    label: Marks\n    kind: area-choice\n    slots:\n      - {id: home, label: Home}\n      - {id: springs, label: Springs, max: 3}\n"
+	def, err := dsl.Parse(mustLoad(t, map[string]string{"g.yaml": src}, "g.yaml"))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	got, err := json.Marshal(def.Options[0].Slots)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `[{"id":"home","label":"Home"},{"max":3,"id":"springs","label":"Springs"}]`; string(got) != want {
+		t.Errorf("a client is sent %s, want %s", got, want)
+	}
+}
+
 func TestLoadYAML_KeepsKeyOrderAndTypes(t *testing.T) {
 	src := "id: x\nname: '007'\nparams:\n  zeta: 1\n  alpha: 2.5\n  on: yes\n  flag: true\n  none: null\n  day: 2026-10-31\n  text: |\n    two\n    lines\n"
 	// "params" is free-form, so the check lets anything through it.
