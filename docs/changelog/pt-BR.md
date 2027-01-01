@@ -2,6 +2,11 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.194.7 - 2027-01-01
+
+### Bingle Core 0.194.7
+- Uma jogada de várias escolhas agora é salva inteira de uma só vez, nunca em parte
+
 ## 0.194.6 - 2026-12-31
 
 ### Bingle Core 0.194.6

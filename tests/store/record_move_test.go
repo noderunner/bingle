@@ -526,3 +526,48 @@ func TestRecordMove_ASharedDrawOrALossForEveryoneIsKept(t *testing.T) {
 		t.Errorf("a winner: winner %v all lost %v", g.WinnerSeat, g.AllLost())
 	}
 }
+
+// RecordMoves writes an impulse's selections in one transaction: numbered in order, or, when one fails,
+// not at all.
+func TestRecordMoves_AllOrNothing(t *testing.T) {
+	s := newRecordMoveTestStore(t)
+	ctx := t.Context()
+	game, _, err := s.CreateGame(ctx, "ROOMALL", "test-freeplay", `{"at":0}`, "Alice", "white")
+	if err != nil {
+		t.Fatal(err)
+	}
+	one := store.MoveInput{Seat: 1, Color: "white", To: "a1", ResultingBoardState: `{"at":1}`, NextImpulseSeat: 1}
+	two := store.MoveInput{Seat: 1, Color: "white", To: "a2", ResultingBoardState: `{"at":2}`, NextImpulseSeat: 2, EndsImpulse: true}
+	seen := func() (int, store.Game) {
+		t.Helper()
+		moves, err := s.ListMoves(ctx, game.ID, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := s.GetGame(ctx, "ROOMALL")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(moves), g
+	}
+
+	fails := two
+	fails.SwapSeats = true // nobody sits in seat 2 to change places with
+	if _, err := s.RecordMoves(ctx, game.ID, []store.MoveInput{one, fails}); err == nil {
+		t.Fatal("RecordMoves with a selection that fails: no error")
+	}
+	if n, g := seen(); n != 0 || g.MoveSeq != 0 || g.Ply != 0 || g.BoardState != `{"at":0}` {
+		t.Errorf("after the failure: %d rows, seq %d, ply %d, position %s; want nothing recorded", n, g.MoveSeq, g.Ply, g.BoardState)
+	}
+
+	moves, err := s.RecordMoves(ctx, game.ID, []store.MoveInput{one, two})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(moves) != 2 || moves[0].Seq != 1 || moves[1].Seq != 2 || moves[0].Ply != 1 || moves[1].Ply != 1 {
+		t.Errorf("recorded %+v, want seqs 1 and 2 of ply 1", moves)
+	}
+	if n, g := seen(); n != 2 || g.MoveSeq != 2 || g.Ply != 1 || g.BoardState != `{"at":2}` {
+		t.Errorf("after both: %d rows, seq %d, ply %d, position %s", n, g.MoveSeq, g.Ply, g.BoardState)
+	}
+}

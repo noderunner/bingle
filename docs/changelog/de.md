@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.194.7 - 2027-01-01
+
+### Bingle Core 0.194.7
+- Ein Zug aus mehreren Entscheidungen wird jetzt immer als Ganzes gespeichert, nie nur zum Teil
+
 ## 0.194.6 - 2026-12-31
 
 ### Bingle Core 0.194.6

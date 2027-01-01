@@ -136,7 +136,8 @@ func (m *Manager) PlayAt(ctx context.Context, roomCode, name string, mv state.Se
 
 // playSelections plays sels for name under the room lock. whole says sels are an
 // impulse, checked as one with state.ApplyImpulse before anything is recorded;
-// each selection is then recorded as a row of its own, numbered with its ply.
+// each selection is then a row of its own, numbered with its ply, and all the
+// rows are recorded together or not at all.
 func (m *Manager) playSelections(ctx context.Context, roomCode, name string, sels []state.Selection, ply *int, whole bool) (MoveOutcome, error) {
 	roomCode = canonRoom(roomCode)
 	unlock := m.lockRoom(ctx, roomCode)
@@ -190,20 +191,16 @@ func (m *Manager) playSelections(ctx context.Context, roomCode, name string, sel
 		}
 	}
 
-	var outcome MoveOutcome
-	var notations []string
-	for i, mv := range sels {
-		if i > 0 {
-			if game, err = m.loadGame(ctx, roomCode, true); err != nil {
-				return MoveOutcome{}, err
-			}
-		}
-		if outcome, err = m.applyAndRecord(ctx, compiled, game, player, mv); err != nil {
-			return MoveOutcome{}, err
-		}
-		notations = append(notations, outcome.Notation)
+	outcomes, err := m.applyAndRecordAll(ctx, compiled, game, player, sels, madeByPlayer)
+	if err != nil {
+		return MoveOutcome{}, err
+	}
+	notations := make([]string, len(outcomes))
+	for i, o := range outcomes {
+		notations[i] = o.Notation
 	}
 	// The move is the whole impulse: its notation is all of its selections'.
+	outcome := outcomes[len(outcomes)-1]
 	outcome.Notation = strings.Join(notations, state.SelectionSeparator)
 
 	outcome.BotMoves = m.runBots(ctx, roomCode)
