@@ -69,6 +69,11 @@ func servePrivate(t *testing.T, a *app.App) string {
 	return srv.URL
 }
 
+// healthPageDrawn is the last thing health.js puts up. The cards come before it
+// one by one, with a request between them, so a card on screen does not mean
+// that the page is complete.
+const healthPageDrawn = `#health-root a[href^="/metrics/history.csv"]`
+
 // The page draws itself from the history, without throwing.
 func TestWebHealthPage_DrawsFromTheHistory(t *testing.T) {
 	baseURL := newHealthServer(t)
@@ -83,8 +88,7 @@ func TestWebHealthPage_DrawsFromTheHistory(t *testing.T) {
 	var cards, text string
 	if err := runSteps(ctx,
 		stepNavigate(baseURL+"/metrics/health"),
-		// The script replaces the "Loading…" shell with cards.
-		stepWaitVisible(`#health-root section.card`),
+		stepWaitVisible(healthPageDrawn),
 		stepEvalTo(`String(document.querySelectorAll("#health-root section.card").length)`, &cards),
 		stepText(`#health-root`, &text),
 	); err != nil {
@@ -141,7 +145,7 @@ func TestWebHealthPage_SaysWhenThereIsNoHistory(t *testing.T) {
 	var text string
 	if err := runSteps(ctx,
 		stepNavigate(baseURL+"/metrics/health"),
-		stepWaitVisible(`#health-root section.card`),
+		stepWaitVisible(healthPageDrawn),
 		stepText(`#health-root`, &text),
 	); err != nil {
 		t.Fatalf("driving the health page: %v", err)

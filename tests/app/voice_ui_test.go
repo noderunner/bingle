@@ -102,8 +102,8 @@ func TestVoiceUI_MicInTheChatAndTheMembersInTheTopBar(t *testing.T) {
 	if evalBool(t, ctx, `!!document.querySelector("#chat-card #voice-peers, #chat-card #voice-ptt, #chat-card select")`) {
 		t.Error("who is in the call, or its settings, are in the chat card")
 	}
-	// The lit microphone opens the panel.
-	clickSel(t, ctx, "#voice-join")
+	// The lit microphone opens the panel, once the page is done joining.
+	clickWhenReady(t, ctx, "#voice-join")
 	waitJS(t, ctx, "the panel", `!document.getElementById("voice-pop").hidden`, 5*time.Second)
 	if got, want := evalString(t, ctx, `document.getElementById("voice-pop-title").textContent`), "Channel - "+room; got != want {
 		t.Errorf("the panel's title = %q, want %q", got, want)
