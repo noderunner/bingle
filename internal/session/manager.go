@@ -56,6 +56,10 @@ type Manager struct {
 	// badgesDue wakes (see RunBadges).
 	badgesMu  sync.Mutex
 	badgesDue chan struct{}
+	// summariesMu: one reader of finished games at a time, which summariesDue
+	// wakes (see RunSummaries).
+	summariesMu  sync.Mutex
+	summariesDue chan struct{}
 	// tournamentsMu: one thing at a time moves tournaments on. It is taken before any room lock.
 	tournamentsMu sync.Mutex
 	// mayEnterTournament is the capability check for entering (nil: anybody with
@@ -97,14 +101,15 @@ type Manager struct {
 // manager first (see Close).
 func NewManager(st *store.Store, cat *catalog.Catalog) *Manager {
 	m := &Manager{
-		store:     st,
-		catalog:   cat,
-		hub:       newHub(),
-		bots:      bots.NewRegistry(),
-		now:       time.Now,
-		upSince:   time.Now(),
-		roomLocks: make(map[string]*sync.Mutex),
-		badgesDue: make(chan struct{}, 1),
+		store:        st,
+		catalog:      cat,
+		hub:          newHub(),
+		bots:         bots.NewRegistry(),
+		now:          time.Now,
+		upSince:      time.Now(),
+		roomLocks:    make(map[string]*sync.Mutex),
+		badgesDue:    make(chan struct{}, 1),
+		summariesDue: make(chan struct{}, 1),
 	}
 	m.presence = presence.New(presenceHost{m})
 	m.stopCtx, m.stop = context.WithCancel(context.Background())

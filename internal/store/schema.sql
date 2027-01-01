@@ -743,6 +743,28 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_best ON scores(account_id, game_def_id, score);
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores(game_def_id, score);
 
+-- What an account did in one finished game, for its statistics (ADR 0188):
+-- numbers and ids, written once by the game's study when the game was read.
+-- The game is kept by id without a reference, since retention may delete it:
+-- its numbers outlive it. opponents is the other seats, as JSON: who played
+-- each, a bot by its id, and a person as "" and never by name.
+CREATE TABLE IF NOT EXISTS game_summaries (
+    account_id  INTEGER NOT NULL REFERENCES accounts(id),
+    game_id     INTEGER NOT NULL,
+    family      TEXT NOT NULL,
+    game_def_id TEXT NOT NULL,
+    seat        INTEGER NOT NULL,
+    faction     TEXT NOT NULL DEFAULT '',
+    result      TEXT NOT NULL, -- won | drawn | lost
+    end_reason  TEXT NOT NULL DEFAULT '',
+    opponents   TEXT NOT NULL DEFAULT '[]',
+    summary     TEXT NOT NULL,
+    ended_at    TEXT NOT NULL,
+    PRIMARY KEY (account_id, game_id)
+);
+CREATE INDEX IF NOT EXISTS idx_game_summaries_family ON game_summaries(account_id, family, ended_at);
+CREATE INDEX IF NOT EXISTS idx_game_summaries_game ON game_summaries(game_id);
+
 -- Major announcements (ADR 0155): what an administrator wrote, shown once in
 -- the welcome tour's card to each guest or account that existed before it was
 -- published. A withdrawn one is offered and listed no more, but kept.

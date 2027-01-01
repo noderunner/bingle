@@ -116,6 +116,26 @@ func (m *Metrics) GameCount(outcome CountOutcome) {
 	m.gameCounts.WithLabelValues(string(outcome)).Inc()
 }
 
+// SummaryOutcome is what became of a finished game looked at for its players'
+// statistics (ADR 0188): a closed set of labels.
+type SummaryOutcome string
+
+const (
+	SummaryRead    SummaryOutcome = "read"
+	SummarySkipped SummaryOutcome = "skipped"
+	SummaryFailed  SummaryOutcome = "failed"
+)
+
+// GameSummary records what became of a finished game's summaries. "failed" is
+// the one to watch: a game nothing could read is missing from its players'
+// statistics, and retention may delete it.
+func (m *Metrics) GameSummary(outcome SummaryOutcome) {
+	if m == nil {
+		return
+	}
+	m.gameSummaries.WithLabelValues(string(outcome)).Inc()
+}
+
 // BadgeCheck is what became of a game's badges checked during play (ADR
 // 0130): a closed set of labels.
 type BadgeCheck string

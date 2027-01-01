@@ -584,6 +584,7 @@ func TestTournament_RetentionWaitsForTheEndAndTheResultsStay(t *testing.T) {
 	if d = w.detail(org.ctx, id); d.Status != store.TournamentFinished {
 		t.Fatalf("after its game: %+v", d.TournamentSummary)
 	}
+	w.m.RecordSummaries(ctx) // what retention waits for (ADR 0188)
 	if n, err = w.st.DeleteInactiveGames(ctx, future); err != nil || n != 1 {
 		t.Fatalf("retention after the end: %d, %v", n, err)
 	}

@@ -168,6 +168,8 @@ export const api = {
 	botRatings: () => call("/api/bot-ratings"),
 	playerRatings: (handle) => call(`/api/players/${enc(handle)}/ratings`),
 	playerBadges: (handle) => call(`/api/players/${enc(handle)}/badges`),
+	// What is narrowed: {game_def_id, faction, opponents}; nothing for the games there are statistics of.
+	playerStats: (handle, narrowed = {}) => call(`/api/players/${enc(handle)}/stats?${new URLSearchParams(Object.entries(narrowed).filter(([, v]) => v))}`),
 	badges: () => call("/api/badges"),
 	gameLook: (id) => call(`/api/game-defs/${enc(id)}/web`),
 	guestKey: () => call("/api/guest/key"),

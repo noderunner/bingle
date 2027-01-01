@@ -69,6 +69,8 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "POST /api/games/{code}/remove", request: reflect.TypeFor[seatRequest](), response: reflect.TypeFor[gameStatusResponse]()},
 	{route: "GET /api/me/games", response: reflect.TypeFor[ownGamesResponse]()},
 	{route: "GET /api/me/deals", response: reflect.TypeFor[ownDealsResponse]()},
+	// A player's statistics (ADR 0188); its query is in docs/api.md.
+	{route: "GET /api/players/{handle}/stats", response: reflect.TypeFor[session.PlayerStats]()},
 	{route: "POST /api/bot-matches", request: reflect.TypeFor[botMatchRequest](), response: reflect.TypeFor[botMatchResponse]()},
 
 	// Practice batches (ADR 0034, ADR 0161), on a server that runs them. Deleting

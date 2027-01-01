@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/noderunner/bingle/internal/engine/catalog"
 	"github.com/noderunner/bingle/internal/engine/state"
@@ -45,6 +46,48 @@ type Study interface {
 	// Score is how the seat that played pick fared in one game: whether it
 	// won and each measure's value. ok is false when pick did not play.
 	Score(rec Record, pick string) (won bool, values map[string]float64, ok bool)
+}
+
+// A PlayerStudy is a Study that also reports what one player did over all the
+// games of the family they have finished (ADR 0188). A finished game is read
+// once, by the study's Observer from its saved positions, and Summary keeps what
+// one seat did in it; a report adds up the summaries and reads no game again.
+type PlayerStudy interface {
+	Study
+	// Summary is what a report needs of seat in a finished game: numbers and
+	// ids, and nothing that names a player. metrics is what the game's
+	// Observer returned from Finish.
+	Summary(game *catalog.CompiledGame, metrics json.RawMessage, seat int) (json.RawMessage, error)
+	// PlayerReport adds up a player's games, given oldest first and already
+	// narrowed by what the reader asked for. What any game has (games won, by
+	// faction and opponent) the platform adds up itself.
+	PlayerReport(games []PlayerGame) (json.RawMessage, error)
+}
+
+// PlayerGame is one finished game of a player's report.
+type PlayerGame struct {
+	// GameID is the game it was played as.
+	GameID  string
+	Seat    int
+	Faction string
+	// Result is "won", "drawn" or "lost", and EndReason how the game ended.
+	Result    string
+	EndReason string
+	EndedAt   time.Time
+	Opponents []Opponent
+	// Room is the game's room, to link to it: only in the report its own
+	// player reads, and only while the game is kept. A report shows it to
+	// whoever reads it, so it is "" for anybody else.
+	Room string
+	// Summary is what Summary kept of it.
+	Summary json.RawMessage
+}
+
+// Opponent is another seat of a player's game: the label of the bot that
+// played it, or "" for a person, whom no report names.
+type Opponent struct {
+	Seat int
+	Bot  string
 }
 
 // Observer watches one game: every applied selection, then the end. Finish
@@ -103,4 +146,10 @@ func StudyOf(game *catalog.CompiledGame) Study {
 	studiesMu.Lock()
 	defer studiesMu.Unlock()
 	return studies[fam]
+}
+
+// PlayerStudyOf is the study of game's family if it reports on players, or nil.
+func PlayerStudyOf(game *catalog.CompiledGame) PlayerStudy {
+	s, _ := StudyOf(game).(PlayerStudy)
+	return s
 }

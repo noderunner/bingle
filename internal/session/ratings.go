@@ -86,6 +86,7 @@ func (m *Manager) finished(game store.Game, family, reason string) {
 		// not. Every game but a tutorial is counted for its players. What a
 		// stop cuts short stays pending, and RunResults writes it.
 		m.detach(m.RecordResults)
+		m.wakeSummaries()
 	}
 	if game.TournamentID != 0 {
 		m.detach(m.AdvanceTournaments)

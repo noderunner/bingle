@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.195.0 - 2027-01-01
+
+### Bingle Core 0.195.0
+- Spielerstatistik: ein Tab neben den laufenden Partien mit deinen Ergebnissen in einem Spiel, bei Spielen, die sie führen. Die Seite eines Spielers zeigt seine
+
 ## 0.194.9 - 2027-01-01
 
 ### Bingle Core 0.194.9

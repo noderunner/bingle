@@ -1,5 +1,6 @@
 // A player's page: /players/{handle}. Their badges, which every account may
-// see (ADR 0130), and the ratings they show on a leaderboard. Your own page
+// see (ADR 0130), the ratings they show on a leaderboard, and their statistics
+// in each game that has them, for anybody (ADR 0188). Your own page
 // shows you what others see: the badges you hold, without those still
 // waiting for their game to end.
 
@@ -8,6 +9,7 @@ import { installNav } from "./nav.js";
 import { api, whoAmI } from "./api.js";
 import { paintShelf } from "./badges.js";
 import { ratingText } from "./ratings.js";
+import { drawsPlayerStats, mountPlayerStats } from "./player-stats.js";
 import { t, tParts } from "./i18n.js";
 
 installNav();
@@ -52,6 +54,19 @@ function paintRatings() {
 		.catch(() => {});
 }
 
+async function paintStats() {
+	const { games } = await api.playerStats(handle);
+	const infos = (await Promise.all(games.map((g) => api.gameDef(g.game_def_id).catch(() => null)))).filter(drawsPlayerStats);
+	if (!infos.length) return;
+	const select = document.getElementById("player-stats-game");
+	for (const info of infos) select.append(new Option(games.find((g) => g.game_def_id === info.id).name, info.id));
+	const report = mountPlayerStats(document.getElementById("player-stats"), handle);
+	const show = () => report.show(infos.find((info) => info.id === select.value));
+	select.addEventListener("change", show);
+	document.getElementById("player-stats-box").hidden = false;
+	show();
+}
+
 async function paint() {
 	const me = await whoAmI().catch(() => null);
 	if (!me || me.kind !== "account") {
@@ -75,3 +90,4 @@ async function paint() {
 }
 
 paint();
+paintStats().catch(() => {});
