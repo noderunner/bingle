@@ -6,6 +6,7 @@ Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, d
 
 ### Bingle Core 0.194.9
 - Spiele können jetzt jadegrüne Figuren haben
+- Für einen Zug gesammelte Einheiten zeigen jetzt, was sie zusammen kosten, wenn das weniger ist als einzeln
 
 ## 0.194.8 - 2027-01-01
 

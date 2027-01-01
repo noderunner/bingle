@@ -222,6 +222,9 @@ type OptionChoice struct {
 	Label string `json:"label"`
 	// Color is the seat color the choice brings with it.
 	Color string `json:"color,omitempty"`
+	// Needs is the id of a bool option without which a table is refused this choice: a client offers it only while that
+	// is on. A game made with the option on has a parameter of that name that is true.
+	Needs string `json:"needs,omitempty"`
 	Text  string `json:"text,omitempty"`
 }
 

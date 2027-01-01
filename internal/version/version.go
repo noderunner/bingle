@@ -23,4 +23,4 @@ const Engine = "0.194.9"
 //
 // Clients ignore the fields they do not know, which is what keeps an addition
 // minor.
-const API = "1.53.0"
+const API = "1.54.0"

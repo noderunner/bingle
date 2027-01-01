@@ -6,6 +6,7 @@ Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor
 
 ### Bingle Core 0.194.9
 - Los juegos ya pueden tener piezas de color jade
+- Las unidades reunidas para un movimiento muestran ahora lo que cuestan juntas, cuando es menos que por separado
 
 ## 0.194.8 - 2027-01-01
 

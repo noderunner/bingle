@@ -6,6 +6,7 @@ Ce qui a changé dans Bingle, du plus récent au plus ancien. Bingle Core (le se
 
 ### Bingle Core 0.194.9
 - Les jeux peuvent désormais avoir des pièces couleur jade
+- Les unités réunies pour un déplacement affichent maintenant leur coût ensemble, quand il est moindre que séparément
 
 ## 0.194.8 - 2027-01-01
 
