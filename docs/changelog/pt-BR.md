@@ -2,6 +2,12 @@
 
 O que mudou no Bingle, do mais recente ao mais antigo. O Bingle Core (o servidor, o motor e o cliente web) e cada jogo têm versão própria, e cada entrada diz qual mudou. As entradas anteriores à 0.124.0 estão só em inglês.
 
+## 0.194.9 - 2027-01-01
+
+### Bingle Core 0.194.9
+- Os jogos agora podem ter peças cor de jade
+- As unidades reunidas para um movimento agora mostram quanto custam juntas, quando é menos do que separadas
+
 ## 0.194.8 - 2027-01-01
 
 ### Bingle Core 0.194.8

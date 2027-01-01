@@ -5556,6 +5556,10 @@
           "description": "Max (a Slot of an area-choice) is how many positions the Slot may lie on at the most, each once: its value is then a list of at least one of them, or a position alone. Without it a Slot lies on one.",
           "type": "integer"
         },
+        "needs": {
+          "description": "Needs is the id of a bool option without which a table is refused this choice: a client offers it only while that is on. A game made with the option on has a parameter of that name that is true.",
+          "type": "string"
+        },
         "recommended": {
           "description": "Recommended (a Slot of a book-swap) is the id of the Choice that suits it best.",
           "type": "string"
@@ -7168,9 +7172,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.53.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.54.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.53.0",
+  "x-api-version": "1.54.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

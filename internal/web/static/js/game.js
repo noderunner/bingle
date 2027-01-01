@@ -1243,8 +1243,10 @@ function unitCost(moves, piece, from) {
 	return costs.length ? Math.min(...costs) : null;
 }
 
-function queueCost(moves = queueMoves()) {
-	return queuedUnits().reduce((sum, u) => sum + (unitCost(moves, u.piece, u.from) || 0), 0);
+/** What the queue costs at least: units may cost less together than each alone, and where they go is not known yet. */
+function queueCost() {
+	const totals = [...queueTotals().values()];
+	return totals.length ? Math.min(...totals) : 0;
 }
 
 function counterOf(seat, id) {
@@ -1258,12 +1260,12 @@ function powerOf(seat) {
 
 const groupPurse = () => counterOf(S.game.impulse_seat, groupMove().counter);
 
-/** The areas every queued unit can reach and the seat can pay to send them to. `extra` is a {from, piece} to try with them. */
-function queueDestinations(extra = null) {
+/** What the queued units cost together, by each area that all of them can reach. `extra` is a {from, piece} to try with them. */
+function queueTotals(extra = null) {
 	const moves = queueMoves();
 	const units = S.moveQueue ? queuedUnits() : [];
 	if (extra) units.push(extra);
-	const out = new Set();
+	const out = new Map();
 	if (!units.length) return out;
 	const places = new Set(moves.filter((m) => m.from === units[0].from && m.piece === units[0].piece).map((m) => m.to));
 	for (const to of places) {
@@ -1271,9 +1273,15 @@ function queueDestinations(extra = null) {
 		if (steps.includes(undefined)) continue;
 		// Whether the units may go together at all is the game's to say, as is the price.
 		const total = groupMove().total(steps);
-		if (total !== null && total <= groupPurse().value) out.add(to);
+		if (total !== null) out.set(to, total);
 	}
 	return out;
+}
+
+/** The areas every queued unit can reach and the seat can pay to send them to. */
+function queueDestinations(extra = null) {
+	const purse = groupPurse().value;
+	return new Set([...queueTotals(extra)].filter(([, total]) => total <= purse).map(([to]) => to));
 }
 
 function queueTakes(pos, piece) {
@@ -1287,7 +1295,7 @@ function queueTakes(pos, piece) {
 	// Units may come from different areas, as long as some area is still in reach of them all.
 	const have = q.units.get(queueKey(pos, piece)) || 0;
 	const room = groupMove().room(rulesetView() || {}, piece, pos);
-	if (have >= room || queueCost(moves) + cost > groupPurse().value) return false;
+	if (have >= room) return false;
 	return queueDestinations({ from: pos, piece }).size > 0;
 }
 
@@ -2966,10 +2974,11 @@ async function loadFactions() {
 	render();
 }
 
-/** Narrowed when more factions were chosen at setup than there are seats. */
+/** Narrowed when more factions were chosen at setup than there are seats, and to those this table was set up to have. */
 function tableFactions() {
-	const pool = (S.info.params && S.info.params.faction_pool) || [];
-	return pool.length ? (S.factions || []).filter((c) => pool.includes(c.id)) : S.factions || [];
+	const params = S.info.params || {};
+	const pool = params.faction_pool || [];
+	return (S.factions || []).filter((c) => (!pool.length || pool.includes(c.id)) && (!c.needs || params[c.needs] === true));
 }
 
 function lobbyContext() {

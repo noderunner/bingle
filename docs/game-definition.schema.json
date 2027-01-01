@@ -1134,6 +1134,10 @@
           "description": "Max (a Slot of an area-choice) is how many positions the Slot may lie on at the most, each once: its value is then a list of at least one of them, or a position alone. Without it a Slot lies on one.",
           "type": "integer"
         },
+        "needs": {
+          "description": "Needs is the id of a bool option without which a table is refused this choice: a client offers it only while that is on. A game made with the option on has a parameter of that name that is true.",
+          "type": "string"
+        },
         "recommended": {
           "description": "Recommended (a Slot of a book-swap) is the id of the Choice that suits it best.",
           "type": "string"

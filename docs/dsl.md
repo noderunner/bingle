@@ -165,7 +165,7 @@ pieces:
 
 * A color is a name, never paint ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)).
   The web page paints the color words `white`, `black`, `red`, `blue`, `green`,
-  `yellow`, `orange`, `purple`, `teal`, `sand`, `brown`, `grey` and `crimson` as they say,
+  `yellow`, `orange`, `purple`, `teal`, `sand`, `brown`, `grey`, `crimson` and `jade` as they say,
   and any other color by seat: in the order of the seats that play it, then of
   `extra_colors`, each gets the paint of a word the game does not play, so two
   such colors never look the same. What a screen reader hears is still the
@@ -676,7 +676,9 @@ options:
 
 Options describe the choices of a creator for clients: `bool` is a check box,
 `seat-choice` a list per seat (each `choices[].id` at most once, `color` is the
-seat color it brings), `book-swap` a list of `choices` for every `slots[]`
+seat color it brings, `needs` the `id` of a `bool` option that has to be on for the
+table to have it: a client does not offer it without, and a game made with that
+option has a true parameter of its name), `book-swap` a list of `choices` for every `slots[]`
 entry whose cult (the slot's `id`) sits at the table, `area-choice` a position of
 the board for each of `slots[]`: `{"no-slimes": "europe", "slimes": "asia"}`,
 all of them or none. A slot with a `max` takes up to so many different positions,

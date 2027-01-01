@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -46,4 +47,49 @@ func TestWebSetup_TwoFactionsAreSetUpSeatBySeat(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitJS(t, ctx, "the opponent and who begins", `document.getElementById("slots-field") === null && `+asked+` && `+moves+` && !`+lobby, 20*time.Second)
+}
+
+// owlNeedsTheCourt has the server's answer say that one of Council's houses is only for a table with The Court.
+const owlNeedsTheCourt = `(() => {
+	const real = window.fetch;
+	window.fetch = async (url, init) => {
+		const res = await real(url, init);
+		if (!String(url).endsWith("/api/game-defs/test-council")) return res;
+		const info = await res.json();
+		info.options.find((o) => o.kind === "seat-choice").choices.find((c) => c.id === "owl").needs = "court";
+		return new Response(JSON.stringify(info), {status: 200, headers: {"Content-Type": "application/json"}});
+	};
+})()`
+
+// A choice that needs an option is offered in the lobby only at a table that has it.
+func TestWebLobby_AFactionThatNeedsAnOptionIsOfferedOnlyWithIt(t *testing.T) {
+	baseURL := newRESTTestServer(t)
+	for _, c := range []struct {
+		name  string
+		court bool
+		want  string
+	}{{"without it", false, "crow,stag,wolf,ram"}, {"with it", true, "crow,stag,wolf,ram,owl"}} {
+		t.Run(c.name, func(t *testing.T) {
+			var created createGameResponse
+			body := map[string]any{"game_def_id": "test-council", "player_name": "Alice", "lobby": true, "options": map[string]any{"houses": []string{"stag", "crow", "wolf", "ram"}, "court": c.court}}
+			if code := doJSON(t, "POST", baseURL+"/api/games", body, &created); code != 200 {
+				t.Fatalf("create: %d", code)
+			}
+			ctx, cancel := newChromedpContext(t, 60*time.Second)
+			defer cancel()
+			// openGameAs waits for a board, which a lobby does not have.
+			if err := runSteps(ctx,
+				stepAddScript(owlNeedsTheCourt),
+				stepNavigate(baseURL+"/healthz"),
+				stepEval(fmt.Sprintf(`localStorage.setItem("bingle.games", JSON.stringify([{code: %q, def: "test-council", name: "Alice", ts: Date.now()}])); localStorage.setItem("bingle.name", '"Alice"'); true`, created.RoomCode)),
+				stepNavigate(baseURL+"/game/"+created.RoomCode),
+			); err != nil {
+				t.Fatal(err)
+			}
+			waitJS(t, ctx, "an open seat's houses", `document.querySelector("select.lobby-faction-select") !== null`, 20*time.Second)
+			if got := evalString(t, ctx, `[...document.querySelector("select.lobby-faction-select").options].map((o) => o.value).join(",")`); got != c.want {
+				t.Errorf("the lobby offers %s, want %s", got, c.want)
+			}
+		})
+	}
 }
