@@ -402,6 +402,28 @@
       ],
       "type": "object"
     },
+    "ArrivalDTO": {
+      "description": "arrivalDTO is a piece that a selection brings to a position.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "color": {
+          "description": "Color is its color word, empty for what is nobody's, as a badge.",
+          "type": "string"
+        },
+        "piece": {
+          "description": "Piece is its kind, by its id in the game's pieces, or a badge of its display legend.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "piece",
+        "color"
+      ],
+      "type": "object"
+    },
     "BadgeEventData": {
       "description": "BadgeEventData is the wire form of a \"badge\" event.",
       "properties": {
@@ -4792,6 +4814,13 @@
         "piece": {
           "type": "string"
         },
+        "puts": {
+          "description": "Puts are the pieces that stand on a position after the selection and did not before, one entry for each, whether they are new or come from elsewhere, so that a client shows what arrives and does not guess it from Piece. Empty when nothing arrives, and absent when the server does not say: in some games with secrets, and for a selection that rolls or draws.",
+          "items": {
+            "$ref": "#/$defs/ArrivalDTO"
+          },
+          "type": "array"
+        },
         "to": {
           "type": "string"
         }
@@ -7335,9 +7364,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.55.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.56.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.55.0",
+  "x-api-version": "1.56.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"

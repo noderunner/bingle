@@ -130,7 +130,7 @@ type gen struct {
 
 	// open is set for the API's messages (Messages): an object lets unknown
 	// fields through, as a client must ignore them, and its fields without
-	// omitempty are required, null allowed where Go may send it. request is
+	// omitempty or omitzero are required, null allowed where Go may send it. request is
 	// set while a request body is described: its fields are then required
 	// only if listed in Messages.Request.
 	open     bool
@@ -267,7 +267,8 @@ func (g *gen) fields(t reflect.Type, props map[string]any, required *[]string) {
 			continue
 		}
 		name, opts, _ := strings.Cut(tag, ",")
-		omitempty := strings.Contains(","+opts+",", ",omitempty,")
+		// omitzero sends an empty list, and leaves out one that is nil: a null is never sent.
+		optional := strings.Contains(","+opts+",", ",omitempty,") || strings.Contains(","+opts+",", ",omitzero,")
 		if f.Anonymous && name == "" {
 			ft := f.Type
 			if ft.Kind() == reflect.Pointer {
@@ -287,7 +288,7 @@ func (g *gen) fields(t reflect.Type, props map[string]any, required *[]string) {
 		} else {
 			s = g.schema(f.Type)
 		}
-		if g.open && !omitempty {
+		if g.open && !optional {
 			*required = append(*required, name)
 			if nullable(f.Type) && g.special[f.Type] == nil {
 				s = orNull(s)

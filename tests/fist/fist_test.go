@@ -357,7 +357,8 @@ func TestMovesReportWhatTheyCapture(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, turned := state.SelectionEffects(g, st, 1, mv)
+		does := state.SelectionEffects(g, st, 1, mv)
+		got, turned := does.Captures, does.Converts
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%s would capture %v, want %v", c.move, got, c.want)
 		}

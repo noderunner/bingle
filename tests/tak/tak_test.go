@@ -1,6 +1,7 @@
 package tak_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/noderunner/bingle/internal/engine/board"
@@ -351,3 +352,24 @@ func TestStackMoveGameContinues(t *testing.T) {
 
 // boardID is a tiny helper for building PositionIDs inline in tests.
 func boardID(s string) board.PositionID { return board.PositionID(s) }
+
+// What arrives by a move, said before it is made (#575): the stone placed, which
+// in the opening is the other seat's, each piece of a stack where it drops, from
+// the bottom up, and a wall flattened under a capstone, a flat that was not there.
+func TestWhatArrivesByAMove(t *testing.T) {
+	g := loadGame(t, "tak-5x5")
+	for _, c := range []struct{ tps, move, want string }{
+		{"x5/x5/x5/x5/x5 1 1", "a1", "[{a1 {flat black}}]"},
+		{"x5/x5/x5/x5/211C,2,x3 1 10", "3a1>12", "[{b1 {flat black}} {c1 {flat white}} {c1 {cap white}}]"},
+		{"x5/x5/x5/x5/1C,2S,x3 1 10", "a1>*", "[{b1 {flat black}} {b1 {cap white}}]"},
+	} {
+		st, seat := position(t, g, c.tps)
+		mv, err := state.ParseMove(g, c.move)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprint(state.SelectionEffects(g, st, seat, mv).Puts); got != c.want {
+			t.Errorf("%s puts %s, want %s", c.move, got, c.want)
+		}
+	}
+}

@@ -52,7 +52,14 @@ type Offer struct {
 	To     bool   `json:"to,omitempty"`
 	// Choices are the values of its gestures that choose no position.
 	Choices []string `json:"choices,omitempty"`
+	// Puts are the kinds of piece that arrived by it (state.Effects.Puts), at
+	// any of the places looked at: empty when nothing did, and absent when the
+	// server says it of none of them.
+	Puts []string `json:"puts,omitzero"`
 }
+
+// looks is how many places of a selection are looked at for what arrives by it.
+const looks = 40
 
 func (o Offer) key() string {
 	return fmt.Sprintf("%s|%s|%t|%t|%s", o.Action, o.Piece, o.To, o.From, strings.Join(o.Choices, "|"))
@@ -157,6 +164,7 @@ func find(cat *catalog.Catalog, arg string) (*catalog.CompiledGame, error) {
 func offered(g *catalog.CompiledGame, games, plies int, seed int64) (Game, error) {
 	rng := rand.New(rand.NewSource(seed))
 	seen := map[string]Offer{}
+	looked := map[string]int{}
 	for range games {
 		st, seat := state.InitialState(g), state.FirstSeat(g)
 		for range plies {
@@ -166,7 +174,16 @@ func offered(g *catalog.CompiledGame, games, plies int, seed int64) (Game, error
 			}
 			for _, mv := range legal {
 				o := offer(g, mv)
-				seen[o.key()] = o
+				key := o.key()
+				was, ok := seen[key]
+				if ok {
+					o = was
+				}
+				if looked[key] < looks {
+					looked[key]++
+					o.add(state.SelectionEffects(g, st, seat, mv).Puts)
+				}
+				seen[key] = o
 			}
 			mv := legal[rng.Intn(len(legal))]
 			res, err := state.Apply(g, st, seat, mv)
@@ -206,6 +223,19 @@ func offer(g *catalog.CompiledGame, mv state.Selection) Offer {
 	return o
 }
 
+// add notes what arrives by the selection at one more place.
+func (o *Offer) add(puts []state.Arrival) {
+	if puts == nil {
+		return
+	}
+	kinds := append([]string{}, o.Puts...)
+	for _, a := range puts {
+		kinds = append(kinds, a.Piece)
+	}
+	slices.Sort(kinds)
+	o.Puts = slices.Compact(kinds)
+}
+
 // write writes the file with a line for each selection, so that a change of it
 // reads as what changed.
 func write(w io.Writer, played Played) error {
@@ -218,7 +248,7 @@ func write(w io.Writer, played Played) error {
 	line := func(v any) string {
 		doc, err := json.Marshal(v)
 		if err != nil {
-			panic(err) // strings and booleans alone
+			panic(err) // strings, lists of them and booleans alone
 		}
 		return string(doc)
 	}

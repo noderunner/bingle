@@ -74,6 +74,47 @@ func play(t *testing.T, g *catalog.CompiledGame, st *state.BoardState, seat int,
 	return res.NewState, res
 }
 
+// What arrives is said without a move being made (#575), and is what the position after it has.
+func TestWhatArrivesByAMove(t *testing.T) {
+	g := game(t, "fendo")
+	st := build([]string{"b2"}, []string{"f6"}, nil, 1)
+	var moved, stayed, added int
+	for _, mv := range fendo.New().Legal(g, st, 1) {
+		puts := state.SelectionEffects(g, st, 1, mv).Puts
+		if puts == nil {
+			t.Fatalf("%+v: not known", mv)
+		}
+		res, err := state.Apply(g, st, 1, mv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 0
+		for _, id := range res.NewState.Occupied() {
+			if _, was := st.Get(id); was {
+				continue
+			}
+			want++
+			if o, _ := res.NewState.Get(id); len(puts) != 1 || puts[0] != (state.Arrival{At: id, Occupant: o}) {
+				t.Errorf("%+v puts %v, and %s has %v after it", mv, puts, id, o)
+			}
+		}
+		if want != len(puts) {
+			t.Errorf("%+v puts %v, want %d", mv, puts, want)
+		}
+		switch {
+		case mv.Action == "add":
+			added++
+		case len(puts) > 0:
+			moved++
+		default:
+			stayed++
+		}
+	}
+	if moved == 0 || stayed == 0 || added == 0 {
+		t.Errorf("%d moved, %d stayed and %d added: each is to be tried", moved, stayed, added)
+	}
+}
+
 func TestStartingPosition(t *testing.T) {
 	g := game(t, "fendo")
 	st, err := fendo.New().Start(g, 1)

@@ -168,6 +168,22 @@ type legalMoveDTO struct {
 	Converts []string `json:"converts,omitempty"`
 	// ConvertsTo is the color word each of converts turns to, by position.
 	ConvertsTo map[string]string `json:"converts_to,omitempty"`
+	// Puts are the pieces that stand on a position after the selection and did
+	// not before, one entry for each, whether they are new or come from
+	// elsewhere, so that a client shows what arrives and does not guess it from
+	// Piece. Empty when nothing arrives, and absent when the server does not
+	// say: in some games with secrets, and for a selection that rolls or draws.
+	Puts []arrivalDTO `json:"puts,omitzero"`
+}
+
+// arrivalDTO is a piece that a selection brings to a position.
+type arrivalDTO struct {
+	At string `json:"at"`
+	// Piece is its kind, by its id in the game's pieces, or a badge of its
+	// display legend.
+	Piece string `json:"piece"`
+	// Color is its color word, empty for what is nobody's, as a badge.
+	Color string `json:"color"`
 }
 
 func legalMoveDTOs(moves []session.SelectionOption) []legalMoveDTO {
@@ -187,6 +203,12 @@ func legalMoveDTOs(moves []session.SelectionOption) []legalMoveDTO {
 			d.Path = append(d.Path, string(p))
 		}
 		d.Gestures, d.Captures, d.Converts, d.ConvertsTo = lm.Gestures, lm.Captures, lm.Converts, lm.ConvertsTo
+		if lm.Puts != nil {
+			d.Puts = make([]arrivalDTO, len(lm.Puts))
+			for i, a := range lm.Puts {
+				d.Puts[i] = arrivalDTO{At: string(a.At), Piece: a.Piece, Color: a.Color}
+			}
+		}
 		out[i] = d
 	}
 	return out

@@ -5,6 +5,8 @@ import (
 	"math/rand"
 	"sort"
 	"testing"
+
+	"github.com/noderunner/bingle/internal/engine/state"
 )
 
 // A reference implementation of movement, written independently of the
@@ -224,4 +226,50 @@ func TestIllegalDestinationsAreRefused(t *testing.T) {
 	refuse(t, g, p.build(), light, "Qd5") // not the active unit
 	far := pos{stage: "act", units: map[string]string{"white/pawn": "d1", "black/queen": "d7"}, act: actFor("pawn")}
 	refuse(t, g, far.build(), light, "Pd5") // four hexes away
+}
+
+// What arrives by a selection (#575) is said though the game keeps secrets, and
+// is what would truly stand there, all through random games.
+func TestWhatArrivesIsSaid(t *testing.T) {
+	g := game(t)
+	rng := rand.New(rand.NewSource(3))
+	said := map[string]int{}
+	for range 3 {
+		st, seat := state.InitialState(g), state.FirstSeat(g)
+		for ply := range 400 {
+			legal := state.LegalSelections(g, st, seat)
+			if ply%4 == 0 {
+				for _, mv := range legal {
+					res, err := state.Apply(g, st, seat, mv)
+					if err != nil {
+						t.Fatal(err)
+					}
+					does := state.SelectionEffects(g, st, seat, mv)
+					if does.Captures != nil || does.Converts != nil {
+						t.Fatalf("%s: says more than what arrives: %+v", state.FormatMove(g, mv), does)
+					}
+					if (does.Puts != nil) != state.CanTakeBack(g, st, res.NewState) {
+						t.Fatalf("%s: puts %v, and it rolls: %t", state.FormatMove(g, mv), does.Puts, does.Puts != nil)
+					}
+					for _, a := range does.Puts {
+						if o, _ := res.NewState.Get(a.At); o != a.Occupant {
+							t.Errorf("%s puts %v, and %v stands there after it", state.FormatMove(g, mv), a, o)
+						}
+						said[mv.Action]++
+					}
+				}
+			}
+			res, err := state.Apply(g, st, seat, legal[rng.Intn(len(legal))])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.GameEnded {
+				break
+			}
+			st, seat = res.NewState, res.NextImpulseSeat
+		}
+	}
+	if len(said) < 2 {
+		t.Errorf("only %v brought anything: it was not tried", said)
+	}
 }

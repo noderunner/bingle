@@ -9,7 +9,7 @@
 //	load      reading the stored position
 //	legal     state.NextSelections: the legal selections
 //	notation  each option's notation and gestures
-//	captures  state.SelectionEffects of each option: what it takes or turns over
+//	captures  state.SelectionEffects of each option: what it takes, turns over or puts down
 //	position  state.Public and its encoding
 //	preview   the query after the first option is selected (?made=): where that ends the impulse,
 //	          what a page asks before Submit, and else the listing of what may follow

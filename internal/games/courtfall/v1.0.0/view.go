@@ -20,6 +20,7 @@ var (
 	_ state.SeededRuleset = (*Ruleset)(nil)
 	_ state.UndoGuard     = (*Ruleset)(nil)
 	_ state.Searchable    = (*Ruleset)(nil)
+	_ state.SaysArrivals  = (*Ruleset)(nil)
 )
 
 // View is what clients draw beyond the units on hexes: tints, badges,
@@ -127,6 +128,12 @@ func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, view
 	out := st.Clone()
 	out.SetExt(&publicExt{Data: c, View: v})
 	return out
+}
+
+// Arrivals: where a unit goes or is put down never turns on a secret, the
+// dice and a committed split.
+func (rs *Ruleset) Arrivals(game *catalog.CompiledGame, st *state.BoardState, seat int, mv state.Selection) []state.Arrival {
+	return state.SampledArrivals(game, st, seat, mv)
 }
 
 // WorthSearching is false during setup (tiles, Courts, deployment), where
