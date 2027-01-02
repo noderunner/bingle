@@ -39,13 +39,6 @@ type File struct {
 	Board   *Board           `json:"board,omitempty"`
 	Cards   *Cards           `json:"cards,omitempty"`
 	Display *Display         `json:"display,omitempty"`
-	// Preview is a sample position as a file written before ADR 0164 kept
-	// it. A sample position is the definition's (it says what the game is,
-	// not how it looks), the API sends it, and the page reads it from there;
-	// look.js still takes this one where the definition has none, for a game
-	// whose file has not moved it yet (the private overlay's), and
-	// tests/look refuses it in the public games' files.
-	Preview []dsl.SetupEntry `json:"preview,omitempty"`
 	// Data is what the game's page script reads and nothing else does, in a
 	// shape of the script's own: Cthulhu Wars' color for each area and where
 	// its glyphs are printed. Nothing checks it but the script; variants
@@ -297,9 +290,8 @@ func MustLoadFile(fsys fs.FS, name string) []byte {
 
 // Check holds the file (as Load returned it) to the definitions of the
 // family's games: every seat, piece, tint, badge, zone and suit it names must
-// be the game's, every variant it patches one of the family, and the preview
-// made of the game's pieces in colors that are played. games maps each of
-// the family's games, by id, to the game compiled.
+// be the game's, and every variant it patches one of the family. games maps
+// each of the family's games, by id, to the game compiled.
 func Check(data []byte, family string, games map[string]*catalog.CompiledGame) error {
 	var f File
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -658,14 +650,6 @@ func (f File) check(cg *catalog.CompiledGame) error {
 			if err := checkPaint("the cards' back", b.Paint); err != nil {
 				return err
 			}
-		}
-	}
-	for i, e := range f.Preview {
-		if _, ok := def.Pieces[e.Piece]; !ok {
-			return fmt.Errorf("preview entry %d is of piece %q, which the game lacks", i, e.Piece)
-		}
-		if !colors[e.Color] {
-			return fmt.Errorf("preview entry %d is %q, which nobody plays", i, e.Color)
 		}
 	}
 	return nil

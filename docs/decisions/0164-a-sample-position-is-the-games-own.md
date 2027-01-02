@@ -1,7 +1,8 @@
 # 0164. A sample position is the game's own
 
 Status: accepted (2026-11-28), for #361, by the maintainer's answer there ("Go with option #1"). It amends the
-`preview` row of the audit in [ADR 0124](0124-the-server-says-what-things-are-clients-decide-how-they-look.md).
+`preview` row of the audit in [ADR 0124](0124-the-server-says-what-things-are-clients-decide-how-they-look.md). Amended
+2027-01-01: the page's fallback to a `preview` in the web file is gone, as the private overlay has followed.
 
 ## Context
 
@@ -17,10 +18,9 @@ A sample position is pieces on squares in colors: it says what the game looks li
 catalog checks its pieces and colors and a smaller variant inherits it (a square its board lacks is left out). The API
 sends it as documented, and the web page reads it from the game info like every other client.
 
-The web file no longer carries one for a public game. `look.File` still reads a `preview` there, so that a game whose
-file has not moved it (the private overlay's Yinsh) is drawn as before: the page uses the definition's preview where
-there is one, and the file's only where there is none. `tests/look` refuses it in every public game's file, and the
-fallback goes when the overlay has followed. A pack's game carries a preview the same way, as it is the definition's
+The web file carries none: `look.File` has no such field, so `look.Check` refuses a file with a `preview`, and the page
+draws the definition's alone. (Until 2027-01-01 both still took one where the definition had none, for the private
+overlay's Yinsh, whose file had not moved it.) A pack's game carries a preview the same way, as it is the definition's
 own field, checked by the same loader.
 
 `version.API` moves by a minor version, as the API now sends an optional field it documented.

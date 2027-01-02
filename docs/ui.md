@@ -1171,7 +1171,7 @@ nobody's, or one of a seat's several) is drawn in that color in the hand, as it 
 about to be placed, not in its seat's.
 
 **A `paint` is a value to draw with** (a hex value, `rgb()` or `hsl()` and the like, or a CSS color
-keyword), and a `color` is a color's name, one the rules give a set of pieces: a preview entry's and a
+keyword), and a `color` is a color's name, one the rules give a set of pieces: a
 border's ([ADR 0154](decisions/0154-a-color-is-a-name-and-paint-is-each-clients-own.md)). A `color` on a
 tint, a badge, a suit or the back is refused. The definition's own `color` of a tint, a badge, a suit and the back is filled by nothing and
 leaves with the API's next major version (ADR 0134).
