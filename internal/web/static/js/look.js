@@ -2,7 +2,7 @@
 // things are; a game's web.yaml, served as JSON at /api/game-defs/{id}/web,
 // says how this page draws them. applyLook lays the file over the info, so the
 // rest of the page reads the fields where it always has: info.board.style,
-// info.pieces[].shape, info.seats[].blend, info.display, info.preview, info.cards,
+// info.pieces[].shape, info.seats[].blend, info.display, info.cards,
 // info.board.areas and canvas, and the page script's own info.pageData.
 // A value in the file wins over one the info still carries; a game with no file
 // is drawn from its info alone.
@@ -173,18 +173,6 @@ export function applyLook(info, file) {
 			cards.suits = suits;
 		}
 		out.cards = cards;
-	}
-	if (look.preview && !info.preview) {
-		// A file written before ADR 0164: the definition's own preview wins.
-		// In the info's shape: stacks by square, bottom first, leaving out
-		// the squares a smaller variant's board lacks.
-		const squares = new Set(((info.board && info.board.positions) || []).map((p) => p.id));
-		const preview = {};
-		for (const e of look.preview) {
-			if (squares.size && !squares.has(e.position)) continue;
-			(preview[e.position] = preview[e.position] || []).push({ piece: e.piece, color: e.color });
-		}
-		out.preview = preview;
 	}
 	return out;
 }

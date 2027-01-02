@@ -48,7 +48,7 @@ func families(t *testing.T) map[string]family {
 }
 
 // Every shipped look names only its own games' seats, pieces, tints, badges,
-// zones, suits and variants, and previews only pieces in played colors.
+// zones, suits and variants.
 func TestEveryLookFitsItsGame(t *testing.T) {
 	fams := families(t)
 	for _, id := range []string{"solitaire", "bowling-solitaire", "blooms", "tak-5x5", "fendo", "fist", "chess", "meridians", "courtfall-1.0.0", "mycelium-1.0.0",
@@ -63,15 +63,6 @@ func TestEveryLookFitsItsGame(t *testing.T) {
 		}
 		if err := look.Check(f.web, id, f.games); err != nil {
 			t.Error(err)
-		}
-		if f.games[id] != nil && f.games[id].Private {
-			continue
-		}
-		var raw struct {
-			Preview json.RawMessage `json:"preview"`
-		}
-		if err := json.Unmarshal(f.web, &raw); err != nil || len(raw.Preview) > 0 {
-			t.Errorf("%s: the look has a preview, which is the definition's own (ADR 0164): %v", id, err)
 		}
 	}
 }
@@ -148,13 +139,13 @@ func TestCheckCatchesAMistake(t *testing.T) {
 		`{"display":{"piece_cards":["supply","hand"],"hide_counters":["steps"]}}`: "",
 		`{"display":{"piece_cards":["tray"]}}`:                                    `piece_cards: "tray"`,
 		`{"display":{"hide_counters":[""]}}`:                                      "a counter with no id",
-		`{"preview":[{"position":"a1","piece":"pawn","color":"red"}]}`:            `piece "pawn"`,
-		`{"preview":[{"position":"a1","piece":"stone","color":"pink"}]}`:          `"pink"`,
-		`{"variants":{"h":{}}}`:                                                   `variant "h"`,
-		`{"variants":{"g-big":{"variants":{}}}}`:                                  "", // an empty map is no variants
-		`{"variants":{"g-big":{"pieces":{"pawn":{}}}}}`:                           `variant "g-big": piece "pawn"`,
-		`{"script":"page.js"}`:                                                    `script "page.js", but the module brings no scripts`,
-		`{"style":"page.css"}`:                                                    `style "page.css", but the module brings no scripts`,
+		// A sample position is the definition's own (ADR 0164).
+		`{"preview":[{"position":"a1","piece":"stone","color":"red"}]}`: `unknown field "preview"`,
+		`{"variants":{"h":{}}}`:                         `variant "h"`,
+		`{"variants":{"g-big":{"variants":{}}}}`:        "", // an empty map is no variants
+		`{"variants":{"g-big":{"pieces":{"pawn":{}}}}}`: `variant "g-big": piece "pawn"`,
+		`{"script":"page.js"}`:                          `script "page.js", but the module brings no scripts`,
+		`{"style":"page.css"}`:                          `style "page.css", but the module brings no scripts`,
 		// A picture of the board, for the game's page script: the game's own file.
 		`{"board":{"art":"art/board.webp"},"variants":{"g-big":{"board":{"art":"art/big.svg"}}}}`: "",
 		`{"board":{"art":"art/none.png"}}`:                        `board art "art/none.png"`,
