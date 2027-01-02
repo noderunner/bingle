@@ -4,6 +4,7 @@
 package chess_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -414,8 +415,32 @@ func TestChess_ACaptureOfALikePieceConvertsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	captures, converts := state.SelectionEffects(g, st, seat, mv)
-	if !slices.Equal(captures, []board.PositionID{"d5"}) || converts != nil {
-		t.Errorf("exd5 captures %v and converts %v, want [d5] and nothing", captures, converts)
+	does := state.SelectionEffects(g, st, seat, mv)
+	if !slices.Equal(does.Captures, []board.PositionID{"d5"}) || does.Converts != nil {
+		t.Errorf("exd5 captures %v and converts %v, want [d5] and nothing", does.Captures, does.Converts)
+	}
+	if want := []state.Arrival{{At: "d5", Occupant: state.Occupant{Piece: "pawn", Color: "white"}}}; !slices.Equal(does.Puts, want) {
+		t.Errorf("exd5 puts %v, want %v", does.Puts, want)
+	}
+}
+
+// What arrives by a move is what stands there after it and did not before
+// (#575): a pawn that promotes is the piece it becomes, castling brings two
+// pieces, and a pawn taken in passing leaves nothing where it stood.
+func TestChess_WhatArrivesByAMove(t *testing.T) {
+	g := game(t)
+	for _, c := range []struct{ fen, move, want string }{
+		{"4k3/P7/8/8/8/8/8/4K3 w", "a8=N", "[{a8 {knight white}}]"},
+		{"4k3/8/8/8/8/8/8/4K2R w K", "O-O", "[{f1 {rook white}} {g1 {king white}}]"},
+		{"4k3/8/8/3pP3/8/8/8/4K3 w - d6", "exd6", "[{d6 {pawn white}}]"},
+	} {
+		st, seat := fen(t, c.fen)
+		mv, err := chess.New().Parse(g, c.move)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprint(state.SelectionEffects(g, st, seat, mv).Puts); got != c.want {
+			t.Errorf("%s puts %s, want %s", c.move, got, c.want)
+		}
 	}
 }

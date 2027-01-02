@@ -139,6 +139,53 @@ func TestREST_SelectionsListWhatTheyConvert(t *testing.T) {
 	}
 }
 
+// A legal selection says which pieces arrive by it (#575): the stone of a Go
+// placement, and an empty list for a pass, which brings nothing. It says
+// nothing in a game that keeps secrets.
+func TestREST_SelectionsListWhatTheyPut(t *testing.T) {
+	base := newRESTTestServer(t)
+	ana := newGuestKey(t, base)
+	options := func(def string) map[string]json.RawMessage {
+		t.Helper()
+		var created createGameResponse
+		if code := doJSONAs(t, ana, "POST", base+"/api/games", map[string]any{"game_def_id": def, "player_name": "Ana"}, &created); code != 200 {
+			t.Fatalf("create %s: %d", def, code)
+		}
+		game := base + "/api/games/" + created.RoomCode
+		if def != "solitaire" {
+			if code := doJSONAs(t, newGuestKey(t, base), "POST", game+"/join", map[string]any{"player_name": "Bob"}, nil); code != 200 {
+				t.Fatalf("join: %d", code)
+			}
+		}
+		var sel struct {
+			Options []struct {
+				Notation string          `json:"notation"`
+				Puts     json.RawMessage `json:"puts"`
+			} `json:"options"`
+		}
+		if code := doJSONAs(t, ana, "GET", game+"/selections", nil, &sel); code != 200 || len(sel.Options) == 0 {
+			t.Fatalf("selections of %s: %d, %d of them", def, code, len(sel.Options))
+		}
+		out := map[string]json.RawMessage{}
+		for _, o := range sel.Options {
+			out[o.Notation] = o.Puts
+		}
+		return out
+	}
+	stones := options("go-9x9")
+	if got := string(stones["e5"]); got != `[{"at":"e5","piece":"stone","color":"black"}]` {
+		t.Errorf("e5 puts %s", got)
+	}
+	if got := string(stones["pass"]); got != `[]` {
+		t.Errorf("a pass puts %q, want an empty list", got)
+	}
+	for notation, puts := range options("solitaire") {
+		if puts != nil {
+			t.Errorf("solitaire's %s says what it puts: %s", notation, puts)
+		}
+	}
+}
+
 // The selections query for a whole move sends the position after it where the
 // game hides nothing and the move rolls and draws nothing (#447), as the asking
 // seat sees it, view included; none where it keeps a secret or draws.

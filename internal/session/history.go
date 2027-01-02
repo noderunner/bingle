@@ -139,8 +139,9 @@ func (m *Manager) ListMoves(ctx context.Context, roomCode string, sinceSeq int) 
 
 // SelectionOption is one legal selection: the structured selection, its
 // canonical notation, the gestures that build it, the positions whose pieces
-// it takes off the board, and those whose pieces it turns over with the color
-// each turns to (state.SelectionEffects).
+// it takes off the board, those whose pieces it turns over with the color
+// each turns to, and the pieces that arrive by it, nil when that cannot be said
+// (state.SelectionEffects).
 type SelectionOption struct {
 	Selection  state.Selection
 	Notation   string
@@ -148,6 +149,7 @@ type SelectionOption struct {
 	Captures   []string
 	Converts   []string
 	ConvertsTo map[string]string
+	Puts       []state.Arrival
 }
 
 // mayListMoves reports whether the request may see what seat can do. In a game with secrets the
@@ -180,15 +182,15 @@ func legalMoveList(compiled *catalog.CompiledGame, bs *state.BoardState, seat in
 }
 
 func selectionOption(compiled *catalog.CompiledGame, bs *state.BoardState, seat int, mv state.Selection) SelectionOption {
-	captures, converts := state.SelectionEffects(compiled, bs, seat, mv)
+	does := state.SelectionEffects(compiled, bs, seat, mv)
 	opt := SelectionOption{
 		Selection: mv, Notation: state.FormatMove(compiled, mv), Gestures: state.Gestures(compiled, mv),
-		Captures: positionStrings(captures),
+		Captures: positionStrings(does.Captures), Puts: does.Puts,
 	}
-	if len(converts) > 0 {
-		opt.ConvertsTo = make(map[string]string, len(converts))
+	if len(does.Converts) > 0 {
+		opt.ConvertsTo = make(map[string]string, len(does.Converts))
 	}
-	for _, c := range converts {
+	for _, c := range does.Converts {
 		opt.Converts = append(opt.Converts, string(c.At))
 		opt.ConvertsTo[string(c.At)] = c.Color
 	}

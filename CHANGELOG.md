@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.197.0 - 2027-01-01
+
+### Bingle Core 0.197.0
+- Apps that show a move before you confirm it can now show every piece it brings to the board
+
 ## 0.196.0 - 2027-01-01
 
 ### Bingle Core 0.196.0

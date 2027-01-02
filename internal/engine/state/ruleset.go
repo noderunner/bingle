@@ -85,6 +85,16 @@ type TakesNothing interface {
 	TakesNothing() bool
 }
 
+// SaysArrivals is implemented by rulesets that say themselves which pieces a
+// selection brings to a position (Effects.Puts), since SelectionEffects cannot
+// find it for them by comparing positions: the game keeps secrets, or no
+// option is applied (TakesNothing). It tells seat nothing it may not know.
+type SaysArrivals interface {
+	// Arrivals is empty for a selection that brings nothing, and nil for one
+	// of which it cannot be said.
+	Arrivals(game *catalog.CompiledGame, st *BoardState, seat int, mv Selection) []Arrival
+}
+
 // keepsSecrets is HasSecrets, except for a ruleset that says it hides nothing.
 func keepsSecrets(game *catalog.CompiledGame) bool {
 	if rs, ok := RulesetOf(game); ok {

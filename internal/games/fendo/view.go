@@ -12,6 +12,7 @@ var (
 	_ state.HiddenInfo   = (*Ruleset)(nil)
 	_ state.Open         = (*Ruleset)(nil)
 	_ state.TakesNothing = (*Ruleset)(nil)
+	_ state.SaysArrivals = (*Ruleset)(nil)
 	_ state.Heuristic    = (*Ruleset)(nil)
 	_ state.Describer    = (*Ruleset)(nil)
 	_ state.BotGuide     = (*Ruleset)(nil)
@@ -48,6 +49,14 @@ func (rs *Ruleset) HidesNothing() bool { return true }
 // TakesNothing: no selection takes a piece or turns one over, so no option
 // need be applied to find what it captures.
 func (rs *Ruleset) TakesNothing() bool { return true }
+
+// Arrivals: a piece added, or moved to another square; a fence is no piece.
+func (rs *Ruleset) Arrivals(game *catalog.CompiledGame, st *state.BoardState, seat int, mv state.Selection) []state.Arrival {
+	if mv.Action == actPass || mv.From == mv.To {
+		return []state.Arrival{}
+	}
+	return []state.Arrival{{At: mv.To, Occupant: state.Occupant{Piece: "piece", Color: game.Definition.Seats[seat-1].Color}}}
+}
 
 // Redact attaches the derived view: Fendo has nothing to hide.
 func (rs *Ruleset) Redact(game *catalog.CompiledGame, st *state.BoardState, viewer int) *state.BoardState {

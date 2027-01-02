@@ -953,6 +953,46 @@ func TestPieRuleSwapOnTheSecondMoveOnly(t *testing.T) {
 	}
 }
 
+func takesAndTurns(g *catalog.CompiledGame, st *state.BoardState, seat int, mv state.Selection) ([]board.PositionID, []state.Conversion) {
+	does := state.SelectionEffects(g, st, seat, mv)
+	return does.Captures, does.Converts
+}
+
+// What a legal selection would bring to the board, before it is played (#575):
+// a stone placed, a man where a chain of jumps ends, and a disc but not those it
+// turns over. Nothing for a pass, which is known; and not known of a selection
+// that is not legal.
+func TestSelectionPutsBeforeTheMoveIsPlayed(t *testing.T) {
+	at := func(id, piece, color string) state.Arrival {
+		return state.Arrival{At: board.PositionID(id), Occupant: state.Occupant{Piece: piece, Color: color}}
+	}
+	check := func(g *catalog.CompiledGame, st *state.BoardState, seat int, notation string, want ...state.Arrival) {
+		t.Helper()
+		got := state.SelectionEffects(g, st, seat, mustParse(t, g, notation)).Puts
+		if got == nil || !slices.Equal(got, want) {
+			t.Errorf("%s: %s puts %#v, want %v", g.Definition.ID, notation, got, want)
+		}
+	}
+	goGame := load(t, "go-9x9")
+	corner := goBoard(t, "ox.......")
+	check(goGame, corner, 1, "a8", at("a8", "stone", "black"))
+	check(goGame, corner, 1, "pass")
+	if got := state.SelectionEffects(goGame, corner, 1, state.Selection{To: "a9"}).Puts; got != nil {
+		t.Errorf("a stone on another puts %v, want not known", got)
+	}
+
+	draughts := load(t, "draughts")
+	men := draughtsPosition(t, draughts, map[string][]string{"c1": {"bm"}, "d2": {"rm"}, "f4": {"rm"}, "h8": {"rm"}})
+	check(draughts, men, 1, "c1xe3xg5", at("g5", "man", "black"))
+
+	othello := load(t, "othello")
+	discs := state.NewBoardState()
+	for id, color := range map[board.PositionID]string{"b1": "white", "c1": "white", "d1": "black", "h8": "black"} {
+		discs.Push(id, state.Occupant{Piece: "disc", Color: color})
+	}
+	check(othello, discs, 1, "a1", at("a1", "disc", "black"))
+}
+
 // What a legal selection would capture, before it is played (#269): every
 // man a draughts chain jumps, the stones a Go placement takes, and nothing
 // for a plain step.
@@ -961,20 +1001,20 @@ func TestSelectionEffectsBeforeTheMoveIsPlayed(t *testing.T) {
 	st := draughtsPosition(t, g, map[string][]string{
 		"c1": {"bm"}, "d2": {"rm"}, "f4": {"rm"}, "h8": {"rm"},
 	})
-	if got, turned := state.SelectionEffects(g, st, 1, mustParse(t, g, "c1xe3xg5")); !slices.Equal(got, []board.PositionID{"d2", "f4"}) || turned != nil {
+	if got, turned := takesAndTurns(g, st, 1, mustParse(t, g, "c1xe3xg5")); !slices.Equal(got, []board.PositionID{"d2", "f4"}) || turned != nil {
 		t.Errorf("the chain captures %v and converts %v, want [d2 f4] and nothing", got, turned)
 	}
 	if _, ok := st.Get("d2"); !ok {
 		t.Error("asking what a selection captures changed the position")
 	}
 	open := draughtsPosition(t, g, map[string][]string{"c3": {"bm"}, "h8": {"rm"}})
-	if got, turned := state.SelectionEffects(g, open, 1, state.Selection{From: "c3", To: "d4"}); got != nil || turned != nil {
+	if got, turned := takesAndTurns(g, open, 1, state.Selection{From: "c3", To: "d4"}); got != nil || turned != nil {
 		t.Errorf("a plain step captures %v and converts %v, want nothing", got, turned)
 	}
 
 	goGame := load(t, "go-9x9")
 	corner := goBoard(t, "ox.......")
-	if got, turned := state.SelectionEffects(goGame, corner, 1, mustParse(t, goGame, "a8")); !slices.Equal(got, []board.PositionID{"a9"}) || turned != nil {
+	if got, turned := takesAndTurns(goGame, corner, 1, mustParse(t, goGame, "a8")); !slices.Equal(got, []board.PositionID{"a9"}) || turned != nil {
 		t.Errorf("a8 captures %v and converts %v, want [a9] and nothing", got, turned)
 	}
 }
@@ -992,7 +1032,7 @@ func TestSelectionConvertsBeforeTheMoveIsPlayed(t *testing.T) {
 	} {
 		st.Push(id, state.Occupant{Piece: "disc", Color: color})
 	}
-	captures, converts := state.SelectionEffects(g, st, 1, mustParse(t, g, "a1"))
+	captures, converts := takesAndTurns(g, st, 1, mustParse(t, g, "a1"))
 	want := []state.Conversion{{At: "a2", Color: "black"}, {At: "b1", Color: "black"}, {At: "c1", Color: "black"}}
 	if captures != nil || !slices.Equal(converts, want) {
 		t.Errorf("a1 captures %v and converts %v, want nothing and %v", captures, converts, want)
