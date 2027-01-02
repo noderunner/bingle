@@ -139,6 +139,7 @@ func Serve(ctx context.Context, cfg Config, handler http.Handler) error {
 			handler = withHSTS(handler, cfg.HSTSSeconds)
 		}
 	}
+	handler = finishBody(handler)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           handler,
@@ -153,7 +154,7 @@ func Serve(ctx context.Context, cfg Config, handler http.Handler) error {
 		if cfg.HTTPAddr != "" {
 			redirectSrv = &http.Server{
 				Addr:              cfg.HTTPAddr,
-				Handler:           mgr.HTTPHandler(redirectHandler(cfg.RedirectBase, handler)),
+				Handler:           finishBody(mgr.HTTPHandler(redirectHandler(cfg.RedirectBase, handler))),
 				ReadHeaderTimeout: 20 * time.Second,
 			}
 		}
