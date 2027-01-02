@@ -5320,6 +5320,22 @@
       ],
       "type": "object"
     },
+    "NextTutorial": {
+      "description": "nextTutorial is the tutorial a finished one leads on to.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
     "OKResponse": {
       "description": "okResponse is the answer of an action that has nothing more to say.",
       "properties": {
@@ -6804,6 +6820,27 @@
       ],
       "type": "object"
     },
+    "StartTutorialRequest": {
+      "description": "startTutorialRequest is the body of POST /tutorials.",
+      "properties": {
+        "game_def_id": {
+          "description": "any game of the family",
+          "type": "string"
+        },
+        "player_name": {
+          "type": "string"
+        },
+        "tutorial": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_def_id",
+        "tutorial",
+        "player_name"
+      ],
+      "type": "object"
+    },
     "StateEventData": {
       "description": "StateEventData is the wire DTO of a \"state\" Event: a full snapshot sent when something other than a move changed the game — a player took a seat (\"join\"), a move was taken back (\"undo\") or a player resigned (\"resign\").",
       "properties": {
@@ -7020,6 +7057,297 @@
       },
       "required": [
         "translate_chat"
+      ],
+      "type": "object"
+    },
+    "TutorialDoneRequest": {
+      "description": "tutorialDoneRequest is the body of POST /tutorials/done.",
+      "properties": {
+        "room_code": {
+          "description": "RoomCode is the room the tutorial was played in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "room_code"
+      ],
+      "type": "object"
+    },
+    "TutorialDoneResponse": {
+      "description": "tutorialDoneResponse says what became of it.",
+      "properties": {
+        "recorded": {
+          "description": "Recorded is false for a guest, whose client keeps its own marks, and for a room whose script has not all been played.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "recorded"
+      ],
+      "type": "object"
+    },
+    "TutorialResponse": {
+      "description": "tutorialResponse is one tutorial as written, with each step's guide: the selections of the learner's moves, for a client to point them at, and the position a step shows.",
+      "properties": {
+        "game": {
+          "description": "Game is the game (or variant) the tutorial is played on, a member of the family whose files hold it.",
+          "type": "string"
+        },
+        "guide": {
+          "description": "Guide has one entry for each of the steps, in their order.",
+          "items": {
+            "$ref": "#/$defs/TutorialStepGuide"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "ID names the tutorial; unique among the game's tutorials.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Kind is rules, strategy or variant.",
+          "type": "string"
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/NextTutorial"
+            }
+          ],
+          "description": "Next is the tutorial after it in its series, if any."
+        },
+        "order": {
+          "description": "Order sorts the game's tutorials of one kind (lowest first), and so the tutorials of a series.",
+          "type": "integer"
+        },
+        "seat": {
+          "description": "Seat is the learner's seat (default 1); the page plays every other.",
+          "type": "integer"
+        },
+        "seed": {
+          "description": "Seed fixes the chance of a game that has any (its dice), so every roll of the scripted line comes out the same. Required for such a game.",
+          "type": "integer"
+        },
+        "series": {
+          "description": "Series names the ordered set of tutorials this one belongs to (\"Core Game\"), taken one after another in Order. Without it a tutorial is a series of its own. A series' tutorials are of one kind.",
+          "type": "string"
+        },
+        "setup": {
+          "description": "Setup are moves played, by whichever seat is to move, before the first step: the way to reach a position worth teaching from.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "start": {
+          "description": "Start is a position document the tutorial begins from instead of the game's start — a game well into play, which would take hundreds of moves to reach — usually kept in a file of its own with !include. The game checks it as it checks any custom start; its own state of chance is used, so no seed is needed. StartSeat is who moves first from it in a game whose position does not say (a game without a Go ruleset)."
+        },
+        "start_seat": {
+          "type": "integer"
+        },
+        "steps": {
+          "description": "Steps are shown one after another.",
+          "items": {
+            "$ref": "#/$defs/TutorialStep"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "title": {
+          "description": "Title is what the list of tutorials shows; Summary is one line under it.",
+          "type": "string"
+        },
+        "variant_only": {
+          "description": "VariantOnly says the tutorial teaches the game it names and no other of its family, so it is offered only with that game. Without it a tutorial is offered for the whole family, and Game is merely the board it is played on.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "game",
+        "steps",
+        "guide"
+      ],
+      "type": "object"
+    },
+    "TutorialStep": {
+      "description": "Step is one lesson of a tutorial: some prose, and what happens on the board.",
+      "properties": {
+        "arrow": {
+          "description": "Arrow draws an arrow from its first square to its second.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "highlight": {
+          "description": "Highlight are squares (or areas) to pick out on the board.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hint": {
+          "description": "Hint is shown when the learner asks for one (\"Need a hint?\"). On a step with no move to make, it can answer a question the text asks.",
+          "type": "string"
+        },
+        "illegal": {
+          "description": "Illegal marks the step's arrow and highlighted squares as what must not be done: drawn red, with a cross. It needs one of them, and such a step asks for no moves.",
+          "type": "boolean"
+        },
+        "keep_playing": {
+          "description": "KeepPlaying offers, from this lesson on, to play the game on from where it stands against a bot (\"Keep Playing\"): usually on the last lesson, of a tutorial whose game is worth finishing.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Name is the lesson's name, shown after the tutorial's title above it.",
+          "type": "string"
+        },
+        "pieces": {
+          "description": "Pieces depicts the board with just these pieces on it, for this step only: piece@square, or piece:color@square where the piece is not named after its color, bottom first where several share a square. It need not be a position play can reach, and like Show it asks for no moves.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "play": {
+          "description": "Play are the moves the learner is asked to make, in order, in the game's notation as the engine writes it. The page offers only these.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "position": {
+          "description": "Position depicts a position written out as a document instead, for this step only; like Show it asks for no moves."
+        },
+        "reply": {
+          "description": "Reply are the moves played for the other seats after the learner's, in order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "show": {
+          "description": "Show depicts another position for this step only — the end of a game, say — reached by these moves from the game's start (seeded as the tutorial is). The room's game is not touched. A step that shows a position asks for no moves.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spotlight": {
+          "description": "Spotlight are the parts of the game's page to pick out, by name: the player's Power, the round's phases, the History. See PageParts. A part of a player's panel means the learner's, or another seat's as doom:2.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "description": "Text is the step's prose, in Markdown (the game's guide images may be used, as in its rules pages).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "type": "object"
+    },
+    "TutorialStepGuide": {
+      "description": "StepGuide is what a client needs, besides the tutorial itself, to guide a learner through one step: the selections each of the learner's moves is made of (\"piece red\", then \"pos d4\") to point them at in its own way, and the position a step that shows one depicts.",
+      "properties": {
+        "play_gestures": {
+          "description": "PlayGestures has an entry for each move of the step's play.",
+          "items": {
+            "items": {
+              "$ref": "#/$defs/Gesture"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "show_state": {
+          "description": "Shown is the position a step with show, position or pieces depicts, as a game's state is sent to the learner."
+        }
+      },
+      "type": "object"
+    },
+    "TutorialSummary": {
+      "description": "tutorialSummary is one entry of a game's list of tutorials.",
+      "properties": {
+        "done": {
+          "description": "Done says the signed-in account has finished it.",
+          "type": "boolean"
+        },
+        "game": {
+          "description": "Game is the id of the game it is played on.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "Kind is \"rules\", \"strategy\" or \"variant\".",
+          "type": "string"
+        },
+        "order": {
+          "description": "Order is where it stands among its kind, lowest first.",
+          "type": "integer"
+        },
+        "series": {
+          "description": "Series is the series the tutorial is part of, if it names one; the list has a series' tutorials in its order.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Steps is how many steps it has.",
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "game",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "TutorialsResponse": {
+      "description": "tutorialsResponse lists the tutorials offered with a game.",
+      "properties": {
+        "family": {
+          "description": "Family is the game's family, which a tutorial belongs to.",
+          "type": "string"
+        },
+        "tutorials": {
+          "description": "Tutorials are in the order to offer them: rules first, then strategy, then variant tutorials, a series' in its order. Empty for a game with none.",
+          "items": {
+            "$ref": "#/$defs/TutorialSummary"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "family",
+        "tutorials"
       ],
       "type": "object"
     },
@@ -7364,9 +7692,9 @@
   },
   "$id": "https://github.com/noderunner/bingle/docs/api.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The requests, responses and WebSocket events of bingle's API, version 1.56.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
+  "description": "The requests, responses and WebSocket events of bingle's API, version 1.57.0. Generated from the Go types of the server: do not edit. Objects let unknown fields through: a client ignores those it does not know.",
   "title": "Bingle API messages",
-  "x-api-version": "1.56.0",
+  "x-api-version": "1.57.0",
   "x-dm-events": {
     "badge": {
       "$ref": "#/$defs/BadgeEventData"
@@ -7498,6 +7826,16 @@
     },
     "GET /api/game-defs/{id}/guide": {
       "media_type": "text/markdown"
+    },
+    "GET /api/game-defs/{id}/tutorials": {
+      "response": {
+        "$ref": "#/$defs/TutorialsResponse"
+      }
+    },
+    "GET /api/game-defs/{id}/tutorials/{tutorial}": {
+      "response": {
+        "$ref": "#/$defs/TutorialResponse"
+      }
     },
     "GET /api/games": {
       "response": {
@@ -7825,6 +8163,22 @@
       },
       "response": {
         "$ref": "#/$defs/HereResponse"
+      }
+    },
+    "POST /api/tutorials": {
+      "request": {
+        "$ref": "#/$defs/StartTutorialRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/CreateGameResponse"
+      }
+    },
+    "POST /api/tutorials/done": {
+      "request": {
+        "$ref": "#/$defs/TutorialDoneRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/TutorialDoneResponse"
       }
     },
     "POST /auth/announcements-seen": {

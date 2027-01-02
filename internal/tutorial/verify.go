@@ -170,8 +170,11 @@ func drawn(game *catalog.CompiledGame, t Tutorial, pieces []string) (*state.Boar
 // made of ("piece red", then "pos d4") to point them at in its own way, and
 // the position a step that shows one depicts.
 type StepGuide struct {
+	// PlayGestures has an entry for each move of the step's play.
 	PlayGestures [][]state.Gesture `json:"play_gestures,omitempty"`
-	Shown        *state.BoardState `json:"show_state,omitempty"`
+	// Shown is the position a step with show, position or pieces depicts, as a
+	// game's state is sent to the learner.
+	Shown *state.BoardState `json:"show_state,omitempty"`
 }
 
 // Guide walks t as the page plays it and returns each step's guide. viewer

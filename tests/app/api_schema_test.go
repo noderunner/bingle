@@ -243,6 +243,56 @@ func TestAPISchema_DescribesWhatTheServerSends(t *testing.T) {
 	ana.do("POST /api/bot-matches", "/api/bot-matches", map[string]any{"game_def_id": "hex-9"}, 400)
 }
 
+// Every tutorial shipped, for what only some have: a series, a start written
+// out, a position shown.
+func TestAPISchema_DescribesTheTutorials(t *testing.T) {
+	base, _ := newDocumentedServer(t)
+	ana := &schemaClient{t: t, base: base, key: newGuestKey(t, base), schema: apiSchema(t)}
+	var games []struct {
+		ID        string `json:"id"`
+		Family    string `json:"family"`
+		Tutorials int    `json:"tutorials"`
+	}
+	if code := doJSONAs(t, ana.key, "GET", base+"/api/game-defs", nil, &games); code != 200 {
+		t.Fatalf("GET /api/game-defs: %d", code)
+	}
+	seen := map[string]bool{}
+	next, shown := 0, 0
+	for _, g := range games {
+		if g.Tutorials == 0 {
+			continue
+		}
+		of := "/api/game-defs/" + g.ID + "/tutorials"
+		for _, entry := range ana.do("GET /api/game-defs/{id}/tutorials", of, nil, 200)["tutorials"].([]any) {
+			id := entry.(map[string]any)["id"].(string)
+			if seen[g.Family+"/"+id] {
+				continue
+			}
+			seen[g.Family+"/"+id] = true
+			doc := ana.do("GET /api/game-defs/{id}/tutorials/{tutorial}", of+"/"+id, nil, 200)
+			if _, ok := doc["next"]; ok {
+				next++
+			}
+			for _, step := range doc["guide"].([]any) {
+				if _, ok := step.(map[string]any)["show_state"]; ok {
+					shown++
+				}
+			}
+		}
+	}
+	if next == 0 || shown == 0 {
+		t.Errorf("%d tutorials, %d with another after them and %d steps that show a position: the test needs some of each", len(seen), next, shown)
+	}
+	ana.do("GET /api/game-defs/{id}/tutorials", "/api/game-defs/gomoku/tutorials", nil, 200)
+	ana.do("GET /api/game-defs/{id}/tutorials/{tutorial}", "/api/game-defs/blooms/tutorials/nope", nil, 404)
+
+	room := ana.do("POST /api/tutorials", "/api/tutorials", map[string]any{"game_def_id": "blooms", "tutorial": "blooms-basics", "player_name": "Ana"}, 200)
+	ana.do("POST /api/tutorials", "/api/tutorials", map[string]any{"game_def_id": "blooms", "player_name": "Ana"}, 400)
+	if done := ana.do("POST /api/tutorials/done", "/api/tutorials/done", map[string]any{"room_code": room["room_code"]}, 200); done["recorded"] != false {
+		t.Errorf("a guest's tutorial done: %v", done)
+	}
+}
+
 // checkSchema lists how value breaks schema s, for the parts of JSON Schema
 // docs/api.schema.json uses. The repository takes no validator as a
 // dependency for one test.

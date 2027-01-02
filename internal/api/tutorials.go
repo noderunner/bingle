@@ -14,18 +14,31 @@ import (
 
 // tutorialSummary is one entry of a game's list of tutorials.
 type tutorialSummary struct {
-	ID      string `json:"id"`
+	ID string `json:"id"`
+	// Kind is "rules", "strategy" or "variant".
 	Kind    string `json:"kind"`
 	Title   string `json:"title"`
 	Summary string `json:"summary,omitempty"`
-	Order   int    `json:"order,omitempty"`
+	// Order is where it stands among its kind, lowest first.
+	Order int `json:"order,omitempty"`
 	// Series is the series the tutorial is part of, if it names one; the
 	// list has a series' tutorials in its order.
 	Series string `json:"series,omitempty"`
-	Game   string `json:"game"`
-	Steps  int    `json:"steps"`
+	// Game is the id of the game it is played on.
+	Game string `json:"game"`
+	// Steps is how many steps it has.
+	Steps int `json:"steps"`
 	// Done says the signed-in account has finished it.
 	Done bool `json:"done,omitempty"`
+}
+
+// tutorialsResponse lists the tutorials offered with a game.
+type tutorialsResponse struct {
+	// Family is the game's family, which a tutorial belongs to.
+	Family string `json:"family"`
+	// Tutorials are in the order to offer them: rules first, then strategy,
+	// then variant tutorials, a series' in its order. Empty for a game with none.
+	Tutorials []tutorialSummary `json:"tutorials"`
 }
 
 func (h *handlers) handleListTutorials(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +59,7 @@ func (h *handlers) handleListTutorials(w http.ResponseWriter, r *http.Request) {
 		out = append(out, tutorialSummary{ID: t.ID, Kind: t.Kind, Title: t.Title, Summary: t.Summary, Order: t.Order, Series: t.Series,
 			Game: t.Game, Steps: len(t.Steps), Done: done[t.ID]})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"family": family, "tutorials": out})
+	writeJSON(w, http.StatusOK, tutorialsResponse{Family: family, Tutorials: out})
 }
 
 // tutorialResponse is one tutorial as written, with each step's guide: the
@@ -54,6 +67,7 @@ func (h *handlers) handleListTutorials(w http.ResponseWriter, r *http.Request) {
 // position a step shows.
 type tutorialResponse struct {
 	tutorial.Tutorial
+	// Guide has one entry for each of the steps, in their order.
 	Guide []tutorial.StepGuide `json:"guide"`
 	// Next is the tutorial after it in its series, if any.
 	Next *nextTutorial `json:"next,omitempty"`
@@ -80,7 +94,15 @@ func (h *handlers) handleGetTutorial(w http.ResponseWriter, r *http.Request) {
 
 // tutorialDoneRequest is the body of POST /tutorials/done.
 type tutorialDoneRequest struct {
+	// RoomCode is the room the tutorial was played in.
 	RoomCode string `json:"room_code"`
+}
+
+// tutorialDoneResponse says what became of it.
+type tutorialDoneResponse struct {
+	// Recorded is false for a guest, whose client keeps its own marks, and for
+	// a room whose script has not all been played.
+	Recorded bool `json:"recorded"`
 }
 
 // handleTutorialDone records for accounts only: a guest's browser keeps its own
@@ -93,7 +115,7 @@ func (h *handlers) handleTutorialDone(w http.ResponseWriter, r *http.Request) {
 	}
 	p, ok := auth.From(r.Context())
 	if !ok || p.Account == nil {
-		writeJSON(w, http.StatusOK, map[string]bool{"recorded": false})
+		writeJSON(w, http.StatusOK, tutorialDoneResponse{})
 		return
 	}
 	recorded, err := h.mgr.TutorialDone(r.Context(), *p.Account, strings.TrimSpace(req.RoomCode))
@@ -101,7 +123,7 @@ func (h *handlers) handleTutorialDone(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"recorded": recorded})
+	writeJSON(w, http.StatusOK, tutorialDoneResponse{Recorded: recorded})
 }
 
 // startTutorialRequest is the body of POST /tutorials.

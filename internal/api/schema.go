@@ -17,6 +17,7 @@ import (
 	"github.com/noderunner/bingle/internal/session"
 	"github.com/noderunner/bingle/internal/session/presence"
 	"github.com/noderunner/bingle/internal/store"
+	"github.com/noderunner/bingle/internal/tutorial"
 	"github.com/noderunner/bingle/internal/version"
 	"github.com/noderunner/bingle/internal/wire"
 )
@@ -51,6 +52,12 @@ var schemaEndpoints = []schemaEndpoint{
 	{route: "GET /api/client/download/{ticket}", media: "application/octet-stream"},
 	// A link that opens the client at a game (ADR 0163): its one-time code.
 	{route: "POST /api/client/code", response: reflect.TypeFor[auth.ClientCode]()},
+	// Tutorials (docs/tutorials.md): a game's, one with its steps, a room to play
+	// one in, and that it was finished.
+	{route: "GET /api/game-defs/{id}/tutorials", response: reflect.TypeFor[tutorialsResponse]()},
+	{route: "GET /api/game-defs/{id}/tutorials/{tutorial}", response: reflect.TypeFor[tutorialResponse]()},
+	{route: "POST /api/tutorials", request: reflect.TypeFor[startTutorialRequest](), response: reflect.TypeFor[createGameResponse]()},
+	{route: "POST /api/tutorials/done", request: reflect.TypeFor[tutorialDoneRequest](), response: reflect.TypeFor[tutorialDoneResponse]()},
 	{route: "GET /api/bots", response: reflect.TypeFor[[]bots.Info]()},
 	{route: "GET /api/games", response: reflect.TypeFor[openGamesResponse]()},
 	{route: "POST /api/games", request: reflect.TypeFor[createGameRequest](), response: reflect.TypeFor[createGameResponse]()},
@@ -239,6 +246,8 @@ func Schema(root string) ([]byte, error) {
 	m := schemagen.NewMessages(root, schemagen.MessageOptions{
 		Special: map[reflect.Type]map[string]any{
 			reflect.TypeFor[time.Time](): {"type": "string", "format": "date-time"},
+			// A game's state is its own, and left open wherever one is sent.
+			reflect.TypeFor[state.BoardState](): {},
 			// Types with a JSON form of their own: their schemas are written beside
 			// them (batch.SpecSchema, batch.ReportSchema) and added to the definitions below.
 			reflect.TypeFor[batch.Spec]():   {"$ref": "#/$defs/BatchSpec"},
@@ -263,6 +272,9 @@ func Schema(root string) ([]byte, error) {
 			reflect.TypeFor[dmSignalRequest]():   {"to", "kind", "data"},
 			reflect.TypeFor[voiceRequest]():      {"player_name"},
 			reflect.TypeFor[signalRequest]():     {"player_name", "to", "kind", "data"},
+
+			reflect.TypeFor[startTutorialRequest](): {"game_def_id", "tutorial", "player_name"},
+			reflect.TypeFor[tutorialDoneRequest]():  {"room_code"},
 		},
 		Names: map[reflect.Type]string{
 			reflect.TypeFor[apiIndex]():           "IndexResponse",
@@ -294,6 +306,9 @@ func Schema(root string) ([]byte, error) {
 			reflect.TypeFor[batch.Histogram]():    "BatchHistogram",
 			reflect.TypeFor[batch.SeatReport]():   "BatchSeatReport",
 			reflect.TypeFor[batch.BotReport]():    "BatchBotReport",
+
+			reflect.TypeFor[tutorial.Step]():      "TutorialStep",
+			reflect.TypeFor[tutorial.StepGuide](): "TutorialStepGuide",
 
 			reflect.TypeFor[runner.Info]():                 "BotReportInfo",
 			reflect.TypeFor[runner.Kept]():                 "BotReportKept",
