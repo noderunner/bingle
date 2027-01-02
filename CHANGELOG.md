@@ -4,6 +4,11 @@ What changed in Bingle, newest first. Bingle Core (the server, the engine and th
 every game have a version of their own, and each entry says which of them moved. The newest entry is
 what the help window shows under *Recent changes*, so it is written for the people who play.
 
+## 0.197.2 - 2027-01-01
+
+### Bingle Core 0.197.2
+- Fixed: hanging up a call with a friend before the microphone was ready left the microphone open
+
 ## 0.197.1 - 2027-01-01
 
 ### Bingle Core 0.197.1

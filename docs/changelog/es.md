@@ -2,6 +2,11 @@
 
 Lo que ha cambiado en Bingle, lo más reciente primero. Bingle Core (el servidor, el motor y el cliente web) y cada juego tienen su propia versión, y cada entrada dice cuál ha cambiado. Las entradas anteriores a la 0.124.0 están solo en inglés.
 
+## 0.197.2 - 2027-01-01
+
+### Bingle Core 0.197.2
+- Corregido: al colgar una llamada con un amigo antes de que el micrófono estuviera listo, el micrófono quedaba abierto
+
 ## 0.197.1 - 2027-01-01
 
 ### Bingle Core 0.197.1

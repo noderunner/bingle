@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-// holdVoice is a script for the page. With joinHeld the answer to its first request to
-// join a call waits for window.letJoin(), and with micHeld its first microphone waits for
-// window.letMic(). It keeps what the page told the server of the call in
+// holdVoice is a script for the page, for a game's call and a direct one. With joinHeld the
+// answer to its first request to join a call waits for window.letJoin(), and with micHeld its
+// first microphone waits for window.letMic(). It keeps what the page told the server of the call in
 // window.voiceSent and the microphone tracks it was given in window.micTracks, and runs
 // the page's heartbeat (its one timer of 15 seconds) every 200 ms.
 func holdVoice(joinHeld, micHeld bool) string {
@@ -26,8 +26,9 @@ func holdVoice(joinHeld, micHeld bool) string {
 		const plainFetch = window.fetch;
 		let first = true;
 		window.fetch = async (url, init) => {
-			if (!/\/voice$/.test(String(url)) || !init || init.method !== "POST") return plainFetch(url, init);
-			window.voiceSent.push(JSON.parse(init.body).active);
+			if (!/\/voice$|\/dm\/call$/.test(String(url)) || !init || init.method !== "POST") return plainFetch(url, init);
+			const said = JSON.parse(init.body);
+			window.voiceSent.push(said.active ?? said.join);
 			const answer = await plainFetch(url, init);
 			if (first) {
 				first = false;
