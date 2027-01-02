@@ -470,8 +470,9 @@ suit pictures on a board of terms follow the set (the Tricks fixture's page scri
 **Player Stats** ([ADR 0188](decisions/0188-a-players-statistics-are-summaries-of-their-games.md)): a signed-in player has the setup tab
 `#setup-tab-stats`, after *Active Games*, for a game whose page script exports `playerStats`. `js/player-stats.js` draws it in
 `#setup-stats`: the filters `select[name=faction]` and `select[name=opponents]`, then each section as
-`section.player-stats-section`. A chart is `.player-stats-chart`: bars that are `aria-hidden`, with their numbers in a table under *As a
-table*. A number that comes from one game links to it, for the player whose report it is. With no finished game there is one line.
+`section.player-stats-section`. A chart is `.player-stats-chart`: bars, or a line for each series round by round
+(`svg.chart`), that are `aria-hidden`, with their numbers in a table under *As a table*. The lines leave out a round that fewer than one
+in seven of the games reached; the table has it. A number that comes from one game links to it, for the player whose report it is. With no finished game there is one line.
 
 ## Games of patience (Solitaire)
 
@@ -1207,7 +1208,7 @@ and its `cw-*.js`; Hive's tiles, Onitama's Move cards and Nyet!'s pictures) have
 | `createSetup(opts)`, `mountTester(host, info)`, `syncPractice(id)` | `home.js`: the setup picker, the Animation Tester tab, the practice wizard |
 | `lobbyPool(info)` | `lobby.js`, what a table was set up with |
 | `batchSections(rep, other, length, redraw)`, `pickName`, `pickColor`, `endReason`, `optionName` | `batches.js`, a practice batch's report |
-| `playerStats(report, info)` | `player-stats.js`: the sections of a player's statistics in the game, in order (`null` for none), drawn from `report.stats` with that module's `statsSection`, `statsTable`, `statsBars`, `statsFigures` and `resultsSection`, which draws what every game has; without it there is no tab |
+| `playerStats(report, info)` | `player-stats.js`: the sections of a player's statistics in the game, in order (`null` for none), drawn from `report.stats` with that module's `statsSection`, `statsTable`, `statsBars`, `statsLines`, `statsFigures` and `resultsSection`, which draws what every game has; without it there is no tab |
 | `statIcon`, `spellMark`, `enterBlock`, `bookRequirements`, `abilitiesBlock`, `unitText`, `neutralTip` | `game.js`, parts of a ruleset's view (counters, marks, unit cards); `stat-icons.js` draws every game's own pictograms |
 | `battles(ctx)`, `seatCards(ctx)`, `actionList(ctx)` | `game.js`: factories given the page's parts (`viewContext`) that draw the battles and awakenings, the seats' cards, and the action buttons with their costs |
 | `heldPrefix`, `tokenActions`, `unitAction(id)` | `game.js`, the units on a map: the prefix of the piece value of a unit that holds a place (Cthulhu Wars' `gate:`); the actions a click on a token stands for, `{through: [action], inArea: {action: unit type}}` (where a `through` action's unit is followed by an area, it is the one the unit stands in); another seat's unit that a move names with its color (`unit@color`) is chosen by a click on its own token; the unit an action brings on, `{kind, type}` or `null`, whose button `actionList`'s `unitButton` draws |

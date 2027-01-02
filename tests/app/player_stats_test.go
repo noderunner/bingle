@@ -113,10 +113,18 @@ func TestWebPlayerStats_TheTabAndThePlayersPage(t *testing.T) {
 	}
 	// The chart of her factions has a table behind it, and the bot is named.
 	if !evalBool(t, ctx, `(() => {
-		const chart = document.querySelector("#setup-stats .player-stats-chart");
+		const chart = document.querySelector("#setup-stats .player-stats-bars").closest(".player-stats-chart");
 		return chart.firstElementChild.getAttribute("aria-hidden") === "true" && chart.querySelector("details th[scope=row]").textContent === "Crow";
 	})()`) {
 		t.Error("the favorite factions have no table")
+	}
+	// A chart of lines leaves out the round that few games reached, and its table does not.
+	if got, want := evalString(t, ctx, `(() => {
+		const chart = document.querySelector("#setup-stats svg.chart").closest(".player-stats-chart");
+		const row = (tr) => [...tr.children].map((x) => x.textContent).join(" ");
+		return [chart.firstElementChild.getAttribute("aria-hidden"), chart.querySelector(".legend").textContent, chart.querySelectorAll("circle").length, ...[...chart.querySelectorAll("tr")].map(row)].join("|");
+	})()`), "true|MadeLost|3|Round Made Made · Games Lost Lost · Games|1 1 14 0 1|2 3 2 – 0|3 10 1 – 0"; got != want {
+		t.Errorf("the lines: %s, want %s", got, want)
 	}
 	if !evalBool(t, ctx, text+`.includes("Random")`) {
 		t.Error("the bot is not named")
