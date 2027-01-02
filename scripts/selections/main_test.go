@@ -10,7 +10,8 @@ import (
 
 func TestSelectionsAreWrittenOnceEachAndAlike(t *testing.T) {
 	file := func() (Played, string) {
-		played, err := play([]string{"tak-3x3", "chess-crazyhouse"}, 3, 40, 1)
+		// Courtfall's rules roll dice and a patience is dealt: both start anew each game.
+		played, err := play([]string{"tak-3x3", "chess-crazyhouse", "courtfall", "solitaire"}, 3, 40, 1)
 		if err != nil {
 			t.Fatal(err)
 		}

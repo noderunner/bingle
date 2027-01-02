@@ -165,8 +165,13 @@ func offered(g *catalog.CompiledGame, games, plies int, seed int64) (Game, error
 	rng := rand.New(rand.NewSource(seed))
 	seen := map[string]Offer{}
 	looked := map[string]int{}
-	for range games {
-		st, seat := state.InitialState(g), state.FirstSeat(g)
+	for i := range games {
+		// What is dealt or rolled is seeded too, each game's by another seed.
+		st, err := state.InitialStateSeeded(g, uint64(seed)*1000003+uint64(i)+1)
+		if err != nil {
+			return Game{}, fmt.Errorf("%s: its start: %w", g.Definition.ID, err)
+		}
+		seat := state.StartSeat(g, st)
 		for range plies {
 			legal := state.LegalSelections(g, st, seat)
 			if len(legal) == 0 {
