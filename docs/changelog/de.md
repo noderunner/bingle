@@ -2,6 +2,11 @@
 
 Was sich in Bingle geändert hat, das Neueste zuerst. Bingle Core (der Server, die Engine und der Web-Client) und jedes Spiel haben eine eigene Version, und jeder Eintrag sagt, welche sich geändert hat. Einträge vor 0.124.0 gibt es nur auf Englisch.
 
+## 0.197.3 - 2027-01-01
+
+### Bingle Core 0.197.3
+- Die Beschreibung von Bingle, nach der Apps gebaut werden, umfasst jetzt auch die Tutorials
+
 ## 0.197.2 - 2027-01-01
 
 ### Bingle Core 0.197.2
